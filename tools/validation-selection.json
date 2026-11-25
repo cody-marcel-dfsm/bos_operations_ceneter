@@ -4,12 +4,12 @@
   "stamp": {
     "engine": "codex",
     "model": "gpt-6.1-sol",
-    "oracle_sha256": "55b550e38c964d020e8da141cea70e9c34762df0ec45e34f457a9855c25e6d7b",
+    "oracle_sha256": "8864a59b54d07cd6e985d725b41a13bba19e36bd54fa7de3dc05271f2b267667",
     "host": "Codys-MacBook-Pro.local",
-    "time": "2026-11-25T12:56:21Z",
+    "time": "2026-11-25T13:54:34Z",
     "origin_main": "8c318819a9b8a8418489d23d126ac9ea683291c0",
     "request_sha256": "49d252fac1404a517360fd204b17cfd8ee7123b1136367f6c6975610f1e0c98f",
-    "proposal_sha256": "cf5fc8920d2856fb9b3198d0adae8e41973a29973a468af7667c9409c4cc4a11"
+    "proposal_sha256": "53c49d831727e498f26588b6b19a3176f0246113fa018ea454e440834d332d5f"
   },
   "selection": {
     "acceptance": [
@@ -61,6 +61,33 @@
         ],
         "module": "tests/oracle-history-reconstruction-integrity.test.mjs",
         "purpose": "Retain all nine existing reconstruction integrity cases covering native prior authentication, closed bindings, raw approval custody, source and origin movement, archive movement and ancestry separation."
+      },
+      {
+        "covers": [
+          3,
+          4,
+          5
+        ],
+        "module": "tests/release-version.test.mjs",
+        "purpose": "Validate the release-identity dependency of complete-candidate publication: maintained version preparation, canonical active-product consistency, release markers and unchanged-delivered behavior. Preserve complete execution of the existing assertions."
+      },
+      {
+        "covers": [
+          3,
+          4,
+          5
+        ],
+        "module": "tests/package-model.test.mjs",
+        "purpose": "Validate canonical product composition, generated package identities, client parity, privacy and connection ownership for the prepared release inputs consumed by whole-candidate publication. Execute the complete existing module."
+      },
+      {
+        "covers": [
+          3,
+          4,
+          5
+        ],
+        "module": "tests/muse-package.test.mjs",
+        "purpose": "Validate generated Muse package identities, composed skill and asset parity, dependency metadata and unchanged host connection ownership for the complete prepared release. Execute all existing drift and duplicate-connection refusal assertions."
       }
     ],
     "categories": [
@@ -105,12 +132,21 @@
           "tests/oracle-lifecycle-performance-integrity.test.mjs",
           "tests/oracle-history-reconstruction-integrity.test.mjs"
         ]
+      },
+      {
+        "fixtures": [],
+        "name": "acceptance",
+        "tests": [
+          "tests/release-version.test.mjs",
+          "tests/package-model.test.mjs",
+          "tests/muse-package.test.mjs"
+        ]
       }
     ],
     "change_class": "deep_bug_fix",
     "design": null,
-    "reason": "Revise the existing cross-area contract by retaining all eight earlier acceptance statements, existing mapping purposes, category commands, fixture memberships and bounded scope, and adding one criterion for fresh immutable-origin reads and one complete final effective-history proof. Establish the sixth maintained-producer reproduction and isolated boundary controls before runtime correction; capture a complete six-case baseline with the new count assertion failing, then preserve those exact test and fixture bytes through corrected execution. Preserve the five earlier focused assertions, twenty-one interaction names and original assertions, nine historical integrity cases, all six review concerns, native refusal paths and complete current-candidate review. The interactions wrapper remains implementation under focused scheduler examination and stays outside focused fixtures. Runtime correction is bounded to the existing proposal and validation controllers. Execute every selected category, retain original clocks and historical outcomes, and measure actual archive-chain and complete lifecycle performance separately from synthetic mechanism evidence. Preserve the existing delivery budget, model settings, process bounds, spending controls and publication gates.",
-    "revision_of": "8dfafd8dbd0343a5338c11e19e6db95724223fe0d07448d16eca508734193deb",
+    "reason": "Amend the existing cross-area contract to include the maintained publication path's canonical release preparation dependency. Retain all nine acceptance criteria verbatim, original mapping purposes and criterion/module pairs, selected focused and interaction commands, fixture memberships, six focused bodies, thirty interaction identities and assertions, and all execution bounds. Add only the finite canonical and generated release identity paths plus three existing unchanged acceptance modules. Use maintained version and build producers to prepare the next package patch release; preserve canonical and generated skill content, component versions and deterministic skill archive bytes, and retain unexpected differences for diagnosis. Capture complete npm run check and npm run contract:check results through the native validation mechanism. Keep generated metadata as implementation inputs and the interaction wrapper outside focused fixtures. Preserve genuine baseline failures and original request clocks. Reuse prior results only through native exact-input applicability admission; execute every missing or invalidated category on the complete prepared candidate. Require independent complete-current-candidate review and ordinary publication and terminal CI checks. Measure actual archive-chain and complete workflow performance separately from synthetic mechanism evidence; preserve breached deadlines, model settings, spending controls, immutable history and publication authority boundaries.",
+    "revision_of": "6b935e0d9687989e427eb24e6b332c4fa21c89ceeb7aa95bec0769062712f7a6",
     "scope_paths": [
       "tools/validation_contract.py",
       "tools/oracle_approval.py",
@@ -131,11 +167,41 @@
       "tests/oracle_parallel_test.py",
       "tests/publication_admission_test.py",
       "tests/shipment_workflow_test.py",
-      "tests/history_integrity_test.py"
+      "tests/history_integrity_test.py",
+      "README.md",
+      "clients/claude/plugins/bos/.bos-product.json",
+      "clients/claude/plugins/bos/.claude-plugin/plugin.json",
+      "clients/claude/plugins/education-center/.bos-product.json",
+      "clients/claude/plugins/education-center/.claude-plugin/plugin.json",
+      "clients/codex/plugins/bos/.bos-product.json",
+      "clients/codex/plugins/bos/.codex-plugin/plugin.json",
+      "clients/codex/plugins/education-center/.bos-product.json",
+      "clients/codex/plugins/education-center/.codex-plugin/plugin.json",
+      "clients/copilot/products/bos/.bos-product.json",
+      "clients/copilot/products/education-center/.bos-product.json",
+      "clients/gemini/extensions/bos/.bos-product.json",
+      "clients/gemini/extensions/bos/gemini-extension.json",
+      "clients/gemini/extensions/bos/plugin.json",
+      "clients/gemini/extensions/education-center/.bos-product.json",
+      "clients/gemini/extensions/education-center/gemini-extension.json",
+      "clients/gemini/extensions/education-center/plugin.json",
+      "clients/muse/plugins/bos/.bos-product.json",
+      "clients/muse/plugins/bos/.muse-plugin/plugin.json",
+      "clients/muse/plugins/education-center/.bos-product.json",
+      "clients/muse/plugins/education-center/.muse-plugin/plugin.json",
+      "package-lock.json",
+      "package-manifest.json",
+      "package.json",
+      "products/bos/product.json",
+      "products/education-center/product.json",
+      "skill-release-manifest.json",
+      "tests/release-version.test.mjs",
+      "tests/package-model.test.mjs",
+      "tests/muse-package.test.mjs"
     ]
   },
-  "base_commit": "9677d089c48e6c924de4023431e1b2a8e98a35c3",
-  "base_tree": "7cdde23b2c5c1bcbeebe26732feffc0816d88ce6",
+  "base_commit": "33e4fde4d59ed9c652e4c3d556a0b3d842a45ba8",
+  "base_tree": "bc994654fc877d89170e5d2b12063b6ce1e56d3b",
   "catalog_sha256": "51ee7ae8c1533604f7b2c68b9efba9d1b9d6f340d724d7c208dba434325859b3",
   "runtime": {
     "node": "v22.11.0",
@@ -145,8 +211,8 @@
     "architecture": "arm64",
     "options_sha256": "ebc442c160f8629073a82976daadaba1d95a60a38d768c81c8eb06598aedcac5"
   },
-  "proposal_sha256": "cf5fc8920d2856fb9b3198d0adae8e41973a29973a468af7667c9409c4cc4a11",
-  "review_sha256": "a6860b23d431888cac0d173c96c8d1aa50a090728ff5a72de6db12448a3e8123",
+  "proposal_sha256": "53c49d831727e498f26588b6b19a3176f0246113fa018ea454e440834d332d5f",
+  "review_sha256": "8b1798644c6049a9b89bdd6c84e521fa9887b63c02f6a584b4eddc00011b3d91",
   "commands": [
     {
       "category": "sanity",
@@ -209,6 +275,24 @@
         "tests/shipment_workflow_test.py",
         "tests/history_integrity_test.py"
       ]
+    },
+    {
+      "category": "acceptance",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "tests/release-version.test.mjs",
+        "tests/package-model.test.mjs",
+        "tests/muse-package.test.mjs"
+      ],
+      "tests": [
+        "tests/release-version.test.mjs",
+        "tests/package-model.test.mjs",
+        "tests/muse-package.test.mjs"
+      ],
+      "fixtures": []
     }
   ],
   "delivery_policy": {
@@ -220,6 +304,6 @@
     "reasoning_effort": "medium",
     "maximum_reasoning_effort": "medium"
   },
-  "contract_sha256": "6b935e0d9687989e427eb24e6b332c4fa21c89ceeb7aa95bec0769062712f7a6",
-  "seal": "0ef01131052f82f8bc750829007aee8886c6b7956263a02d3fdb9705d9daf4bf"
+  "contract_sha256": "115f689486b60c5343a45b091da423de8fdef2c370226e8935f66ea8a3f4ddd7",
+  "seal": "6b4744aaf4e62e8d0985c73d2b36401f30a6351060548775d4faabac32877f25"
 }
