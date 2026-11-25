@@ -6,10 +6,10 @@
     "model": "gpt-6.1-sol",
     "oracle_sha256": "1797a9626ecfe42c59d8072565a84da45b7b53aa34e213b1ad2ec8d41366e214",
     "host": "Codys-MacBook-Pro.local",
-    "time": "2026-11-25T11:26:53Z",
+    "time": "2026-11-25T11:36:00Z",
     "origin_main": "8c318819a9b8a8418489d23d126ac9ea683291c0",
     "request_sha256": "49d252fac1404a517360fd204b17cfd8ee7123b1136367f6c6975610f1e0c98f",
-    "proposal_sha256": "8e3dd99adaeb551661ff8edd81eef134044ebcd05f33eaf713e1e5babbf05e8c"
+    "proposal_sha256": "e7d576f247203fdc93893a3dde8add6303a228170b50556fc1836ec211a41071"
   },
   "selection": {
     "acceptance": [
@@ -74,7 +74,8 @@
           "tests/oracle_parallel_test.py",
           "tests/publication_admission_test.py",
           "tests/shipment_workflow_test.py",
-          "tests/history_integrity_test.py"
+          "tests/history_integrity_test.py",
+          "tests/oracle-lifecycle-performance-integrity.test.mjs"
         ],
         "name": "focused",
         "tests": [
@@ -104,7 +105,7 @@
     "change_class": "deep_bug_fix",
     "design": null,
     "reason": "Cross-area corrections affect native review, historical authentication, observation retention and publication custody. Select curated deterministic reproductions and directly affected producer, recovery and refusal interactions, plus the existing nine historical integrity cases. Preserve genuine unchanged-test before evidence, complete case inventories, original clocks and immutable historical contracts. Actual archive-chain and whole-workflow measurements remain distinct from synthetic correctness evidence; recorded deadline breaches remain visible.",
-    "revision_of": "af8f51769e27780575dad639c7c272748d8a364f1c4900706c1ea61250d97838",
+    "revision_of": "feec6d19daa8bc0d7e903ba5c441ab0997fd704fb31b53a3c7a78300a1ae0098",
     "scope_paths": [
       "tools/validation_contract.py",
       "tools/oracle_approval.py",
@@ -128,8 +129,8 @@
       "tests/history_integrity_test.py"
     ]
   },
-  "base_commit": "8c318819a9b8a8418489d23d126ac9ea683291c0",
-  "base_tree": "35d692a79a5efaeaaa9a8a9cfb80f7492dc7f814",
+  "base_commit": "942b51a7b8ff15c53e8c473696374e97a1380cf0",
+  "base_tree": "559ad06a337beac96e9d7a36e5f49a50d552cc9c",
   "catalog_sha256": "51ee7ae8c1533604f7b2c68b9efba9d1b9d6f340d724d7c208dba434325859b3",
   "runtime": {
     "node": "v22.11.0",
@@ -139,8 +140,8 @@
     "architecture": "arm64",
     "options_sha256": "ebc442c160f8629073a82976daadaba1d95a60a38d768c81c8eb06598aedcac5"
   },
-  "proposal_sha256": "8e3dd99adaeb551661ff8edd81eef134044ebcd05f33eaf713e1e5babbf05e8c",
-  "review_sha256": "869964cb430146ae8a0bbd911749cecf577319d67e669c64661cca79f5d5f3fd",
+  "proposal_sha256": "e7d576f247203fdc93893a3dde8add6303a228170b50556fc1836ec211a41071",
+  "review_sha256": "b139a4cf3014222dc8cc2a5edb84ab7b7bf01b5a2885d8a1b5b406f0d73b8a80",
   "commands": [
     {
       "category": "sanity",
@@ -174,7 +175,8 @@
         "tests/oracle_parallel_test.py",
         "tests/publication_admission_test.py",
         "tests/shipment_workflow_test.py",
-        "tests/history_integrity_test.py"
+        "tests/history_integrity_test.py",
+        "tests/oracle-lifecycle-performance-integrity.test.mjs"
       ]
     },
     {
@@ -214,6 +216,6 @@
     "reasoning_effort": "medium",
     "maximum_reasoning_effort": "medium"
   },
-  "contract_sha256": "feec6d19daa8bc0d7e903ba5c441ab0997fd704fb31b53a3c7a78300a1ae0098",
-  "seal": "f213b7bd861662f6e58bdcaad1386cc2e09ad6962415b41f1a73d138e2edc54f"
+  "contract_sha256": "c98b1bae64da2df6bd8a037bf069da819e72fe85861cf4e24de3813485e8f5b2",
+  "seal": "1a91e5d8887d3dc5a58ea79980ec15eb80cedc2c9bf2db9a850817102ecf0b0e"
 }
