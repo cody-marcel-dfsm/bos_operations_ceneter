@@ -70,20 +70,60 @@ def integration_scope(candidate_tree, publication_scope, required_paths, input_h
                                                        if isinstance(value, dict) and value.get("state") == "OPEN"})}
 
 
+def integration_closures(root, context):
+    """Native closed inputs for concern retention, separate from final approval.
+
+    Governing criteria have an explicit authority/proposal root set. The other
+    concerns conservatively bind the complete current input inventory: arbitrary
+    Python/JS factories, dynamic imports and filesystem consumers cannot establish
+    a smaller static dependency closure. This preserves those unknown edges.
+    """
+    hashes = context['input_hashes']
+    authority = context.get('guards', {}).get('authority_digests', {})
+    governing = sorted({name for name in hashes if name.startswith('@proposal/')
+                        or name in authority or name in GOVERNANCE_PATHS
+                        or name.startswith(('Vault/docs/', 'Vault/specs/', '.agents/'))
+                        or name == 'tools/validation-selection.json'})
+    if not governing or '@proposal/scope' not in governing:
+        return {}
+    guards = context.get('guards', {})
+    common = {'kind': 'boc-native-concern-closure-v1',
+              'guards_sha256': _canonical_digest(guards),
+              'open_findings_sha256': _canonical_digest({key: row for key, row in
+                  context.get('prior_findings', {}).items() if isinstance(row, dict) and row.get('state') == 'OPEN'})}
+    result = {}
+    for concern in INTEGRATION_CHECKS:
+        paths = governing if concern == 'governing-criteria' else sorted(context['required_coverage_paths'])
+        if any(name not in hashes or hashes[name] is None for name in paths):
+            continue
+        closure = {**common, 'concern': concern, 'paths': paths,
+                   'inputs_sha256': _canonical_digest({name: hashes[name] for name in paths}),
+                   'dependency_policy': 'explicit-governing-roots' if concern == 'governing-criteria'
+                       else 'conservative-complete-input-inventory'}
+        if concern != 'governing-criteria':
+            closure['complete_inventory_sha256'] = _canonical_digest(hashes)
+            closure['publication_range_sha256'] = context.get('publication_scope', {}).get('range_sha256')
+        result[concern] = closure
+    return result
+
+
 def reusable_integration(rows, *, candidate_tree, publication_scope, required_paths, input_hashes, prior_findings,
-                         guard_changes):
+                         guard_changes, closed_scopes=None):
     """Retained REVIEWED/NOT_APPLICABLE concerns bound to the identical scope and guards."""
     if guard_changes:
         return []
     scope = integration_scope(candidate_tree, publication_scope, required_paths, input_hashes, prior_findings)
     result, seen = [], set()
     for row in rows or []:
+        expected = closed_scopes.get(row.get('concern')) if isinstance(closed_scopes, dict) and isinstance(row, dict) else scope
         if (not isinstance(row, dict) or row.get("concern") not in INTEGRATION_CHECKS or row["concern"] in seen
-                or row.get("status") not in {"REVIEWED", "NOT_APPLICABLE"} or row.get("scope") != scope
+                or expected is None or row.get("status") not in {"REVIEWED", "NOT_APPLICABLE"} or row.get("scope") != expected
                 or not isinstance(row.get("reason"), str) or not row["reason"].strip()
                 or not isinstance(row.get("inputs"), list) or not row["inputs"]
                 or any(not isinstance(item, dict) or input_hashes.get(item.get("path")) != item.get("digest")
                        or item.get("digest") is None for item in row["inputs"])):
+            continue
+        if isinstance(closed_scopes, dict) and set(expected['paths']) != {item['path'] for item in row['inputs']}:
             continue
         seen.add(row["concern"])
         result.append(copy.deepcopy(row))
@@ -1415,6 +1455,16 @@ def review(o, root, tree, paths, evidence, owner):
     result, recovered = recover_interrupted(o, result, jobs, plan, context, envelopes, original_packets,
                                             blocked=integrity_blocked)
     current += [dict(row, scope=scope) for row in recovered]
+    closures = context.get('integration_closures', {})
+    for row in current:
+        closed = closures.get(row['concern'])
+        if closed:
+            # The raw reviewer envelope retains its stated observations. Native
+            # closure binds every dependency whose movement would invalidate it.
+            row['observed_inputs'] = copy.deepcopy(row['inputs'])
+            row['scope'] = closed
+            row['inputs'] = [{'path': name, 'digest': context['input_hashes'][name]}
+                             for name in closed['paths']]
     result["integration_checkpoints"] = [*reused, *[row for row in current
                                                     if row["concern"] not in {item["concern"] for item in reused}]]
     if result.get("review_status") == "COMPLETE" and not integration_complete(reused, current):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Issue and verify tree-bound Operations Center approvals."""
 from __future__ import annotations
-import argparse, ast, hashlib, json, os, re, socket, stat, subprocess, sys, time, platform, shutil, shlex, tempfile
+import argparse, ast, hashlib, json, os, re, socket, stat, subprocess, sys, time, platform, shutil, shlex, tempfile, threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from contextvars import ContextVar
@@ -315,6 +315,8 @@ UNREVIEWED dispositions override reuse. Tests remain distinct from source review
 """
 
 _RUN = ContextVar("oracle_run", default=None)
+_TIMING_STACK = ContextVar("oracle_timing_stack", default=())
+_TIMING_DIRECTORY = ContextVar("oracle_timing_directory", default=None)
 _CONTROLLER = ContextVar("oracle_controller", default=None)
 _FOLLOW_COMMITS = ContextVar("oracle_follow_commits", default=False)
 _PREPARED_SETTINGS = ContextVar("oracle_prepared_settings", default=None)
@@ -424,6 +426,11 @@ def _metadata_run(root: Path, directory: Path, prefix: str) -> Path:
 @contextmanager
 def _phase(phase: str):
     started = time.monotonic()
+    stack = _TIMING_STACK.get()
+    owner = (os.getpid(), threading.get_ident())
+    parent = stack[-1] if stack and stack[-1]['owner'] == owner else None
+    span = {'name': phase, 'started': started, 'children': [], 'owner': owner}
+    token = _TIMING_STACK.set((*stack, span))
     failure = None
     try:
         yield
@@ -431,13 +438,42 @@ def _phase(phase: str):
         failure = exc
         raise
     finally:
+        finished = time.monotonic()
+        _TIMING_STACK.reset(token)
+        if parent is not None:
+            parent['children'].append((started, finished))
         try:
-            run = _RUN.get()
+            run = _RUN.get() or _TIMING_DIRECTORY.get()
             if run:
                 path = run / "timings.json"
                 timings = json.loads(_custody_read(_METADATA_ROOT.get(), path)[1]) if path.exists() else {}
                 timings[phase] = round(time.monotonic() - started, 6)
                 _atomic_write(path, _pretty(timings))
+                trace_path = run / 'timing-spans.json'
+                trace = json.loads(_custody_read(_METADATA_ROOT.get(), trace_path)[1]) if trace_path.exists() else {
+                    'kind': 'boc-monotonic-timing-spans-v1', 'spans': [],
+                    'qualification': 'Thread-exclusive spans may overlap across workers; critical_path is an exclusive wall-time projection.'}
+                children = sorted(span['children'])
+                merged = []
+                for left, right in children:
+                    if merged and left <= merged[-1][1]: merged[-1][1] = max(merged[-1][1], right)
+                    else: merged.append([left, right])
+                exclusive = max(0., finished-started-sum(right-left for left,right in merged))
+                trace['spans'].append({'name': phase, 'started_monotonic': started,
+                    'finished_monotonic': finished, 'exclusive_seconds': exclusive,
+                    'owner': list(owner), 'status': 'ERROR' if failure else 'COMPLETE'})
+                boundaries = sorted({value for row in trace['spans'] for value in
+                                     (row['started_monotonic'], row['finished_monotonic'])})
+                critical = []
+                for left, right in zip(boundaries, boundaries[1:]):
+                    active = [row for row in trace['spans'] if row['started_monotonic'] <= left
+                              and row['finished_monotonic'] >= right]
+                    if active:
+                        selected = min(active, key=lambda row: row['finished_monotonic']-row['started_monotonic'])
+                        critical.append({'name': selected['name'], 'seconds': right-left})
+                trace['critical_path'] = critical
+                trace['covered_wall_seconds'] = sum(row['seconds'] for row in critical)
+                _atomic_write(trace_path, _pretty(trace))
         except Exception:
             if failure is None:
                 raise
@@ -448,9 +484,39 @@ def _timed(phase: str, call):
         return call()
 
 
+def _timing(phase):
+    """Observe existing execution without introducing a decision or acceptance cache."""
+    def decorate(function):
+        @wraps(function)
+        def observed(*args, **kwargs):
+            return _timed(phase, lambda: function(*args, **kwargs))
+        return observed
+    return decorate
+
+
+def _timing_boundary(phase):
+    """Keep an outer wall span through controller/checkpoint/publication completion."""
+    def decorate(function):
+        @wraps(function)
+        @_metadata_owner
+        def observed(root, *args, **kwargs):
+            target = _TIMING_DIRECTORY.get()
+            token = None
+            if target is None and _RUN.get() is None:
+                target = _metadata_run(root, receipt_path(root).parent / 'timing-runs', function.__name__ + '-')
+                token = _TIMING_DIRECTORY.set(target)
+            try:
+                return _timed(phase, lambda: function(root, *args, **kwargs))
+            finally:
+                if token is not None: _TIMING_DIRECTORY.reset(token)
+        return observed
+    return decorate
+
+
 def _review_attempt(function):
     @wraps(function)
     @_metadata_owner
+    @_timing_boundary('native_attempt_lifecycle_seconds')
     def wrapped(root: Path, *args, **kwargs):
         directory = receipt_path(root).parent
         runs = directory / "runs"
@@ -537,6 +603,7 @@ def _serialized_review(function=None, *, request_binding=None, result_validator=
     attempt = _review_attempt(function)
     @wraps(function)
     @_metadata_owner
+    @_timing_boundary('controller_admission_seconds')
     def wrapped(root: Path, *args, **kwargs):
         if __package__:
             from . import oracle_lifecycle
@@ -684,7 +751,9 @@ class _ScopeAudit:
 
 def _scope_read(root, path, *, allow_absent=False):
     audit = _SCOPE_AUDIT.get()
-    return audit.read(path, allow_absent=allow_absent) if audit is not None and audit.root == root else _custody_read(root, path, allow_absent=allow_absent)
+    result = audit.read(path, allow_absent=allow_absent) if audit is not None and audit.root == root else _custody_read(root, path, allow_absent=allow_absent)
+    validation_contract.observe_history_file(root, _custody_name(root, path), *result)
+    return result
 
 
 def _publication_scope(root: Path, tree: str) -> dict:
@@ -867,6 +936,7 @@ def _typed_lifecycle_completion(root: Path, origin: str, head: str) -> list[str]
 def _typed_lifecycle_completion_current(root: Path, origin: str, head: str) -> list[str]:
     """Observed native publication is historical completion, never current review."""
     directory = receipt_path(root).parent / "lifecycle-completions"
+    validation_contract.observe_history_directory(root, directory)
     completed = []
     for path in sorted(directory.glob("*.json")):
         raw = _custody_read(root, path)[1]; record = json.loads(raw)
@@ -1159,6 +1229,7 @@ def _input_binding(root: Path, evidence: dict, owner: dict | None) -> dict:
                                                    *[n for n, d in _live_authorities(root).items() if d is not None]])}
 
 
+@_timing('binding_verification_seconds')
 def _assert_binding(root: Path, expected: dict, evidence: dict, owner: dict | None, *,
                     check_environment: bool = True, receipt_origin: str | None = None) -> None:
     actual = _input_binding(root, evidence, owner)
@@ -1305,6 +1376,7 @@ def _review_process(root: Path, prompt: str, prefix: str, *, schema_path: Path |
 def _git(root: Path, *args: str) -> str:
     p = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
     if p.returncode: raise OracleApprovalError(p.stderr.strip() or "git command failed")
+    validation_contract.observe_history_git(root,args,p.stdout.encode(),text=True)
     return p.stdout
 
 def _git_bytes(root: Path, *args: str, input: bytes | None = None, timeout: float | None = None) -> bytes:
@@ -1313,6 +1385,7 @@ def _git_bytes(root: Path, *args: str, input: bytes | None = None, timeout: floa
     if timeout is not None: options["timeout"] = timeout
     p = subprocess.run(["git", *args], cwd=root, capture_output=True, **options)
     if p.returncode: raise OracleApprovalError(p.stderr.decode(errors="replace").strip() or "git command failed")
+    if input is None: validation_contract.observe_history_git(root,args,p.stdout)
     return p.stdout
 
 def repository_root(start: Path = ROOT) -> Path:
@@ -1411,10 +1484,14 @@ def _custody_read(root: Path, value: str | Path, *, content: bool = True,
     fact = _owner_source_walk(anchor, relative, content=content, allow_git=True, data=blocks, custody=True)
     target = fact.get("target", fact)
     if allow_absent and not target.get("exists"):
-        return {"path": name, "source": fact}, b""
+        result = {"path": name, "source": fact}, b""
+        validation_contract.observe_history_file(root, name, *result)
+        return result
     if not target.get("exists") or target.get("kind") != "file":
         raise OracleApprovalError("Oracle evidence is not a regular file: " + name)
-    return {"path": name, "source": fact, **({"sha256": target["sha256"]} if content else {})}, b"".join(blocks)
+    result = {"path": name, "source": fact, **({"sha256": target["sha256"]} if content else {})}, b"".join(blocks)
+    if content: validation_contract.observe_history_file(root, name, *result)
+    return result
 
 
 def _custody_files(root: Path, values: Sequence[str], *, content: bool = True, allow_absent: bool = False) -> dict:
@@ -1808,6 +1885,7 @@ def _read_rounds_prefix(directory: Path, prefix: Sequence[dict] = ()) -> list[di
     records = list(prefix)
     predecessor = records[-1]["record_sha256"] if records else None
     root = directory.parents[3]
+    validation_contract.observe_history_directory(root, directory)
     audit = _SCOPE_AUDIT.get()
     paths = audit.inventory(directory, "round-*.json") if audit else sorted(directory.glob("round-*.json"))
     if [path.name for path in paths[:len(records)]] != [f"round-{index:04d}.json" for index in range(1, len(records) + 1)]:
@@ -2559,6 +2637,7 @@ def _pending_review_paths(context: dict, verified: Sequence[dict]) -> list[str]:
                   - _generated_covered(context))
 
 
+@_timing('context_admission_seconds')
 def _review_context(root: Path, tree: str, paths: list, binding: dict, evidence: dict,
                     proposal_record: Path | None = None) -> dict:
     directory = _series_directory(root, binding["base_commit"])
@@ -2714,15 +2793,17 @@ def _review_context(root: Path, tree: str, paths: list, binding: dict, evidence:
     # Completed integration concerns carry forward only for the identical
     # candidate, publication range, required identities, open findings and guards.
     reusable_integration = []
+    if __package__:
+        from . import oracle_parallel as integration
+    else:
+        import oracle_parallel as integration
+    context['integration_closures'] = integration.integration_closures(root, context)
     if previous:
-        if __package__:
-            from . import oracle_parallel as integration
-        else:
-            import oracle_parallel as integration
         reusable_integration = integration.reusable_integration(
             (previous.get("review") or {}).get("integration_checkpoints", []), candidate_tree=tree,
             publication_scope=publication_scope, required_paths=required_paths, input_hashes=inputs,
-            prior_findings=ledger, guard_changes=_observation_guard_changes(root, guards, previous))
+            prior_findings=ledger, guard_changes=_observation_guard_changes(root, guards, previous),
+            closed_scopes=context['integration_closures'])
     context["reusable_integration"] = reusable_integration
     if __package__:
         from . import command_coverage
@@ -3118,6 +3199,7 @@ def _invalidation_digest(context: dict, name: str) -> str:
     return digest
 
 
+@_timing('completed_evidence_admission_seconds')
 def _validate_completed_review(root: Path, review: dict, context: dict, evidence: dict) -> tuple[list, list, dict]:
     status = review.get("review_status")
     if status not in {"COMPLETE", "INCOMPLETE", "ERROR"}:
@@ -3270,6 +3352,7 @@ def _validate_completed_review(root: Path, review: dict, context: dict, evidence
     return coverage, validations, ledger
 
 
+@_timing('prospective_round_seconds')
 def _prepare_round(root: Path, context: dict, review: dict, outcome: str, *, coverage=None, validations=None, ledger=None,
                    context_file: Path | None = None, raw_assessment: dict | None = None) -> tuple[Path, dict]:
     if context_file is None:
@@ -3550,6 +3633,7 @@ def _receipt_current_context(root: Path, payload: dict, pending_evidence: dict[s
     return context, path
 
 
+@_timing('prospective_receipt_verification_seconds')
 def _verify_receipt(root: Path, receipt: dict, raw: bytes, *, pending_evidence: dict[str, bytes] | None = None) -> tuple[dict[str, Any], bytes]:
     payload = _shape(receipt)
     base, tree = _git(root, "rev-parse", "HEAD").strip(), _review_tree(root)

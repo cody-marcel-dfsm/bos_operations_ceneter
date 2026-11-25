@@ -358,6 +358,7 @@ def validated_receipt(root: Path, commit: str | None = None, *, revalidate: bool
 
 
 @o._metadata_owner
+@o._timing_boundary('validated_checkpoint_seconds')
 def record_validated(root: Path, *, checkpoint: bool = True) -> dict:
     if o._git(root, "status", "--porcelain=v1", "--untracked-files=all").strip():
         raise o.OracleApprovalError("Commit the complete candidate before advancing validation")

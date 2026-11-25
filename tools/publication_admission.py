@@ -167,6 +167,7 @@ def _seal_prepared_authority(root: Path, selected: dict, paths: list[str], reque
 
 
 @o._metadata_owner
+@o._timing_boundary('release_preparation_seconds')
 def prepare(root: Path, candidate: str, release_ref: str, operation: str, *,
             authorization=None, refresh: bool = True, execute=subprocess.run, read=None) -> dict:
     """Finish validation/preflight and persist the exact Git publication inputs."""
@@ -198,7 +199,7 @@ def prepare(root: Path, candidate: str, release_ref: str, operation: str, *,
         raw = o._custody_read(root, path)[1]
         record = json.loads(raw)
         bound = {key: value for key, value in record.items()
-                 if key not in {"prepared_sha256", "remote_admission", "publication_authority"}}
+                 if key not in {"prepared_sha256", "remote_admission", "publication_authority", "history_checkpoint"}}
         if (path.parent != directory or o._sha(raw) != reference["sha256"] or bound != payload
                 or path.name != record["prepared_sha256"] + ".json"
                 or record["prepared_sha256"] != o._sha(o._canonical({key:value for key,value in record.items() if key != "prepared_sha256"}))):
@@ -222,6 +223,8 @@ def prepare(root: Path, candidate: str, release_ref: str, operation: str, *,
     else:
         payload["remote_admission"] = None  # Synthetic repositories without the owner's release contract.
     _prepared_authority(root, payload)
+    payload['history_checkpoint'] = o.validation_contract.prepared_history(root, payload['source_commit'], extra=(
+        [('prepared expected remote main', expected)] if expected is not None else []))
     record = dict(payload, prepared_sha256=o._sha(o._canonical(payload)))
     path = directory / (record["prepared_sha256"] + ".json")
     if __package__:
@@ -274,6 +277,7 @@ def _prepared_record(root: Path, prepared: Path) -> tuple[dict, str, list[str]]:
 
 
 @o._metadata_owner
+@o._timing_boundary('publication_seconds')
 def publish_prepared(root: Path, prepared: Path, *, execute=subprocess.run) -> dict:
     """Publish a captured validated SHA with Git only, independent of later authors."""
     started = time.monotonic()
@@ -281,8 +285,14 @@ def publish_prepared(root: Path, prepared: Path, *, execute=subprocess.run) -> d
     # The prepared candidate stays in the current history and still fast-forwards
     # both its recorded baseline and the fetched published main.
     expected = record.get("expected_remote_commit")
-    o.validation_contract.require_history(root, record["source_commit"], extra=(
-        [("prepared expected remote main", expected)] if expected is not None else []))
+    extra = [("prepared expected remote main", expected)] if expected is not None else []
+    try:
+        retained = o.validation_contract.consume_prepared_history(root, record.get('history_checkpoint'),
+                                                                   record['source_commit'], extra=extra)
+    except (ValueError, KeyError, TypeError, OSError, o.OracleApprovalError):
+        retained = False
+    if not retained:
+        o.validation_contract.require_history(root, record["source_commit"], extra=extra)
     shipment.publication_eligibility(root, record["source_commit"], record["source_tree"],
                                     record["plan"]["technical_receipt_sha256"])
     _prepared_authority(root, record)

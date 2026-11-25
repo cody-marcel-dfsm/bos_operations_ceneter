@@ -48,10 +48,181 @@ def review_effort(requested, root=None):
 
 
 def digest(value): return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-def git(root,*args): return subprocess.check_output(['git',*args],cwd=root).decode().strip()
-def blob(root,tree,name):
+def git(root,*args):
+    raw=subprocess.check_output(['git',*args],cwd=root)
+    observe_history_git(root,args,raw)
+    return raw.decode().strip()
+# Raw immutable Git facts are local to one verification, never acceptance results.
+from contextvars import ContextVar
+from functools import wraps
+import threading
+_RAW_GIT_FACTS = ContextVar('validation_raw_git_facts', default=None)
+_HISTORY_CAPTURE = ContextVar('validation_history_capture', default=None)
+_RAW_GIT_FACT_LIMIT = 256
+_RAW_GIT_BYTE_LIMIT = 8 * 1024 * 1024
+
+class _RawGitFactsMoved(ValueError):
+    pass
+
+def observe_history_file(root, name, fact, raw):
+    capture=_HISTORY_CAPTURE.get()
+    if capture is None or capture['root']!=str(Path(root).resolve()):return
+    if name.startswith('.git/oracle/timing-runs/') or Path(name).name in {'timing-spans.json','timings.json'}:return
+    row={'fact':fact,'sha256':hashlib.sha256(raw).hexdigest()}
+    previous=capture['files'].get(name)
+    if previous is not None and previous!=row:raise ValueError('History input moved during preparation')
+    capture['files'][name]=row
+
+def observe_history_directory(root, directory):
+    capture=_HISTORY_CAPTURE.get()
+    if capture is None or capture['root']!=str(Path(root).resolve()):return
+    try:from . import oracle_approval as native
+    except ImportError:import oracle_approval as native
+    path=Path(directory);name=native._custody_name(root,path)
+    fact=native._owner_source_walk(root,name,allow_git=True,custody=True,content=False)
+    rows=[]
+    if path.exists():
+        if path.is_symlink() or not path.is_dir():raise ValueError('History directory route changed')
+        for entry in sorted(path.iterdir()):
+            st=entry.lstat();rows.append([entry.name,st.st_dev,st.st_ino,st.st_mode])
+    row={'fact':fact,'entries':rows}
+    previous=capture['directories'].get(name)
+    if previous is not None and previous!=row:raise ValueError('History directory moved during preparation')
+    capture['directories'][name]=row
+
+def _capture_history_path(path):
+    capture=_HISTORY_CAPTURE.get()
+    if capture is not None:
+        try:from . import oracle_approval as native
+        except ImportError:import oracle_approval as native
+        native._custody_read(Path(capture['root']),path,allow_absent=True)
+
+def _immutable_history_query(args):
+    return (isinstance(args,(tuple,list)) and 1<len(args)<=64
+        and all(isinstance(arg,str) and len(arg)<=4096 and not any(c in arg for c in '\0\r\n') for arg in args)
+        and args[0] in {'show','diff','ls-tree','log','rev-list','cat-file','rev-parse'}
+        and any(re.search(r'(?<![a-f0-9])[a-f0-9]{40}(?![a-f0-9])',arg) for arg in args)
+        and not any(re.search(r'\bHEAD\b|refs/',arg) for arg in args)
+        and not any(arg.startswith(('--output','--exec','--ext-diff','--textconv','--config','--git-dir','--work-tree')) for arg in args))
+
+def observe_history_git(root,args,raw,*,text=False):
+    capture=_HISTORY_CAPTURE.get()
+    if capture is None or capture['root']!=str(Path(root).resolve()) or not args:return
+    if not _immutable_history_query(args):return
+    key=json.dumps({'argv':list(args),'text':text},sort_keys=True,separators=(',',':'))
+    value=hashlib.sha256(raw).hexdigest()
+    if key in capture['git'] and capture['git'][key]!=value:raise ValueError('Immutable history Git facts moved')
+    capture['git'][key]=value
+
+def _raw_git_route(root, *, fresh=False):
+    try:return _raw_git_route_unchecked(root, fresh=fresh)
+    except (OSError,RuntimeError):return None
+
+def _configuration_sources(root):
+    result=subprocess.run(['git','config','--null','--list','--show-origin','--show-scope'],cwd=root,capture_output=True)
+    if result.returncode or len(result.stdout)>1024*1024:return None
+    parts=result.stdout.split(b'\0')
+    if parts[-1:]!=[b''] or (len(parts)-1)%3:return None
+    paths=set()
+    for origin in parts[1:-1:3]:
+        if origin.startswith(b'file:'):
+            path=Path(os.fsdecode(origin[5:]));path=path if path.is_absolute() else root/path
+            paths.add(str(path.absolute()))
+        elif origin not in (b'command line:',b'standard input:'):return None
+    return hashlib.sha256(result.stdout).hexdigest(),tuple(sorted(paths))
+
+def _raw_git_route_unchecked(root, *, fresh=False):
+    root=Path(root).absolute();directory=root/'.git'
+    if root.resolve()!=root or directory.is_symlink() or not directory.is_dir():return None
+    if any(key in os.environ for key in ('GIT_DIR','GIT_WORK_TREE','GIT_COMMON_DIR','GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES')):return None
+    active=_RAW_GIT_FACTS.get()
+    configuration=(active.get('configuration') if not fresh and active and active.get('root')==str(root) else None)
+    if configuration is None:configuration=_configuration_sources(root)
+    if configuration is None:return None
+    facts=[('configuration',configuration),('git_environment',tuple(sorted((key,hashlib.sha256(value.encode()).hexdigest()) for key,value in os.environ.items() if key.startswith('GIT_'))))]
+    for name in configuration[1]:
+        path=Path(name)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size>1024*1024:return None
+        st=path.stat();facts.append(('config_source',name,st.st_dev,st.st_ino,st.st_mode,hashlib.sha256(path.read_bytes()).hexdigest()))
+    head=directory/'HEAD'
+    if head.is_symlink() or not head.is_file():return None
+    head_raw=head.read_bytes();facts.append(('HEAD',head_raw))
+    if head_raw.startswith(b'ref: '):
+        reference=head_raw[5:].strip().decode('ascii')
+        if not re.fullmatch(r'refs/heads/[A-Za-z0-9_.\-/]+',reference) or '..' in reference.split('/'):return None
+        path=directory/reference
+        if path.is_symlink():return None
+        facts.append(('current_branch',reference,path.read_bytes() if path.is_file() else None))
+    for path in (root,directory,directory/'objects'):
+        if path.is_symlink():return None
+        s=path.stat()
+        if not stat.S_ISDIR(s.st_mode):return None
+        facts.append((str(path),s.st_dev,s.st_ino,s.st_mode))
+    # Alternate/replacement semantics and routes remain freshly observed. Unknown
+    # routes use ordinary reads; no successful result is shared across roots.
+    for name in ('commondir','objects/info/alternates','shallow','info/grafts'):
+        if (directory/name).exists() or (directory/name).is_symlink():return None
+    replacements=directory/'refs/replace'
+    if replacements.is_symlink() or replacements.exists() and any(replacements.iterdir()):return None
+    for name in ('config','packed-refs'):
+        path=directory/name
+        if path.is_symlink():return None
+        if path.exists():
+            if not path.is_file() or path.stat().st_size>1024*1024:return None
+            raw=path.read_bytes()
+            if name=='packed-refs' and b'refs/replace/' in raw:return None
+            facts.append((name,hashlib.sha256(raw).hexdigest()))
+    return tuple(facts)
+
+def _raw_git_owner():return os.getpid(),threading.get_ident()
+
+def _raw_blob_bytes(root,tree,name):
     result=subprocess.run(['git','show',tree+':'+name],cwd=root,capture_output=True)
-    return None if result.returncode else json.loads(result.stdout)
+    if result.returncode==0:observe_history_git(root,('show',tree+':'+name),result.stdout)
+    return None if result.returncode else result.stdout
+
+def _raw_fact_verification(function):
+    @wraps(function)
+    def verify_fresh(root,*args,**kwargs):
+        active=_RAW_GIT_FACTS.get();owner=_raw_git_owner()
+        route=_raw_git_route(root)
+        if active is not None and active['owner']==owner and active['route']==route and route is not None:
+            return function(root,*args,**kwargs)
+        state={'owner':owner,'route':route,'facts':{},'bytes':0,'root':str(Path(root).absolute()),'configuration':next((item[1] for item in route if item[0]=='configuration'),None) if route else None}
+        token=_RAW_GIT_FACTS.set(state)
+        try:
+            result=function(root,*args,**kwargs)
+            # Reobserve all original raw reads before this verification returns.
+            # A removed/corrupt object or changed route never borrows old bytes.
+            if state['facts']:
+                if _raw_git_route(root,fresh=True)!=route:raise _RawGitFactsMoved('Immutable Git fact route changed')
+                for (tree,name),expected in state['facts'].items():
+                    try:actual=_raw_blob_bytes(root,tree,name)
+                    except (OSError,subprocess.SubprocessError):
+                        raise _RawGitFactsMoved('Immutable Git fact unavailable') from None
+                    if actual!=expected:raise _RawGitFactsMoved('Immutable Git fact changed')
+                if _raw_git_route(root,fresh=True)!=route:raise _RawGitFactsMoved('Immutable Git fact route changed')
+            return result
+        except _RawGitFactsMoved:
+            if function.__name__=='native_proposal_record':return False
+            raise
+        finally:_RAW_GIT_FACTS.reset(token)
+    return verify_fresh
+
+def blob(root,tree,name):
+    state=_RAW_GIT_FACTS.get();route=_raw_git_route(root) if state is not None else None
+    cache=(state is not None and state['owner']==_raw_git_owner() and route is not None
+           and state['route']==route and isinstance(tree,str) and re.fullmatch('[0-9a-f]{40}',tree)
+           and name in (SELECTION,CATALOG))
+    key=(tree,name)
+    raw=state['facts'].get(key) if cache else None
+    if raw is None:raw=_raw_blob_bytes(root,tree,name)
+    if raw is None:return None
+    value=json.loads(raw) # Every caller receives an independent decoded value.
+    if (cache and key not in state['facts'] and len(state['facts'])<_RAW_GIT_FACT_LIMIT
+            and state['bytes']+len(raw)<=_RAW_GIT_BYTE_LIMIT):
+        state['facts'][key]=raw;state['bytes']+=len(raw)
+    return value
 def runtime():
     return {'node':subprocess.check_output(['node','--version']).decode().strip(),'node_sha256':hashlib.sha256(Path(shutil.which('node')).read_bytes()).hexdigest(),'controller_sha256':hashlib.sha256(Path(shutil.which('python3')).read_bytes()).hexdigest(),'platform':platform.system(),'architecture':platform.machine(),'options_sha256':digest({k:os.environ.get(k) for k in ('NODE_OPTIONS','NODE_PATH','PYTHONPATH','PYTHONHOME')})}
 def safe_path(name):
@@ -501,6 +672,7 @@ class HistoryRewritten(ValueError):
     """A recorded or published commit is no longer in the required history."""
 
 def _history_json(path):
+    _capture_history_path(path)
     try:
         path=Path(path)
         if path.is_symlink() or not path.is_file():return None
@@ -517,6 +689,7 @@ def _history_spec(root,commit):
     except ValueError:return None
     return spec if isinstance(spec,dict) else None
 
+@_raw_fact_verification
 def candidate_history(root,candidate):
     """Candidate-owned prerequisites, read from the candidate itself."""
     rows=[];spec=_history_spec(root,candidate)
@@ -553,9 +726,11 @@ def continuation_history(root,contracts=(),series=None):
             if key in record:rows.append(('recorded '+name+' '+key,record[key]))
     for contract in dict.fromkeys(c for c in contracts if isinstance(c,str) and re.fullmatch('[0-9a-f]{64}',c)):
         results=oracle/'validation-contract-results'/contract
+        observe_history_directory(root,results)
         for entry in sorted(results.iterdir()) if results.is_dir() and not results.is_symlink() else []:
             if entry.is_dir() and not entry.is_symlink():rows.append(('recorded validation commit',entry.name))
     if series is not None and Path(series).is_dir():
+        observe_history_directory(root,Path(series))
         for path in sorted(Path(series).glob('round-*.json')):
             record=_history_json(path)
             if record is not None:rows.append(('review series '+path.name+' base_commit',record.get('base_commit')))
@@ -576,8 +751,12 @@ def _history_refuse(root,rows,target,role):
             raise HistoryRewritten(HISTORY_REFUSAL+': recorded '+label+' '+commit+' is not an ancestor of the '+role+' '+target+
                                    '; history was rewritten (reset, rebase, amend or force-push). Merge that commit forward instead')
         checked.add(commit)
+    capture=_HISTORY_CAPTURE.get()
+    if capture is not None:
+        capture['requirements'].extend([label,commit,role] for label,commit in rows)
     return len(rows)
 
+@_raw_fact_verification
 def require_history(root,candidate='HEAD',*,tip='HEAD',series=None,published=True,extra=()):
     """Refuse a candidate whose recorded or published history is no longer ancestry.
 
@@ -603,6 +782,74 @@ def require_history(root,candidate='HEAD',*,tip='HEAD',series=None,published=Tru
     checked+=_history_refuse(root,continuation,current,'current tip')
     return {'candidate':head,'tip':current,'checked':checked}
 
+def prepared_history(root,candidate,*,extra=()):
+    """Create native evidence only while the ordinary full proof actually runs."""
+    try:from . import oracle_approval as native
+    except ImportError:import oracle_approval as native
+    capture={'root':str(Path(root).resolve()),'files':{},'directories':{},'git':{},'requirements':[]}
+    route=_raw_git_route(root,fresh=True)
+    if route is None:
+        require_history(root,candidate,extra=extra)
+        return None
+    token=_HISTORY_CAPTURE.set(capture)
+    try:proof=require_history(root,candidate,extra=extra)
+    finally:_HISTORY_CAPTURE.reset(token)
+    capture['requirements']=[list(row) for row in dict.fromkeys(tuple(row) for row in capture['requirements'])]
+    record={'kind':'boc-native-prepared-history-v1','source_commit':proof['candidate'],
+            'route_sha256':hashlib.sha256(repr(route).encode()).hexdigest(),
+            'producer_sources':native._files(root,list(native.REVIEW_POLICY_MODULES)),
+            'runtime':runtime(),'capture':capture}
+    record['checkpoint_sha256']=digest(record)
+    if not consume_prepared_history(root,record,proof['candidate'],extra=extra):
+        raise ValueError('History inputs moved during native checkpoint preparation')
+    return record
+
+def consume_prepared_history(root,record,candidate,*,extra=()):
+    """Freshly reobserve the producer's complete roots; reuse no verdict/authority."""
+    try:from . import oracle_approval as native
+    except ImportError:import oracle_approval as native
+    if (not isinstance(record,dict) or set(record)!={'kind','source_commit','route_sha256','producer_sources',
+            'runtime','capture','checkpoint_sha256'}):return False
+    body={key:value for key,value in record.items() if key!='checkpoint_sha256'}
+    if (record.get('kind')!='boc-native-prepared-history-v1' or record.get('checkpoint_sha256')!=digest(body)
+            or record.get('source_commit')!=candidate or record.get('runtime')!=runtime()
+            or record.get('producer_sources')!=native._files(root,list(native.REVIEW_POLICY_MODULES))):return False
+    route=_raw_git_route(root,fresh=True)
+    if route is None or record.get('route_sha256')!=hashlib.sha256(repr(route).encode()).hexdigest():return False
+    capture=record.get('capture',{})
+    if (not isinstance(capture,dict) or set(capture)!={'root','files','directories','git','requirements'}
+            or capture['root']!=str(Path(root).resolve()) or not capture['requirements']):return False
+    if (any(not isinstance(capture[name],dict) for name in ('files','directories','git'))
+            or not isinstance(capture['requirements'],list)
+            or any(not isinstance(row,list) or len(row)!=3 for row in capture['requirements'])):return False
+    for name,expected in capture['files'].items():
+        fact,raw=native._custody_read(root,name,allow_absent=True)
+        if expected!={'fact':fact,'sha256':hashlib.sha256(raw).hexdigest()}:return False
+    fresh={'root':capture['root'],'files':{},'directories':{},'git':{},'requirements':[]}
+    token=_HISTORY_CAPTURE.set(fresh)
+    try:
+        for name in capture['directories']:observe_history_directory(root,Path(root)/name)
+    finally:_HISTORY_CAPTURE.reset(token)
+    if fresh['directories']!=capture['directories']:return False
+    for key,expected in capture['git'].items():
+        query=json.loads(key)
+        if (not isinstance(query,dict) or set(query)!={'argv','text'}
+                or not isinstance(query['text'],bool) or not _immutable_history_query(query['argv'])):return False
+        result=subprocess.run(['git',*query['argv']],cwd=root,capture_output=True,text=query['text'])
+        if result.returncode:return False
+        raw=result.stdout.encode() if query['text'] else result.stdout
+        if hashlib.sha256(raw).hexdigest()!=expected:return False
+    current=_history_commit(root,'HEAD')
+    if current is None:return False
+    owned=[(label,commit) for label,commit,role in capture['requirements'] if role=='candidate']
+    continuation=[(label,commit) for label,commit,role in capture['requirements'] if role=='current tip']
+    if any(role not in {'candidate','current tip'} for _,_,role in capture['requirements']):return False
+    published=_history_commit(root,'refs/remotes/origin/main')
+    if published is not None:owned.append(('published origin/main',published))
+    _history_refuse(root,[*owned,*extra],candidate,'candidate')
+    _history_refuse(root,[('selected candidate',candidate),*continuation],current,'current tip')
+    return True
+
 def gate(root,base,head='HEAD'):
     """Fail immediately unless a non-docs range carries its own valid sealed spec."""
     require_history(root,head,published=False)
@@ -619,6 +866,7 @@ def gate(root,base,head='HEAD'):
     if outside: raise ValueError('Publication range changes paths outside the sealed spec scope: '+', '.join(outside))
     return {'status':'SPEC_SEALED','paths':paths,'seal':contract['seal'],'contract_sha256':contract['contract_sha256'],'categories':[r['category'] for r in contract['commands']]}
 
+@_raw_fact_verification
 def native_proposal_record(root,path,contract,head,*,ancestry=True):
     """True only for an immutable, canonical, self-bound APPROVED native proposal archive of this exact spec.
 
@@ -627,6 +875,7 @@ def native_proposal_record(root,path,contract,head,*,ancestry=True):
     try: from . import oracle_approval as native
     except ImportError: import oracle_approval as native
     try:
+        _capture_history_path(path)
         raw=Path(path).read_bytes();record=json.loads(raw)
     except (OSError,ValueError): return False
     if not isinstance(record,dict) or Path(path).name!=native._sha(raw)+'.json' or raw!=native._pretty(record): return False
