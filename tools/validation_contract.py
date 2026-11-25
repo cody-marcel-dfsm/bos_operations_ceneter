@@ -153,6 +153,26 @@ def _raw_git_route_unchecked(root, *, fresh=False):
         path=directory/reference
         if path.is_symlink():return None
         facts.append(('current_branch',reference,path.read_bytes() if path.is_file() else None))
+    # Effective history also reads this mutable publication baseline. Observe
+    # loose-reference bytes and every physical parent; packed refs are bound
+    # below. Unsupported symbolic or redirected routes remain ordinary-only.
+    for name in ('refs','refs/remotes','refs/remotes/origin'):
+        path=directory/name
+        if path.is_symlink():return None
+        if path.exists():
+            st=path.stat()
+            if not stat.S_ISDIR(st.st_mode):return None
+            facts.append(('publication_ref_parent',name,st.st_dev,st.st_ino,st.st_mode))
+        else:facts.append(('publication_ref_parent',name,None))
+    publication_ref=directory/'refs/remotes/origin/main'
+    if publication_ref.is_symlink():return None
+    if publication_ref.exists():
+        if not publication_ref.is_file() or publication_ref.stat().st_size>4096:return None
+        raw=publication_ref.read_bytes()
+        if not re.fullmatch(b'[a-f0-9]{40}\n?',raw):return None
+        st=publication_ref.stat()
+        facts.append(('publication_ref',st.st_dev,st.st_ino,st.st_mode,raw))
+    else:facts.append(('publication_ref',None))
     for path in (root,directory,directory/'objects'):
         if path.is_symlink():return None
         s=path.stat()
