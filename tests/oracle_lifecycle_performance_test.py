@@ -138,7 +138,79 @@ class PreparedHistory(pubtests.PublicationAdmission):
   self.assertEqual(outcome['state'],'PUBLISHED')
   self.assertEqual(repeated.call_count,0,'Prepared native publication repeats complete historical authentication')
 
-FOCUSED=[('Facts','test_repeated_full_sha_raw_read_and_fresh_final_read'),('Timing','test_nested_native_phase_trace_reconciles_critical_path'),('ConcernRetention','test_unrelated_source_delta_retains_closed_governing_concern'),('PreparedHistory','test_real_prepared_publication_consumes_producer_history_checkpoint')]
+SCHEDULER_CHILD = r"""
+import fcntl,json,os,subprocess,sys,time
+from pathlib import Path
+state=Path(os.environ['BOC_SYNTHETIC_SCHEDULER_STATE']);mode=os.environ['BOC_SYNTHETIC_SCHEDULER_MODE']
+def update(change):
+ with state.open('r+') as f:
+  fcntl.flock(f,fcntl.LOCK_EX);value=json.load(f);change(value);f.seek(0);json.dump(value,f);f.truncate();f.flush()
+def begin(value):
+ value['active']+=1;value['maximum']=max(value['maximum'],value['active']);value['cases'].append(sys.argv[-1]);value['children'].append(os.getpid())
+update(begin)
+if mode!='normal':
+ child=subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)'])
+ update(lambda value:value['descendants'].append(child.pid))
+if mode=='failure':sys.exit(7)
+if mode=='overflow':
+ for _ in range(20):os.write(2,b'x'*131072)
+ time.sleep(30)
+if mode=='hang':time.sleep(30)
+time.sleep(.04)
+update(lambda value:value.__setitem__('active',value['active']-1))
+print(json.dumps({'tests':1,'failures':0,'errors':0,'skips':0,'selected':[sys.argv[-1]]}))
+"""
+
+class Scheduler(unittest.TestCase):
+ def test_actual_wrapper_bounds_two_children_and_drains_owned_groups(self):
+  import os,signal,subprocess,time
+  expected=[c+'.'+n for c,n in INTERACTIONS]+list(EXTERNAL)
+  def alive(pid):
+   state=subprocess.run(['ps','-p',str(pid),'-o','stat='],capture_output=True,text=True).stdout.strip()
+   return bool(state and not state.startswith('Z'))
+  unrelated=subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)'],start_new_session=True)
+  try:
+   for mode in ('normal','failure','overflow','hang'):
+    with tempfile.TemporaryDirectory(dir=OUT,prefix='scheduler-') as temporary:
+     directory=Path(temporary);binary=directory/'bin';binary.mkdir();fake=binary/'python3'
+     fake.write_text('#!'+sys.executable+'\n'+SCHEDULER_CHILD);fake.chmod(0o700)
+     state=directory/'state.json';state.write_text(json.dumps({'active':0,'maximum':0,'cases':[],'children':[],'descendants':[]}))
+     env={**os.environ,'PATH':str(binary)+os.pathsep+os.environ['PATH'],
+          'BOC_SYNTHETIC_SCHEDULER_STATE':str(state),'BOC_SYNTHETIC_SCHEDULER_MODE':mode}
+     command=['node','--test','--test-concurrency=1','tests/oracle-lifecycle-performance-integrity.test.mjs']
+     process=subprocess.Popen(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
+     try:
+      if mode=='hang':
+       deadline=time.monotonic()+5
+       while time.monotonic()<deadline:
+        try:
+         if len(json.loads(state.read_text())['children'])>=2:break
+        except json.JSONDecodeError:pass
+        time.sleep(.02)
+       process.terminate()
+      stdout,stderr=process.communicate(timeout=8)
+     finally:
+      if process.poll() is None:
+       os.killpg(process.pid,signal.SIGKILL);process.communicate()
+     observed=json.loads(state.read_text())
+     if mode=='normal':
+      self.assertEqual(process.returncode,0,stderr)
+      self.assertEqual(sorted(observed['cases']),sorted(expected));self.assertEqual(len(observed['cases']),len(set(observed['cases'])))
+      self.assertEqual(observed['maximum'],2,'Actual selected wrapper serializes independent deterministic child cases')
+      self.assertIn('# tests '+str(len(expected)),stdout)
+     else:
+      self.assertNotEqual(process.returncode,0,'Failed/cancelled/overflow fixture must never pass')
+     deadline=time.monotonic()+3
+     pids=[*observed['children'],*observed['descendants']]
+     while any(alive(pid) for pid in pids) and time.monotonic()<deadline:time.sleep(.02)
+     self.assertFalse([pid for pid in pids if alive(pid)],'Scheduler left an owned process group alive')
+     self.assertIsNone(unrelated.poll(),'Scheduler cleanup signaled an unrelated process')
+  finally:
+   unrelated.terminate()
+   try:unrelated.wait(timeout=2)
+   except subprocess.TimeoutExpired:unrelated.kill();unrelated.wait()
+
+FOCUSED=[('Facts','test_repeated_full_sha_raw_read_and_fresh_final_read'),('Timing','test_nested_native_phase_trace_reconciles_critical_path'),('ConcernRetention','test_unrelated_source_delta_retains_closed_governing_concern'),('PreparedHistory','test_real_prepared_publication_consumes_producer_history_checkpoint'),('Scheduler','test_actual_wrapper_bounds_two_children_and_drains_owned_groups')]
 INTERACTIONS=[('Facts',n) for n in Facts.__dict__ if n.startswith('test_')]+[('ConcernRetention','test_dependency_change_invalidates_relevant_concern')]
 EXTERNAL={
  'Continuity.test_original_error_and_journal_survive_real_controller_loss':(lifecycle_tests.InterruptedRunContinuity,'test_original_error_and_journal_survive_real_controller_loss'),

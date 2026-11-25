@@ -4,12 +4,12 @@
   "stamp": {
     "engine": "codex",
     "model": "gpt-6.1-sol",
-    "oracle_sha256": "1797a9626ecfe42c59d8072565a84da45b7b53aa34e213b1ad2ec8d41366e214",
+    "oracle_sha256": "55b550e38c964d020e8da141cea70e9c34762df0ec45e34f457a9855c25e6d7b",
     "host": "Codys-MacBook-Pro.local",
-    "time": "2026-11-25T11:36:00Z",
+    "time": "2026-11-25T12:08:47Z",
     "origin_main": "8c318819a9b8a8418489d23d126ac9ea683291c0",
     "request_sha256": "49d252fac1404a517360fd204b17cfd8ee7123b1136367f6c6975610f1e0c98f",
-    "proposal_sha256": "e7d576f247203fdc93893a3dde8add6303a228170b50556fc1836ec211a41071"
+    "proposal_sha256": "4593ada40dbbb7b8a78ffe34483ae7e0caf671609b8e29953dd4fd7492c4cc5a"
   },
   "selection": {
     "acceptance": [
@@ -19,7 +19,8 @@
       "Retained observations remain distinct from approval. Every final independent decision binds the complete current candidate, complete effective publication range, all six integration concerns and every unresolved finding. Missing, conflicting, interrupted or incomplete obligations cannot produce approval; compact navigation preserves exact original evidence and invalidation reasons.",
       "Prepared history evidence is created only by the maintained publication producer during ordinary full verification. Consumption authenticates producer custody, exact source, spec, runtime and complete history roots, then freshly checks current references, ancestry, eligibility, authority and withdrawals. Missing or changed evidence invokes ordinary full verification or refusal. Historical rewrite refusals, immutable original approvals and typed lifecycle completion remain enforced.",
       "Unchanged focused tests demonstrate complete nonempty assertion-failing execution before correction and passing execution afterward. Interaction tests retain the nine existing historical reconstruction integrity checks, all eight advisory raw-fact controls and directly affected integration, publication, process-loss, cancellation, latest-ledger and tamper controls. Explicit declared, discovered and executed case inventories agree, with zero skips, errors or partial completion and unchanged execution bounds.",
-      "Performance evidence measures maintained require_history against the actual current archive chain and records the complete ordinary proposal, review and publication workflow with original clocks. It distinguishes additive wall phases from inclusive profiles, reports remaining contributors and compares review and publication against their existing targets. Isolated raw-read savings and synthetic process results cannot establish whole-workflow success or incident resolution. Model settings, spending controls, historical evidence and approval boundaries remain unchanged."
+      "Performance evidence measures maintained require_history against the actual current archive chain and records the complete ordinary proposal, review and publication workflow with original clocks. It distinguishes additive wall phases from inclusive profiles, reports remaining contributors and compares review and publication against their existing targets. Isolated raw-read savings and synthetic process results cannot establish whole-workflow success or incident resolution. Model settings, spending controls, historical evidence and approval boundaries remain unchanged.",
+      "Selected deterministic cases execute with a fixed maximum of two isolated child processes and complete the declared and discovered inventories exactly once. A focused regression exercises the actual interactions wrapper with isolated synthetic processes, assertion-fails against serial scheduling and verifies two simultaneous children after correction. Existing assertions, per-child deadlines, output limits and category bounds remain intact. Failure, cancellation, timeout and output overflow terminate and drain only owned process groups within bounded cleanup deadlines while unrelated processes survive. Actual selected assertions remain separately identified from synthetic scheduler observations; failed isolation produces sequential execution or refusal."
     ],
     "acceptance_tests": [
       {
@@ -29,7 +30,8 @@
           2,
           4,
           5,
-          6
+          6,
+          7
         ],
         "module": "tests/oracle-lifecycle-performance.test.mjs",
         "purpose": "Run curated assertion-failing baseline reproductions through maintained entrypoints for duplicate reads, timing completeness, unnecessary concern reassessment and prepared-history reconstruction; verify unchanged after cases and actual-chain benchmark reporting."
@@ -42,7 +44,8 @@
           3,
           4,
           5,
-          6
+          6,
+          7
         ],
         "module": "tests/oracle-lifecycle-performance-integrity.test.mjs",
         "purpose": "Exercise real producer and deterministic reviewer-process interactions, complete dependency and finding invalidation, all six concerns, checkpoint custody and fresh publication controls, object and environment movement, process loss, cancellation and complete case discovery. Validate timing provenance while keeping actual workflow acceptance separate from synthetic results."
@@ -104,8 +107,8 @@
     ],
     "change_class": "deep_bug_fix",
     "design": null,
-    "reason": "Cross-area corrections affect native review, historical authentication, observation retention and publication custody. Select curated deterministic reproductions and directly affected producer, recovery and refusal interactions, plus the existing nine historical integrity cases. Preserve genuine unchanged-test before evidence, complete case inventories, original clocks and immutable historical contracts. Actual archive-chain and whole-workflow measurements remain distinct from synthetic correctness evidence; recorded deadline breaches remain visible.",
-    "revision_of": "feec6d19daa8bc0d7e903ba5c441ab0997fd704fb31b53a3c7a78300a1ae0098",
+    "reason": "Retain the existing cross-area validation contract and every historical control. Add one deterministic focused scheduler reproduction through the actual interactions wrapper, covering concurrency, exact dispatch, bounded output and owned-process cleanup. Preserve the original four focused assertions and all thirty interaction cases. Record five complete focused cases with an actual scheduler assertion failure before correction, then run every selected category against the corrected candidate. Preserve original clocks, immutable historical evidence, independent current-candidate review and publication controls. Synthetic scheduler observations establish scheduler behavior only; actual complete workflow measurements determine performance acceptance.",
+    "revision_of": "c98b1bae64da2df6bd8a037bf069da819e72fe85861cf4e24de3813485e8f5b2",
     "scope_paths": [
       "tools/validation_contract.py",
       "tools/oracle_approval.py",
@@ -129,8 +132,8 @@
       "tests/history_integrity_test.py"
     ]
   },
-  "base_commit": "942b51a7b8ff15c53e8c473696374e97a1380cf0",
-  "base_tree": "559ad06a337beac96e9d7a36e5f49a50d552cc9c",
+  "base_commit": "25bdd34cfdce19a28a850373c733597799fe30c8",
+  "base_tree": "d2be889a5b8e89bbef5b02f4a7415c69c7821cc6",
   "catalog_sha256": "51ee7ae8c1533604f7b2c68b9efba9d1b9d6f340d724d7c208dba434325859b3",
   "runtime": {
     "node": "v22.11.0",
@@ -140,8 +143,8 @@
     "architecture": "arm64",
     "options_sha256": "ebc442c160f8629073a82976daadaba1d95a60a38d768c81c8eb06598aedcac5"
   },
-  "proposal_sha256": "e7d576f247203fdc93893a3dde8add6303a228170b50556fc1836ec211a41071",
-  "review_sha256": "b139a4cf3014222dc8cc2a5edb84ab7b7bf01b5a2885d8a1b5b406f0d73b8a80",
+  "proposal_sha256": "4593ada40dbbb7b8a78ffe34483ae7e0caf671609b8e29953dd4fd7492c4cc5a",
+  "review_sha256": "74f000677c8cff7b50aa1de9122edf89fbcae7931cc3624e9ea0191d077580ba",
   "commands": [
     {
       "category": "sanity",
@@ -216,6 +219,6 @@
     "reasoning_effort": "medium",
     "maximum_reasoning_effort": "medium"
   },
-  "contract_sha256": "c98b1bae64da2df6bd8a037bf069da819e72fe85861cf4e24de3813485e8f5b2",
-  "seal": "1a91e5d8887d3dc5a58ea79980ec15eb80cedc2c9bf2db9a850817102ecf0b0e"
+  "contract_sha256": "ca6bb66010c81f2bbd580f69bd33dcbcd77e786cada0b413d2cd9521e553ebbe",
+  "seal": "ee964e4ab812e32f28d4fde762b956ca90ab942f22037e912cb2af5ebc43ad1e"
 }

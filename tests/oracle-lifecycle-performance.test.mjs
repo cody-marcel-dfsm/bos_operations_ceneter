@@ -3,7 +3,7 @@ import test from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const methods=["Facts.test_repeated_full_sha_raw_read_and_fresh_final_read", "Timing.test_nested_native_phase_trace_reconciles_critical_path", "ConcernRetention.test_unrelated_source_delta_retains_closed_governing_concern", "PreparedHistory.test_real_prepared_publication_consumes_producer_history_checkpoint"];
+const methods=["Facts.test_repeated_full_sha_raw_read_and_fresh_final_read", "Timing.test_nested_native_phase_trace_reconciles_critical_path", "ConcernRetention.test_unrelated_source_delta_retains_closed_governing_concern", "PreparedHistory.test_real_prepared_publication_consumes_producer_history_checkpoint", "Scheduler.test_actual_wrapper_bounds_two_children_and_drains_owned_groups"];
 for(const method of methods)test(method,()=>{
  const result=spawnSync('python3',['-B','tests/oracle_lifecycle_performance_test.py',method],{cwd:root,encoding:'utf8',timeout:120000,maxBuffer:2*1024*1024});
  assert.equal(result.status,0,result.stderr||String(result.error));
