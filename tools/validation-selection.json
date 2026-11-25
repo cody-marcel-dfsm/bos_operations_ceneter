@@ -6,10 +6,10 @@
     "model": "gpt-6.1-sol",
     "oracle_sha256": "55b550e38c964d020e8da141cea70e9c34762df0ec45e34f457a9855c25e6d7b",
     "host": "Codys-MacBook-Pro.local",
-    "time": "2026-11-25T12:08:47Z",
+    "time": "2026-11-25T12:28:53Z",
     "origin_main": "8c318819a9b8a8418489d23d126ac9ea683291c0",
     "request_sha256": "49d252fac1404a517360fd204b17cfd8ee7123b1136367f6c6975610f1e0c98f",
-    "proposal_sha256": "4593ada40dbbb7b8a78ffe34483ae7e0caf671609b8e29953dd4fd7492c4cc5a"
+    "proposal_sha256": "6a360f97c78d6e4d3d27852ad0d4d5fabfd21159aca779a2f63337b62a8a9b7e"
   },
   "selection": {
     "acceptance": [
@@ -77,8 +77,7 @@
           "tests/oracle_parallel_test.py",
           "tests/publication_admission_test.py",
           "tests/shipment_workflow_test.py",
-          "tests/history_integrity_test.py",
-          "tests/oracle-lifecycle-performance-integrity.test.mjs"
+          "tests/history_integrity_test.py"
         ],
         "name": "focused",
         "tests": [
@@ -107,8 +106,8 @@
     ],
     "change_class": "deep_bug_fix",
     "design": null,
-    "reason": "Retain the existing cross-area validation contract and every historical control. Add one deterministic focused scheduler reproduction through the actual interactions wrapper, covering concurrency, exact dispatch, bounded output and owned-process cleanup. Preserve the original four focused assertions and all thirty interaction cases. Record five complete focused cases with an actual scheduler assertion failure before correction, then run every selected category against the corrected candidate. Preserve original clocks, immutable historical evidence, independent current-candidate review and publication controls. Synthetic scheduler observations establish scheduler behavior only; actual complete workflow measurements determine performance acceptance.",
-    "revision_of": "c98b1bae64da2df6bd8a037bf069da819e72fe85861cf4e24de3813485e8f5b2",
+    "reason": "Retain the complete cross-area contract, all eight acceptance criteria, mapping purposes and historical controls. Correct only the focused owned-child launch environment by cloning the incoming environment and removing NODE_TEST_CONTEXT before launching Python. Establish that test support before a fresh maintained five-case BEFORE and preserve its bytes through AFTER. Classify the interactions wrapper as the scheduler implementation under focused examination, removing only its focused fixture membership while retaining its interactions selection. Require exact synthetic dispatch inventory and a serial-concurrency assertion failure before scheduling changes, then bounded two-child execution and owned-process cleanup afterward. Execute every selected category, retaining all twenty-one actual lifecycle interaction cases and nine historical integrity cases. Preserve original clocks, immutable failures, runtime bounds, independent complete-current-candidate review and publication controls. Synthetic scheduler observations establish scheduler behavior only; actual complete workflow measurements determine performance acceptance.",
+    "revision_of": "ca6bb66010c81f2bbd580f69bd33dcbcd77e786cada0b413d2cd9521e553ebbe",
     "scope_paths": [
       "tools/validation_contract.py",
       "tools/oracle_approval.py",
@@ -132,8 +131,8 @@
       "tests/history_integrity_test.py"
     ]
   },
-  "base_commit": "25bdd34cfdce19a28a850373c733597799fe30c8",
-  "base_tree": "d2be889a5b8e89bbef5b02f4a7415c69c7821cc6",
+  "base_commit": "2644877b67feb0497232f860a9af51d6d9b9d9b5",
+  "base_tree": "231a4e7e0a9ca0d99b434bf0d47d7efc2feb2932",
   "catalog_sha256": "51ee7ae8c1533604f7b2c68b9efba9d1b9d6f340d724d7c208dba434325859b3",
   "runtime": {
     "node": "v22.11.0",
@@ -143,8 +142,8 @@
     "architecture": "arm64",
     "options_sha256": "ebc442c160f8629073a82976daadaba1d95a60a38d768c81c8eb06598aedcac5"
   },
-  "proposal_sha256": "4593ada40dbbb7b8a78ffe34483ae7e0caf671609b8e29953dd4fd7492c4cc5a",
-  "review_sha256": "74f000677c8cff7b50aa1de9122edf89fbcae7931cc3624e9ea0191d077580ba",
+  "proposal_sha256": "6a360f97c78d6e4d3d27852ad0d4d5fabfd21159aca779a2f63337b62a8a9b7e",
+  "review_sha256": "9463f62da902838263de39f47e2ed19325efc9c989de1eb7672dbbfb3fa9f609",
   "commands": [
     {
       "category": "sanity",
@@ -178,8 +177,7 @@
         "tests/oracle_parallel_test.py",
         "tests/publication_admission_test.py",
         "tests/shipment_workflow_test.py",
-        "tests/history_integrity_test.py",
-        "tests/oracle-lifecycle-performance-integrity.test.mjs"
+        "tests/history_integrity_test.py"
       ]
     },
     {
@@ -219,6 +217,6 @@
     "reasoning_effort": "medium",
     "maximum_reasoning_effort": "medium"
   },
-  "contract_sha256": "ca6bb66010c81f2bbd580f69bd33dcbcd77e786cada0b413d2cd9521e553ebbe",
-  "seal": "ee964e4ab812e32f28d4fde762b956ca90ab942f22037e912cb2af5ebc43ad1e"
+  "contract_sha256": "8dfafd8dbd0343a5338c11e19e6db95724223fe0d07448d16eca508734193deb",
+  "seal": "ac23b5e955f0ffc75e044f5f74a7156554f9f15bb4d44be3ad224f395a0b1a69"
 }
