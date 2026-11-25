@@ -139,7 +139,7 @@ def _raw_git_route_unchecked(root, *, fresh=False):
     configuration=(active.get('configuration') if not fresh and active and active.get('root')==str(root) else None)
     if configuration is None:configuration=_configuration_sources(root)
     if configuration is None:return None
-    facts=[('configuration',configuration),('git_environment',tuple(sorted((key,hashlib.sha256(value.encode()).hexdigest()) for key,value in os.environ.items() if key.startswith('GIT_'))))]
+    facts=[('configuration',configuration),('git_environment',tuple(sorted((key,hashlib.sha256(value.encode()).hexdigest()) for key,value in os.environ.items() if key.startswith('GIT_') or key in ('HOME','XDG_CONFIG_HOME','PATH'))))]
     for name in configuration[1]:
         path=Path(name)
         if path.is_symlink() or not path.is_file() or path.stat().st_size>1024*1024:return None
@@ -783,6 +783,68 @@ def require_history(root,candidate='HEAD',*,tip='HEAD',series=None,published=Tru
     continuation=[('selected candidate',head),*continuation_history(root,[contract,(tip_spec or {}).get('contract_sha256')],series)]
     checked+=_history_refuse(root,continuation,current,'current tip')
     return {'candidate':head,'tip':current,'checked':checked}
+
+def start_proof_observation(root):
+    """Observe inputs of a new proof, never an earlier acceptance or authority."""
+    state={'root':str(Path(root).resolve()),'files':{},'directories':{},'git':{},'requirements':[]}
+    route=_raw_git_route(root,fresh=True)
+    return _HISTORY_CAPTURE.set(state),state,route
+
+def finish_proof_observation(token):
+    _HISTORY_CAPTURE.reset(token)
+
+def refresh_proof_observation(root,capture,route,generated=()):
+    """Fresh closing fence; only exact native-produced immutable appends differ."""
+    try:from . import oracle_approval as native
+    except ImportError:import oracle_approval as native
+    if route is None or _raw_git_route(root,fresh=True)!=route:return False
+    produced={}
+    for path,expected in generated:
+        name=native._custody_name(root,path)
+        if not (re.fullmatch(r'\.git/oracle/proposals/[a-f0-9]{64}\.json',name)
+                or name=='.git/oracle/lifecycle-origin.json'):return False
+        fact,raw=native._custody_read(root,name)
+        if raw!=expected:return False
+        value=json.loads(raw)
+        if raw!=native._pretty(value):return False
+        if name.endswith('/lifecycle-origin.json'):
+            body={key:item for key,item in value.items() if key!='origin_sha256'}
+            if value.get('kind')!='oracle-lifecycle-origin-v1' or value.get('origin_sha256')!=native._sha(native._canonical(body)):return False
+            target=root/value['proposal_file'];archive=json.loads(native._custody_read(root,target)[1])
+            if (value['proposal_sha256']!=native._sha(native._pretty(archive))
+                    or archive.get('review',{}).get('verdict')!='APPROVED'
+                    or value['origin']!=archive.get('lifecycle_origin',archive['base_commit'])):return False
+        else:
+            body={key:item for key,item in value.items() if key!='proposal_review_id'}
+            if (name!=('.git/oracle/proposals/'+hashlib.sha256(raw).hexdigest()+'.json')
+                    or value.get('proposal_review_id')!=native._sha(native._canonical(body))):return False
+        st=(root/name).lstat()
+        produced[name]={'fact':fact,'sha256':hashlib.sha256(raw).hexdigest(),
+                        'entry':[Path(name).name,st.st_dev,st.st_ino,st.st_mode]}
+    for name,expected in capture['files'].items():
+        target=expected['fact']['source'];target=target.get('target',target)
+        if not target.get('exists') and name in produced:
+            expected={key:value for key,value in produced[name].items() if key!='entry'}
+        fact,raw=native._custody_read(root,name,allow_absent=True)
+        if expected!={'fact':fact,'sha256':hashlib.sha256(raw).hexdigest()}:return False
+    fresh={'root':capture['root'],'files':{},'directories':{},'git':{},'requirements':[]}
+    token=_HISTORY_CAPTURE.set(fresh)
+    try:
+        for name in capture['directories']:observe_history_directory(root,root/name)
+    finally:_HISTORY_CAPTURE.reset(token)
+    for name,expected in capture['directories'].items():
+        entries=list(expected['entries']);known={row[0] for row in entries}
+        for output,row in produced.items():
+            if str(Path(output).parent)==name and Path(output).name not in known:entries.append(row['entry'])
+        if fresh['directories'][name]!={**expected,'entries':sorted(entries)}:return False
+    for key,expected in capture['git'].items():
+        query=json.loads(key)
+        if not _immutable_history_query(query['argv']):return False
+        result=subprocess.run(['git',*query['argv']],cwd=root,capture_output=True,text=query['text'])
+        if result.returncode:return False
+        raw=result.stdout.encode() if query['text'] else result.stdout
+        if hashlib.sha256(raw).hexdigest()!=expected:return False
+    return _raw_git_route(root,fresh=True)==route
 
 def prepared_history(root,candidate,*,extra=()):
     """Create native evidence only while the ordinary full proof actually runs."""

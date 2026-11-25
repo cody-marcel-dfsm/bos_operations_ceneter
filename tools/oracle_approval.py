@@ -1027,9 +1027,11 @@ def _typed_lifecycle_completion_current(root: Path, origin: str, head: str) -> l
     return completed
 
 
-def _proposal_origin(root: Path, proposal: dict, candidate: str) -> str:
+@_timing('initial_origin_integrity_seconds')
+def _initial_lifecycle_origin(root: Path, proposal: dict) -> str:
     origin = proposal.get("lifecycle_origin", proposal["base_commit"])
     path = receipt_path(root).parent / "lifecycle-origin.json"
+    validation_contract._capture_history_path(path)
     if os.path.lexists(path):
         raw = _custody_read(root, path)[1]
         record = json.loads(raw)
@@ -1047,17 +1049,32 @@ def _proposal_origin(root: Path, proposal: dict, candidate: str) -> str:
                 or record["origin"] != original.get("lifecycle_origin", original["base_commit"])):
             raise OracleApprovalError("Lifecycle origin lacks its immutable approved proposal")
         origin = record["origin"]
+    return origin
+
+
+@_timing('effective_origin_seconds')
+@validation_contract._raw_fact_verification
+def _proposal_origin(root: Path, proposal: dict, candidate: str, *, ceiling: str | None = None) -> str:
+    origin = _initial_lifecycle_origin(root, proposal)
     if subprocess.run(["git", "merge-base", "--is-ancestor", origin, candidate],
                       cwd=root, capture_output=True).returncode:
         raise OracleApprovalError("Proposal lifecycle origin is outside the candidate history")
     # The remote merge-base is a publication baseline, not a task boundary.
     # Walk only this authenticated series' completed candidate publications.
+    candidate_commit = _git(root, "rev-parse", candidate).strip()
+    ceiling_commit = _git(root, "rev-parse", ceiling + '^{commit}').strip() if ceiling is not None else candidate_commit
+    if ceiling is not None:
+        validation_contract._history_refuse(root,[('sealed proposal base',ceiling_commit)],candidate_commit,'current tip')
+        validation_contract._history_refuse(root,[('immutable initial origin',origin)],ceiling_commit,'candidate')
     published = subprocess.run(["git", "merge-base", candidate, "refs/remotes/origin/main"],
                                cwd=root, capture_output=True, text=True)
     if published.returncode:
         return origin
     head = published.stdout.strip()
-    candidate_commit = _git(root, "rev-parse", candidate).strip()
+    selected_origin = origin
+    def bounded(completion):
+        return completion != ceiling_commit and subprocess.run(
+            ['git','merge-base','--is-ancestor',completion,ceiling_commit],cwd=root,capture_output=True).returncode == 0
     while origin != head:
         identity = _sha(_canonical({"repository": str(root.resolve()), "base_commit": origin}))[:24]
         directory = receipt_path(root).parent / "series" / identity
@@ -1071,6 +1088,7 @@ def _proposal_origin(root: Path, proposal: dict, candidate: str) -> str:
             completion = next(commit for commit in _git(root, "rev-list", "--reverse", "--topo-order", origin + ".." + head).splitlines() if commit in typed)
             if completion == candidate_commit:
                 break
+            if bounded(completion): selected_origin = completion
             origin = completion
             continue
         if not rounds:
@@ -1099,19 +1117,41 @@ def _proposal_origin(root: Path, proposal: dict, candidate: str) -> str:
         # independent main publication merged into that subsequent work.
         if completion is None or completion == candidate_commit:
             break
+        if bounded(completion): selected_origin = completion
         origin = completion
-    return origin
+    return selected_origin if ceiling is not None else origin
 
 
-def _record_lifecycle_origin(root: Path, raw: bytes) -> Path:
+@_metadata_owner
+@_timing('initial_origin_recording_seconds')
+def _record_lifecycle_origin(root: Path, raw: bytes, *, allow_create: bool = True) -> Path:
     proposal = json.loads(raw)
-    origin = _proposal_origin(root, proposal, _git(root, "rev-parse", "HEAD").strip())
+    body = {key: value for key, value in proposal.items() if key != 'proposal_review_id'}
+    if (raw != _pretty(proposal) or proposal.get('kind') != 'proposal-review'
+            or proposal.get('issuer') != ISSUER or proposal.get('schema_version') != SCHEMA_VERSION
+            or proposal.get('proposal_review_id') != _sha(_canonical(body))
+            or proposal.get('review', {}).get('verdict') != 'APPROVED'):
+        raise OracleApprovalError('Initial origin recording requires its canonical approved native proposal')
     path = receipt_path(root).parent / "lifecycle-origin.json"
-    if not path.exists():
-        archive = _archive_proposal(root, raw)
-        body = {"kind": "oracle-lifecycle-origin-v1", "origin": origin,
-                "proposal_file": str(archive.relative_to(root)), "proposal_sha256": _sha(raw)}
-        _atomic_write(path, _pretty(dict(body, origin_sha256=_sha(_canonical(body)))))
+    if os.path.lexists(path):
+        origin = _initial_lifecycle_origin(root, proposal)
+        validation_contract._history_refuse(root,[('immutable initial origin',origin),
+            ('recorded proposal base',proposal['base_commit'])],_git(root,'rev-parse','HEAD').strip(),'current tip')
+        return path
+    if not allow_create:
+        raise OracleSourceBindingError('Observed immutable lifecycle origin disappeared')
+    with _phase('initial_origin_discovery_seconds'):
+        _proposal_origin(root,proposal,_git(root,'rev-parse','HEAD').strip())
+        # Record the authenticated authored initial boundary, not a later
+        # completed-publication result that belongs only to effective resolution.
+        origin=proposal.get('lifecycle_origin',proposal['base_commit'])
+        archive=_archive_proposal(root,raw)
+        body={'kind':'oracle-lifecycle-origin-v1','origin':origin,
+              'proposal_file':str(archive.relative_to(root)),'proposal_sha256':_sha(raw)}
+        if os.path.lexists(path):
+            _initial_lifecycle_origin(root,proposal)
+        else:
+            _atomic_write(path,_pretty(dict(body,origin_sha256=_sha(_canonical(body)))))
     return path
 
 
@@ -1838,6 +1878,7 @@ def _environment_digest() -> str:
                             "environment": {key: _sha(os.environ.get(key, "").encode()) for key in keys}}))
 
 
+@validation_contract._raw_fact_verification
 def _current_series(root: Path) -> Path | None:
     """The active review series for HEAD, or None when its records are not yet readable."""
     try:
@@ -3811,6 +3852,8 @@ def review_proposal(root: Path, request: str, evidence_paths: Sequence[str], own
                 raise OracleApprovalError("Original request changed while its evidence was bound")
         binding = _input_binding(root, evidence, owner)
         guards = _proposal_guards(root, evidence, owner)
+        initial_origin_path = receipt_path(root).parent / 'lifecycle-origin.json'
+        initial_origin_observed = _custody_files(root,[str(initial_origin_path)],allow_absent=True)
         delta_context = validation_contract.delta_context(root, binding['base_commit'], binding['candidate_tree'],
                                                          publication_scope=binding['publication_scope']) if delta else None
         if delta_context and delta_context['binding']['prior_proposal_sha256'] is None:
@@ -3829,6 +3872,8 @@ def review_proposal(root: Path, request: str, evidence_paths: Sequence[str], own
         _PROPOSAL_DELTA.reset(delta_token)
     if _timed("postcheck_seconds", lambda: _proposal_guards(root, evidence, owner)) != guards:
         raise OracleSourceBindingError("Oracle proposal evidence or governing criteria changed during review")
+    if _custody_files(root,[str(initial_origin_path)],allow_absent=True) != initial_origin_observed:
+        raise OracleSourceBindingError('Immutable initial origin changed during proposal assessment')
     if any(value is None for value in _declared_parent_authorities(root).values()):
         raise OracleApprovalError("A required declared parent authority is unavailable")
     if not isinstance(review, dict):
@@ -3897,6 +3942,7 @@ def review_proposal(root: Path, request: str, evidence_paths: Sequence[str], own
     # Proposal refreshes remain in the same unfinished descendant lifecycle.
     # Preserve the previous proposal bytes as evidence before replacing its pointer.
     previous_path = proposal_path(root)
+    origin_source = payload
     if previous_path.exists():
         previous_raw = _custody_read(root, previous_path)[1]
         previous = json.loads(previous_raw)
@@ -3905,21 +3951,35 @@ def review_proposal(root: Path, request: str, evidence_paths: Sequence[str], own
                 or previous.get("proposal_review_id") != _sha(_canonical(previous_body))):
             raise OracleApprovalError("Previous proposal custody changed")
         _archive_proposal(root, previous_raw)
-        if previous.get("review", {}).get("verdict") == "APPROVED":
-            _record_lifecycle_origin(root, previous_raw)
-            payload["lifecycle_origin"] = _proposal_origin(root, previous, payload["base_commit"])
-        elif (receipt_path(root).parent / "lifecycle-origin.json").exists():
-            payload["lifecycle_origin"] = _proposal_origin(root, previous, payload["base_commit"])
-    payload.setdefault("lifecycle_origin", payload["base_commit"])
+        if previous.get('review',{}).get('verdict') == 'APPROVED':
+            _record_lifecycle_origin(root,previous_raw)
+        origin_source = previous
+    origin_existed = os.path.lexists(initial_origin_path)
+    boundary_tip = _git(root,'rev-parse','HEAD').strip()
+    token,origin_inputs,origin_route = validation_contract.start_proof_observation(root)
+    try:
+        # This complete post-review proof is new. Earlier effective resolutions
+        # and old approvals supply no acceptance at this publication boundary.
+        payload['lifecycle_origin'] = _proposal_origin(root,origin_source,boundary_tip,
+                                                       ceiling=binding['base_commit'])
+    finally:
+        validation_contract.finish_proof_observation(token)
     record = dict(payload, proposal_review_id=_sha(_canonical(payload)))
+    raw_record = _pretty(record)
     path = proposal_path(root)
-    _atomic_write(_RUN.get() / "prospective-proposal.json", _pretty(record))
-    _archive_proposal(root, _pretty(record))
-    if review["verdict"] == "APPROVED":
-        _record_lifecycle_origin(root, _pretty(record))
-    _atomic_write(path, _pretty(record))
+    _atomic_write(_RUN.get() / 'prospective-proposal.json',raw_record)
+    archive = _archive_proposal(root,raw_record)
+    generated = [(archive,raw_record)]
+    if review['verdict'] == 'APPROVED':
+        _record_lifecycle_origin(root,raw_record,allow_create=not origin_existed)
+        if not origin_existed:
+            generated.append((initial_origin_path,_custody_read(root,initial_origin_path)[1]))
+    if (_proposal_guards(root,evidence,owner) != guards
+            or not validation_contract.refresh_proof_observation(root,origin_inputs,origin_route,generated)):
+        raise OracleSourceBindingError('Final effective-origin inputs or governing bindings moved before publication')
+    _atomic_write(path,raw_record)
     if contract is not None:
-        validation_contract.write_selection(root, contract)
+        validation_contract.write_selection(root,contract)
     _metadata_remove(root, receipt_path(root))
     return review
 
