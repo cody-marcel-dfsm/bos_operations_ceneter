@@ -293,6 +293,7 @@ def _delta_context(root, source, tree, *, origin_main=_CURRENT_ORIGIN, prior_pro
         raise ValueError('Delta catalog changed')
     git(root, 'merge-base', '--is-ancestor', prior['base_commit'], source)
     folder=Path(git(root,'rev-parse','--absolute-git-dir'))/'oracle/proposals'
+    observe_history_directory(root,folder)
     if prior_proposal_sha256 is _CURRENT_PRIOR_PROOF:
         prior_proposal_sha256=None
         for path in sorted(folder.glob('*.json')) if folder.is_dir() else []:
@@ -697,6 +698,7 @@ def candidate_history(root,candidate):
     rows.append(('sealed spec base_commit',spec.get('base_commit')))
     if isinstance(spec.get('stamp'),dict):rows.append(('sealed spec stamp origin_main',spec['stamp'].get('origin_main')))
     folder=Path(git(root,'rev-parse','--absolute-git-dir'))/'oracle/proposals'
+    observe_history_directory(root,folder)
     archived={}
     for path in sorted(folder.glob('*.json')) if folder.is_dir() else []:
         record=_history_json(path);prior=record.get('validation_contract') if record else None
@@ -786,6 +788,7 @@ def prepared_history(root,candidate,*,extra=()):
     """Create native evidence only while the ordinary full proof actually runs."""
     try:from . import oracle_approval as native
     except ImportError:import oracle_approval as native
+    producer_sources=native._files(root,list(native.REVIEW_POLICY_MODULES))
     capture={'root':str(Path(root).resolve()),'files':{},'directories':{},'git':{},'requirements':[]}
     route=_raw_git_route(root,fresh=True)
     if route is None:
@@ -794,10 +797,12 @@ def prepared_history(root,candidate,*,extra=()):
     token=_HISTORY_CAPTURE.set(capture)
     try:proof=require_history(root,candidate,extra=extra)
     finally:_HISTORY_CAPTURE.reset(token)
+    if producer_sources!=native._files(root,list(native.REVIEW_POLICY_MODULES)):
+        raise ValueError('History producer source moved during verification')
     capture['requirements']=[list(row) for row in dict.fromkeys(tuple(row) for row in capture['requirements'])]
     record={'kind':'boc-native-prepared-history-v1','source_commit':proof['candidate'],
             'route_sha256':hashlib.sha256(repr(route).encode()).hexdigest(),
-            'producer_sources':native._files(root,list(native.REVIEW_POLICY_MODULES)),
+            'producer_sources':producer_sources,
             'runtime':runtime(),'capture':capture}
     record['checkpoint_sha256']=digest(record)
     if not consume_prepared_history(root,record,proof['candidate'],extra=extra):
@@ -920,6 +925,7 @@ def native_origin(root,head='HEAD'):
     if contract is None: raise ValueError('No sealed spec to admit')
     head=git(root,'rev-parse',head+'^{commit}')
     folder=Path(git(root,'rev-parse','--absolute-git-dir'))/'oracle/proposals'
+    observe_history_directory(root,folder)
     for path in sorted(folder.glob('*.json')) if folder.is_dir() else []:
         if not path.is_symlink() and path.is_file() and native_proposal_record(root,path,contract,head): return str(path)
     raise ValueError('Committed spec has no matching APPROVED native proposal record; obtain it from npm run oracle:proposal, never reseal by hand')
@@ -1064,6 +1070,13 @@ def stream_execution(root,command,environment,binding,*,forward=True):
         os.close(directory)
 
 def verify_stream_execution(root,record):
+    if _HISTORY_CAPTURE.get() is not None:
+        directory=Path(git(root,'rev-parse','--absolute-git-dir'))/'oracle/validation-contract-results'/record['contract_sha256']/record['commit']/'streams'
+        observe_history_directory(root,directory)
+        folder=directory/record['stream_custody']['run_id']
+        observe_history_directory(root,folder)
+        if folder.is_dir():
+            for member in folder.iterdir():_capture_history_path(member)
     reference=record['stream_custody'];keys={'kind','run_id','start_sha256','index_sha256','finish_sha256'}
     if (not isinstance(reference,dict) or set(reference)!=keys or reference['kind']!='boc.validation-stream/1'
             or any(not re.fullmatch('[a-f0-9]{64}',reference[key]) for key in keys-{'kind','run_id'})):
@@ -1109,8 +1122,14 @@ def verify_stream_execution(root,record):
 
 def originals(root,contract,phase):
     folder=Path(git(root,'rev-parse','--absolute-git-dir'))/'oracle/validation-contract-results'/contract['contract_sha256']
+    observe_history_directory(root,folder)
+    if _HISTORY_CAPTURE.get() is not None and folder.is_dir():
+        for child in folder.iterdir():
+            if child.is_dir() and not child.is_symlink():observe_history_directory(root,child)
     for p in folder.glob('*/*-'+phase+'-*.json'):
+        _capture_history_path(p)
         d=json.loads(p.read_text());body={k:v for k,v in d.items() if k!='record_sha256'}
+        _capture_history_path(Path(d['output_file']))
         if digest(body)!=d.get('record_sha256') or hashlib.sha256(Path(d['output_file']).read_bytes()).hexdigest()!=d['output_sha256']:raise ValueError('Original execution custody changed')
         if 'stream_custody' in d:
             streams,finish=verify_stream_execution(root,d)
@@ -1121,9 +1140,12 @@ def originals(root,contract,phase):
 def revision_chain(root,contract,head):
     """This contract, then each prior revision it names, each proven by its own APPROVED native proposal archive."""
     folder=Path(git(root,'rev-parse','--absolute-git-dir'))/'oracle/proposals'
+    observe_history_directory(root,folder)
     archived={}
     for path in sorted(folder.glob('*.json')) if folder.is_dir() else []:
-        try:prior=json.loads(path.read_bytes()).get('validation_contract')
+        try:
+            _capture_history_path(path)
+            prior=json.loads(path.read_bytes()).get('validation_contract')
         except (OSError,ValueError,AttributeError):continue
         if isinstance(prior,dict) and isinstance(prior.get('contract_sha256'),str):archived.setdefault(prior['contract_sha256'],[]).append((path,prior))
     chain,current=[contract],contract

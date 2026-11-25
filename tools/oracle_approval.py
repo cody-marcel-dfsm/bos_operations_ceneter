@@ -889,6 +889,7 @@ def _completion_files(root: Path, proof: Path, proposal: Path) -> dict:
         if record.get("stream_custody"):
             validation_contract.verify_stream_execution(root, record)
             folder = Path(path).parent / "streams" / record["stream_custody"]["run_id"]
+            validation_contract.observe_history_directory(root,folder)
             for member in sorted(folder.iterdir()):
                 add(member)
     add(proof); add(proposal)
@@ -986,6 +987,12 @@ def _typed_lifecycle_completion_current(root: Path, origin: str, head: str) -> l
                       cwd=root, capture_output=True).returncode:
         return completed
     oracle = receipt_path(root).parent
+    for namespace in ('deterministic-source','deterministic-package','deterministic-oracle'):
+        observed=oracle/namespace
+        validation_contract.observe_history_directory(root,observed)
+        if namespace=='deterministic-oracle' and observed.is_dir():
+            for child in observed.iterdir():
+                if child.is_dir() and not child.is_symlink():validation_contract.observe_history_directory(root,child)
     paths = [*sorted((oracle / "deterministic-source").glob("*.json")),
              *sorted((oracle / "deterministic-package").glob("*.json")),
              *sorted((oracle / "deterministic-oracle").glob("*/receipt.json"))]
