@@ -18,18 +18,63 @@ function runCase(method){
   const pythonEnvironment={...process.env};delete pythonEnvironment.NODE_TEST_CONTEXT;
   const child=spawn('python3',['-B','tests/oracle_lifecycle_performance_test.py',method],{cwd:root,stdio:['ignore','pipe','pipe'],detached:true,env:pythonEnvironment});
   active.add(child);
-  let stdout=[],stderr=[],bytes=0,problem=null,killTimer=null,closed=false;
-  const kill=signal=>{if(!child.pid||closed)return;try{process.kill(-child.pid,signal);}catch(error){if(error.code!=='ESRCH')problem??='Owned group termination failed';}};
-  const drain=()=>{kill('SIGTERM');killTimer??=setTimeout(()=>kill('SIGKILL'),1000);};
+  let stdout=[],stderr=[],bytes=0,problem=null,childClosed=false,settled=false,exitCode=null,draining=false;
+  let deadline=null,killTimer=null,cleanupTimer=null,pollTimer=null;
+  const groupState=()=>{
+   if(!child.pid)return 'gone';
+   try{process.kill(-child.pid,0);return 'present';}
+   catch(error){return error.code==='ESRCH'?'gone':'unknown';}
+  };
+  const kill=signal=>{
+   if(!child.pid||settled)return;
+   try{process.kill(-child.pid,signal);}
+   catch(error){if(error.code!=='ESRCH'&&error.code!=='EPERM')problem??='Owned group termination failed';}
+  };
+  const settle=unconfirmed=>{
+   if(settled)return;settled=true;
+   clearTimeout(deadline);clearTimeout(killTimer);clearTimeout(cleanupTimer);clearTimeout(pollTimer);
+   // Unknown groups retain their ownership slot through failed-run exit cleanup.
+   if(!unconfirmed)active.delete(child);
+   resolve({status:problem?1:exitCode??1,stdout:Buffer.concat(stdout).toString('utf8'),stderr:problem??Buffer.concat(stderr).toString('utf8')});
+  };
+  const checkDrain=()=>{
+   clearTimeout(pollTimer);pollTimer=null;
+   if(settled)return;
+   if(childClosed&&groupState()==='gone'){settle(false);return;}
+   if(childClosed)pollTimer=setTimeout(checkDrain,20);
+  };
+  const drain=()=>{
+   if(settled||draining)return;draining=true;
+   kill('SIGTERM');
+   killTimer=setTimeout(()=>{
+    if(groupState()!=='gone')kill('SIGKILL');
+    checkDrain();
+   },1000);
+   cleanupTimer=setTimeout(()=>{
+    if(settled)return;
+    problem??='Owned process-group drainage could not be confirmed';stopping=true;
+    for(const other of active)if(other!==child)other.stopOwned('Owned runner stopped after unconfirmed group drainage');
+    if(groupState()!=='gone')kill('SIGKILL');
+    child.stdout?.destroy();child.stderr?.destroy();child.unref();
+    settle(groupState()!=='gone');
+   },2000);
+   checkDrain();
+  };
   child.stopOwned=reason=>{problem??=reason;drain();};
-  const deadline=setTimeout(()=>child.stopOwned('Owned child exceeded120000ms deadline'),120000);
-  const collect=(chunks,data)=>{bytes+=data.length;if(bytes>2*1024*1024){stdout=[];stderr=[];child.stopOwned('Owned child output exceeded2MiB');}else if(!problem)chunks.push(data);};
+  deadline=setTimeout(()=>child.stopOwned('Owned child exceeded120000ms deadline'),120000);
+  const collect=(chunks,data)=>{
+   if(settled)return;
+   bytes+=data.length;
+   if(bytes>2*1024*1024){stdout=[];stderr=[];child.stopOwned('Owned child output exceeded2MiB');}
+   else if(!problem)chunks.push(data);
+  };
   child.stdout.on('data',data=>collect(stdout,data));child.stderr.on('data',data=>collect(stderr,data));
   child.on('error',error=>child.stopOwned('Owned child launch failed: '+error.code));
-  child.on('exit',()=>drain());
-  child.on('close',code=>{closed=true;active.delete(child);clearTimeout(deadline);clearTimeout(killTimer);resolve({status:problem?1:code??1,stdout:Buffer.concat(stdout).toString('utf8'),stderr:problem??Buffer.concat(stderr).toString('utf8')});});
+  child.on('exit',drain);
+  child.on('close',code=>{childClosed=true;exitCode=code;clearTimeout(deadline);drain();checkDrain();});
  });
 }
+
 describe('isolated lifecycle controls',{concurrency:2},()=>{
  for(const method of methods)test(method,async()=>{
   const result=await runCase(method);
