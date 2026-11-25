@@ -6,10 +6,10 @@
     "model": "gpt-6.1-sol",
     "oracle_sha256": "8864a59b54d07cd6e985d725b41a13bba19e36bd54fa7de3dc05271f2b267667",
     "host": "Codys-MacBook-Pro.local",
-    "time": "2026-11-25T13:54:34Z",
+    "time": "2026-11-25T14:51:14Z",
     "origin_main": "8c318819a9b8a8418489d23d126ac9ea683291c0",
     "request_sha256": "49d252fac1404a517360fd204b17cfd8ee7123b1136367f6c6975610f1e0c98f",
-    "proposal_sha256": "53c49d831727e498f26588b6b19a3176f0246113fa018ea454e440834d332d5f"
+    "proposal_sha256": "a017cc05098ba755e44f4c5334fe5f5495543451de8ddf29b9db5c8ca3e27990"
   },
   "selection": {
     "acceptance": [
@@ -21,7 +21,8 @@
       "Unchanged focused tests demonstrate complete nonempty assertion-failing execution before correction and passing execution afterward. Interaction tests retain the nine existing historical reconstruction integrity checks, all eight advisory raw-fact controls and directly affected integration, publication, process-loss, cancellation, latest-ledger and tamper controls. Explicit declared, discovered and executed case inventories agree, with zero skips, errors or partial completion and unchanged execution bounds.",
       "Performance evidence measures maintained require_history against the actual current archive chain and records the complete ordinary proposal, review and publication workflow with original clocks. It distinguishes additive wall phases from inclusive profiles, reports remaining contributors and compares review and publication against their existing targets. Isolated raw-read savings and synthetic process results cannot establish whole-workflow success or incident resolution. Model settings, spending controls, historical evidence and approval boundaries remain unchanged.",
       "Selected deterministic cases execute with a fixed maximum of two isolated child processes and complete the declared and discovered inventories exactly once. A focused regression exercises the actual interactions wrapper with isolated synthetic processes, assertion-fails against serial scheduling and verifies two simultaneous children after correction. Existing assertions, per-child deadlines, output limits and category bounds remain intact. Failure, cancellation, timeout and output overflow terminate and drain only owned process groups within bounded cleanup deadlines while unrelated processes survive. Actual selected assertions remain separately identified from synthetic scheduler observations; failed isolation produces sequential execution or refusal.",
-      "Existing immutable-origin recording freshly verifies canonical pointer bytes, body hashes, original approved archive fields, physical custody and initial-origin and sealed-base ancestry against the current tip without traversing discarded effective history. The ordinary maintained proposal producer preserves its initial complete proof and performs exactly one new complete effective-origin resolution after reviewer return for normal existing-origin publication, validating actual current history while bounding the serialized origin to the captured sealed base. A sixth focused case uses genuine sealed native fixture archives and a deterministic reviewer adapter, counts actual resolver calls without replacing guards or context builders, assertion-fails at three post-review calls before correction and passes at one afterward with unchanged initial pointer and original clock references. All six focused test bodies and fixture bytes remain unchanged between baseline and corrected execution. Initial creation and missing-pointer discovery retain complete authenticated verification; disappearance after observation, pointer or archive tampering, malformed transitive completion, configuration failure, orphaned history and late consumed-input or root movement refuse honestly while preserving raw outcomes and clocks. Legitimate descendant authoring remains supported. Immediately before active proposal and spec publication, fresh observations close the complete consumed file, directory, Git, configuration, source and authority dependency set; only exact producer-generated canonical serialization and archive writes may be accounted for through independently checked bytes, hashes and custody. Incomplete capture requires ordinary full verification or refusal. Other production callers retain their required full-proof boundaries. Existing interaction controls execute their original superclass assertions plus isolated origin-boundary controls without changing the twenty-one interaction names or nine historical cases. Native timing distinguishes initial integrity, discovery and effective traversal and reconciles call counts with actual archive-chain and complete lifecycle measurements; historical failures and remaining breaches remain recorded."
+      "Existing immutable-origin recording freshly verifies canonical pointer bytes, body hashes, original approved archive fields, physical custody and initial-origin and sealed-base ancestry against the current tip without traversing discarded effective history. The ordinary maintained proposal producer preserves its initial complete proof and performs exactly one new complete effective-origin resolution after reviewer return for normal existing-origin publication, validating actual current history while bounding the serialized origin to the captured sealed base. A sixth focused case uses genuine sealed native fixture archives and a deterministic reviewer adapter, counts actual resolver calls without replacing guards or context builders, assertion-fails at three post-review calls before correction and passes at one afterward with unchanged initial pointer and original clock references. All six focused test bodies and fixture bytes remain unchanged between baseline and corrected execution. Initial creation and missing-pointer discovery retain complete authenticated verification; disappearance after observation, pointer or archive tampering, malformed transitive completion, configuration failure, orphaned history and late consumed-input or root movement refuse honestly while preserving raw outcomes and clocks. Legitimate descendant authoring remains supported. Immediately before active proposal and spec publication, fresh observations close the complete consumed file, directory, Git, configuration, source and authority dependency set; only exact producer-generated canonical serialization and archive writes may be accounted for through independently checked bytes, hashes and custody. Incomplete capture requires ordinary full verification or refusal. Other production callers retain their required full-proof boundaries. Existing interaction controls execute their original superclass assertions plus isolated origin-boundary controls without changing the twenty-one interaction names or nine historical cases. Native timing distinguishes initial integrity, discovery and effective traversal and reconciles call counts with actual archive-chain and complete lifecycle measurements; historical failures and remaining breaches remain recorded.",
+      "Add a seventh focused regression exercising the actual integrity wrapper with isolated real processes and ready same-group descendants that ignore SIGTERM and close their streams. Before runtime correction, the complete seven-case focused run must reach an assertion failure proving a surviving descendant after normal leader exit, with the prior six cases passing and no infrastructure errors or skips. With identical focused harness and fixture bytes, corrected execution must verify normal exit, explicit failure, cancellation, output overflow and timeout cleanup, unrelated-process survival and a maximum of two owned resource groups. Preserve the six prior assertion bodies and all thirty interaction identities and assertions. Confine timeout acceleration to the owned Node test-child fixture, record the actual production request for 120000 milliseconds and accelerate only that timer; retain real escalation and cleanup clocks and ordinary interaction deadlines. Keep leader closure, confirmed group drainage and settlement distinct: retain ownership, resource slots and one-second escalation until fresh kernel evidence confirms drainage. Treat ESRCH as absence and EPERM or unknown liveness as pending; failure to confirm drainage within two seconds must retain a failed result, stop new dispatch and preserve owned exit cleanup. Fixture cleanup must cover every known owned process and group even after setup or assertion failure. Preserve execution and output bounds, prepared package identities, retained source observations, complete final-candidate verification and original clocks; synthetic cleanup evidence alone establishes no whole-lifecycle timing completion."
     ],
     "acceptance_tests": [
       {
@@ -33,7 +34,8 @@
           5,
           6,
           7,
-          8
+          8,
+          9
         ],
         "module": "tests/oracle-lifecycle-performance.test.mjs",
         "purpose": "Run curated assertion-failing baseline reproductions through maintained entrypoints for duplicate reads, timing completeness, unnecessary concern reassessment and prepared-history reconstruction; verify unchanged after cases and actual-chain benchmark reporting."
@@ -145,29 +147,9 @@
     ],
     "change_class": "deep_bug_fix",
     "design": null,
-    "reason": "Amend the existing cross-area contract to include the maintained publication path's canonical release preparation dependency. Retain all nine acceptance criteria verbatim, original mapping purposes and criterion/module pairs, selected focused and interaction commands, fixture memberships, six focused bodies, thirty interaction identities and assertions, and all execution bounds. Add only the finite canonical and generated release identity paths plus three existing unchanged acceptance modules. Use maintained version and build producers to prepare the next package patch release; preserve canonical and generated skill content, component versions and deterministic skill archive bytes, and retain unexpected differences for diagnosis. Capture complete npm run check and npm run contract:check results through the native validation mechanism. Keep generated metadata as implementation inputs and the interaction wrapper outside focused fixtures. Preserve genuine baseline failures and original request clocks. Reuse prior results only through native exact-input applicability admission; execute every missing or invalidated category on the complete prepared candidate. Require independent complete-current-candidate review and ordinary publication and terminal CI checks. Measure actual archive-chain and complete workflow performance separately from synthetic mechanism evidence; preserve breached deadlines, model settings, spending controls, immutable history and publication authority boundaries.",
-    "revision_of": "6b935e0d9687989e427eb24e6b332c4fa21c89ceeb7aa95bec0769062712f7a6",
+    "reason": "Extend the existing selected focused module with the uncovered leader-close and stubborn-descendant lifetime interaction. Existing selected modules and fixtures already cover the affected boundary; retain the complete prior selection and add only this criterion and its focused coverage.",
+    "revision_of": "115f689486b60c5343a45b091da423de8fdef2c370226e8935f66ea8a3f4ddd7",
     "scope_paths": [
-      "tools/validation_contract.py",
-      "tools/oracle_approval.py",
-      "tools/oracle_lifecycle.py",
-      "tools/oracle_parallel.py",
-      "tools/publication_admission.py",
-      "tools/shipment_state.py",
-      "tools/validation-selection.json",
-      "tests/oracle-lifecycle-performance.test.mjs",
-      "tests/oracle-lifecycle-performance-integrity.test.mjs",
-      "tests/oracle_lifecycle_performance_test.py",
-      "tests/oracle-history-reconstruction-integrity.test.mjs",
-      "tests/oracle_history_reconstruction_test.py",
-      "tests/oracle_spec_test.py",
-      "tests/published_fixture.py",
-      "tests/oracle_review_series.py",
-      "tests/oracle_lifecycle_test.py",
-      "tests/oracle_parallel_test.py",
-      "tests/publication_admission_test.py",
-      "tests/shipment_workflow_test.py",
-      "tests/history_integrity_test.py",
       "README.md",
       "clients/claude/plugins/bos/.bos-product.json",
       "clients/claude/plugins/bos/.claude-plugin/plugin.json",
@@ -195,13 +177,33 @@
       "products/bos/product.json",
       "products/education-center/product.json",
       "skill-release-manifest.json",
-      "tests/release-version.test.mjs",
+      "tests/history_integrity_test.py",
+      "tests/muse-package.test.mjs",
+      "tests/oracle-history-reconstruction-integrity.test.mjs",
+      "tests/oracle-lifecycle-performance-integrity.test.mjs",
+      "tests/oracle-lifecycle-performance.test.mjs",
+      "tests/oracle_history_reconstruction_test.py",
+      "tests/oracle_lifecycle_performance_test.py",
+      "tests/oracle_lifecycle_test.py",
+      "tests/oracle_parallel_test.py",
+      "tests/oracle_review_series.py",
+      "tests/oracle_spec_test.py",
       "tests/package-model.test.mjs",
-      "tests/muse-package.test.mjs"
+      "tests/publication_admission_test.py",
+      "tests/published_fixture.py",
+      "tests/release-version.test.mjs",
+      "tests/shipment_workflow_test.py",
+      "tools/oracle_approval.py",
+      "tools/oracle_lifecycle.py",
+      "tools/oracle_parallel.py",
+      "tools/publication_admission.py",
+      "tools/shipment_state.py",
+      "tools/validation-selection.json",
+      "tools/validation_contract.py"
     ]
   },
-  "base_commit": "33e4fde4d59ed9c652e4c3d556a0b3d842a45ba8",
-  "base_tree": "bc994654fc877d89170e5d2b12063b6ce1e56d3b",
+  "base_commit": "7aefb2a4d1f2ba4bf1731b40c0062f247d0f0b7e",
+  "base_tree": "ddfd3b163730a86771c82d38b9d8e6c990076c19",
   "catalog_sha256": "51ee7ae8c1533604f7b2c68b9efba9d1b9d6f340d724d7c208dba434325859b3",
   "runtime": {
     "node": "v22.11.0",
@@ -211,8 +213,8 @@
     "architecture": "arm64",
     "options_sha256": "ebc442c160f8629073a82976daadaba1d95a60a38d768c81c8eb06598aedcac5"
   },
-  "proposal_sha256": "53c49d831727e498f26588b6b19a3176f0246113fa018ea454e440834d332d5f",
-  "review_sha256": "8b1798644c6049a9b89bdd6c84e521fa9887b63c02f6a584b4eddc00011b3d91",
+  "proposal_sha256": "a017cc05098ba755e44f4c5334fe5f5495543451de8ddf29b9db5c8ca3e27990",
+  "review_sha256": "1c4ff88c1b075f33030d9c84cf18acf115e4a9a4eafeb83596e6c8e5df965943",
   "commands": [
     {
       "category": "sanity",
@@ -304,6 +306,6 @@
     "reasoning_effort": "medium",
     "maximum_reasoning_effort": "medium"
   },
-  "contract_sha256": "115f689486b60c5343a45b091da423de8fdef2c370226e8935f66ea8a3f4ddd7",
-  "seal": "6b4744aaf4e62e8d0985c73d2b36401f30a6351060548775d4faabac32877f25"
+  "contract_sha256": "8189c23e473d95a5c121b54655275418cd84876d77a801f45c90ac085a4fcba8",
+  "seal": "228da8bea2035080b764faa8853c4a0d20af586f3e3c5c46fd53b310e97b863e"
 }

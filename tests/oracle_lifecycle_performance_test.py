@@ -313,7 +313,135 @@ class OriginInteraction(parallel_tests.ParallelReview):
   super().test_child_execution_failure_and_final_context_movement_fail_closed()
   check_origin_boundary_controls(self)
 
-FOCUSED=[('Facts','test_repeated_full_sha_raw_read_and_fresh_final_read'),('Timing','test_nested_native_phase_trace_reconciles_critical_path'),('ConcernRetention','test_unrelated_source_delta_retains_closed_governing_concern'),('PreparedHistory','test_real_prepared_publication_consumes_producer_history_checkpoint'),('Scheduler','test_actual_wrapper_bounds_two_children_and_drains_owned_groups'),('OriginWork','test_ordinary_native_producer_proves_effective_origin_once_after_review')]
+GROUP_CLEANUP_CHILD=r'''import fcntl,json,os,subprocess,sys,time
+from pathlib import Path
+state=Path(os.environ['BOC_GROUP_STATE']);lock=Path(os.environ['BOC_GROUP_LOCK']);method=sys.argv[-1]
+def exists(pid):
+ try:os.kill(pid,0);return True
+ except ProcessLookupError:return False
+ except PermissionError:return True
+def descendant_live(pid):
+ if not pid:return False
+ result=subprocess.run(['ps','-p',str(pid),'-o','stat='],capture_output=True,text=True,timeout=1)
+ value=result.stdout.strip();return bool(value and not value.startswith('Z'))
+def update(change):
+ with lock.open('a+') as guard:
+  fcntl.flock(guard,fcntl.LOCK_EX);value=json.loads(state.read_text());change(value)
+  temporary=state.with_name(state.name+'.'+str(os.getpid()));temporary.write_text(json.dumps(value));temporary.replace(state)
+  fcntl.flock(guard,fcntl.LOCK_UN)
+def register(value):
+ value['workers'].append({'pid':os.getpid(),'group':os.getpgrp(),'method':method,'active':True})
+ groups={row['group'] for row in value['workers'] if row['active'] and exists(row['pid'])}
+ if descendant_live(value.get('descendant')):groups.add(value['descendant_group'])
+ value['maximum_groups']=max(value['maximum_groups'],len(groups))
+update(register)
+if method==os.environ['BOC_GROUP_TARGET']:
+ Path(os.environ['BOC_GROUP_MARKER']).write_text(str(os.getpgrp()))
+ child=subprocess.Popen([sys.executable,'-c','import os,signal,time;from pathlib import Path;signal.signal(signal.SIGTERM,signal.SIG_IGN);Path(os.environ["BOC_GROUP_READY"]).write_text(str(os.getpid()));time.sleep(30)'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ update(lambda value:value.update(descendant=child.pid,descendant_group=os.getpgrp()))
+ ready=Path(os.environ['BOC_GROUP_READY']);limit=time.monotonic()+3
+ while not ready.exists() and time.monotonic()<limit:time.sleep(.01)
+ update(lambda value:value.update(ready=ready.exists()))
+ mode=os.environ['BOC_GROUP_MODE']
+ if mode in ('cancellation','timeout'):time.sleep(30)
+ if mode=='overflow':
+  for _ in range(20):os.write(2,b'x'*131072)
+  time.sleep(30)
+ if mode=='failure':
+  update(lambda value:[row.update(active=False) for row in value['workers'] if row['pid']==os.getpid()]);sys.exit(7)
+else:time.sleep(.06)
+update(lambda value:[row.update(active=False) for row in value['workers'] if row['pid']==os.getpid()])
+print(json.dumps({'tests':1,'failures':0,'errors':0,'skips':0,'selected':[method]}))
+'''
+GROUP_CLEANUP_CLOCK=r'''import {appendFileSync} from 'node:fs';
+const realSetTimeout=globalThis.setTimeout;
+globalThis.setTimeout=function(callback,milliseconds,...arguments_){
+ if(milliseconds===120000&&new Error().stack.includes('oracle-lifecycle-performance-integrity.test.mjs')){
+  appendFileSync(process.env.BOC_GROUP_CLOCK,JSON.stringify({requested:milliseconds,actualWrapper:true})+'\n');
+  return realSetTimeout(callback,500,...arguments_);
+ }
+ return realSetTimeout(callback,milliseconds,...arguments_);
+};
+'''
+class GroupCleanup(unittest.TestCase):
+ def test_leader_close_preserves_bounded_owned_group_cleanup(self):
+  import signal,subprocess,time
+  expected=[c+'.'+n for c,n in INTERACTIONS]+list(EXTERNAL)
+  def alive(pid):
+   value=subprocess.run(['ps','-p',str(pid),'-o','stat='],capture_output=True,text=True).stdout.strip()
+   return bool(value and not value.startswith('Z'))
+  def snapshot(path):
+   try:return json.loads(path.read_text())
+   except (OSError,ValueError):return {}
+  unrelated=subprocess.Popen([sys.executable,'-c','import time;time.sleep(120)'],start_new_session=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+  protected={os.getpgrp(),os.getpgid(unrelated.pid)}
+  try:
+   for mode in ('normal','failure','cancellation','overflow','timeout'):
+    with self.subTest(group_cleanup=mode),tempfile.TemporaryDirectory(dir=OUT,prefix='leader-close-') as temporary:
+     directory=Path(temporary);binary=directory/'bin';binary.mkdir();fake=binary/'python3'
+     fake.write_text('#!'+sys.executable+'\n'+GROUP_CLEANUP_CHILD);fake.chmod(0o700)
+     state=directory/'state.json';state.write_text(json.dumps({'workers':[],'maximum_groups':0,'ready':False}))
+     marker=directory/'group';ready=directory/'ready';clock=directory/'clock.jsonl';shim=directory/'clock.mjs';shim.write_text(GROUP_CLEANUP_CLOCK)
+     environment={**os.environ,'PATH':str(binary)+os.pathsep+os.environ['PATH'],'BOC_GROUP_STATE':str(state),'BOC_GROUP_LOCK':str(directory/'lock'),'BOC_GROUP_TARGET':'CohortControl.test_child_execution_failure_and_final_context_movement_fail_closed','BOC_GROUP_MARKER':str(marker),'BOC_GROUP_READY':str(ready),'BOC_GROUP_MODE':mode,'BOC_GROUP_CLOCK':str(clock)}
+     environment.pop('NODE_TEST_CONTEXT',None)
+     command=['node',*(['--import',str(shim)] if mode=='timeout' else []),'--test','--test-concurrency=1','tests/oracle-lifecycle-performance-integrity.test.mjs']
+     process=subprocess.Popen(command,cwd=ROOT,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
+     try:
+      if mode=='cancellation':
+       limit=time.monotonic()+5
+       while time.monotonic()<limit and process.poll() is None and not snapshot(state).get('ready'):time.sleep(.02)
+       self.assertTrue(snapshot(state).get('ready'),'Cancellation must reach a ready SIGTERM-ignoring descendant')
+       process.terminate()
+      stdout,stderr=process.communicate(timeout=10);observed=snapshot(state)
+      self.assertTrue(observed.get('ready'),'Probe failed before real descendant readiness: '+stderr)
+      self.assertIn('descendant',observed)
+      time.sleep(2.2)
+      survivor=alive(observed['descendant'])
+      measure.append({'case':'leader_close_group_cleanup','mode':mode,'wrapper_status':process.returncode,'surviving_descendant':survivor,'maximum_owned_groups':observed['maximum_groups']})
+      self.assertFalse(survivor,'Owned SIGTERM-ignoring descendant survived leader/pipe closure and cleanup deadline')
+      self.assertLessEqual(observed['maximum_groups'],2,'Resource slot was reused while its owned group remained alive')
+      methods=[row['method'] for row in observed['workers']]
+      self.assertEqual(len(methods),len(set(methods)));self.assertTrue(set(methods)<=set(expected))
+      self.assertIsNone(unrelated.poll(),'Cleanup signalled an unrelated process')
+      if mode!='normal':self.assertNotEqual(process.returncode,0,'Faulted or cancelled wrapper must not pass')
+      if mode=='overflow':self.assertIn('2MiB',stdout+stderr)
+      if mode=='timeout':
+       self.assertIn('120000ms deadline',stdout+stderr)
+       requests=[json.loads(line) for line in clock.read_text().splitlines()]
+       self.assertTrue(requests);self.assertTrue(all(row=={'requested':120000,'actualWrapper':True} for row in requests))
+     finally:
+      if process.poll() is None:
+       try:os.killpg(process.pid,signal.SIGTERM)
+       except ProcessLookupError:pass
+       try:process.communicate(timeout=2)
+       except subprocess.TimeoutExpired:
+        os.killpg(process.pid,signal.SIGKILL);process.communicate()
+      owned=snapshot(state);groups={row['group'] for row in owned.get('workers',[])}
+      if marker.exists():
+       try:groups.add(int(marker.read_text()))
+       except ValueError:pass
+      for group in groups:
+       if group>1 and group not in protected:
+        try:os.killpg(group,signal.SIGKILL)
+        except (ProcessLookupError,PermissionError):pass
+      pids={row['pid'] for row in owned.get('workers',[])}
+      if owned.get('descendant'):pids.add(owned['descendant'])
+      if ready.exists():
+       try:pids.add(int(ready.read_text()))
+       except ValueError:pass
+      for pid in pids:
+       if pid>1 and pid not in {os.getpid(),unrelated.pid} and alive(pid):
+        try:os.kill(pid,signal.SIGKILL)
+        except (ProcessLookupError,PermissionError):pass
+      limit=time.monotonic()+2
+      while any(alive(pid) for pid in pids) and time.monotonic()<limit:time.sleep(.02)
+      if any(alive(pid) for pid in pids):raise RuntimeError('Fixture cleanup left an owned live process')
+  finally:
+   unrelated.terminate()
+   try:unrelated.wait(timeout=2)
+   except subprocess.TimeoutExpired:unrelated.kill();unrelated.wait()
+
+FOCUSED=[('Facts', 'test_repeated_full_sha_raw_read_and_fresh_final_read'), ('Timing', 'test_nested_native_phase_trace_reconciles_critical_path'), ('ConcernRetention', 'test_unrelated_source_delta_retains_closed_governing_concern'), ('PreparedHistory', 'test_real_prepared_publication_consumes_producer_history_checkpoint'), ('Scheduler', 'test_actual_wrapper_bounds_two_children_and_drains_owned_groups'), ('OriginWork', 'test_ordinary_native_producer_proves_effective_origin_once_after_review'), ('GroupCleanup', 'test_leader_close_preserves_bounded_owned_group_cleanup')]
 INTERACTIONS=[('Facts',n) for n in Facts.__dict__ if n.startswith('test_')]+[('ConcernRetention','test_dependency_change_invalidates_relevant_concern')]
 EXTERNAL={
  'Continuity.test_original_error_and_journal_survive_real_controller_loss':(lifecycle_tests.InterruptedRunContinuity,'test_original_error_and_journal_survive_real_controller_loss'),
