@@ -1,0 +1,166 @@
+"""Curated real native lifecycle fixtures; no network or model invocation."""
+from pathlib import Path
+import importlib.util,json,os,sys,tempfile,unittest
+from unittest.mock import patch
+ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'Vault/tmp/oracle-lifecycle-performance-fixtures';OUT.mkdir(parents=True,exist_ok=True)
+sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'tests'))
+from tools import validation_contract as v,oracle_approval as o,oracle_parallel as parallel
+import oracle_spec_test as owned
+import oracle_review_series as series
+import publication_admission_test as pubtests
+import oracle_lifecycle_test as lifecycle_tests
+import oracle_parallel_test as parallel_tests
+scope=getattr(v,'_raw_fact_verification',lambda f:f);measure=[]
+class Facts(owned.Fixture):
+ def setUp(self):
+  original=tempfile.TemporaryDirectory
+  def temporary(*a,**kw):kw['dir']=OUT;return original(*a,**kw)
+  hook=patch.object(tempfile,'TemporaryDirectory',temporary);hook.start();self.addCleanup(hook.stop);super().setUp()
+  (self.root/v.SELECTION).write_text('{"value":1}');self.head=self.commit('synthetic raw JSON object')
+ def counted(self,body):
+  original=v.subprocess.run;calls=[]
+  def run(argv,*a,**kw):
+   if list(argv[:2])==['git','show']:calls.append(tuple(argv))
+   return original(argv,*a,**kw)
+  with patch.object(v.subprocess,'run',side_effect=run):value=scope(body)(self.root)
+  return value,len(calls)
+ def test_repeated_full_sha_raw_read_and_fresh_final_read(self):
+  def probe(root):return [v.blob(root,self.head,v.SELECTION) for _ in range(8)]
+  result,count=self.counted(probe);self.assertEqual(result,[{'value':1}]*8);measure.append({'case':'eight_equivalent_literal_SHA_reads','git_show_calls':count,'expected_optimized':2})
+  self.assertEqual(count,2)
+ def test_each_invocation_resets_and_decoding_is_independent(self):
+  def probe(root):
+   first=v.blob(root,self.head,v.SELECTION);first['value']=99
+   return v.blob(root,self.head,v.SELECTION)
+  one,n1=self.counted(probe);two,n2=self.counted(probe);self.assertEqual(one,{'value':1});self.assertEqual(two,{'value':1});self.assertEqual(n1,2);self.assertEqual(n2,2)
+ def test_current_HEAD_and_working_source_are_fresh(self):
+  def probe(root):
+   first=v.blob(root,'HEAD',v.SELECTION);(root/v.SELECTION).write_text('{"value":2}');self.commit('fresh current HEAD')
+   second=v.blob(root,'HEAD',v.SELECTION);return first,second
+  result,count=self.counted(probe);self.assertEqual(result,({'value':1},{'value':2}));self.assertEqual(count,2)
+ def test_failed_reads_and_invalid_JSON_are_never_cached(self):
+  def missing(root):return [v.blob(root,'0'*40,v.SELECTION) for _ in range(2)]
+  result,count=self.counted(missing);self.assertEqual(result,[None,None]);self.assertEqual(count,2)
+  (self.root/v.SELECTION).write_text('invalid synthetic JSON');bad=self.commit('invalid raw JSON')
+  def invalid(root):
+   for _ in range(2):
+    with self.assertRaises(json.JSONDecodeError):v.blob(root,bad,v.SELECTION)
+  _,count=self.counted(invalid);self.assertEqual(count,2)
+ def test_removed_object_cannot_pass_final_fact_check(self):
+  def probe(root):
+   self.assertIsNotNone(v.blob(root,self.head,v.SELECTION));(root/'.git/objects'/self.head[:2]/self.head[2:]).unlink()
+   if v.blob(root,self.head,v.SELECTION) is None:raise ValueError('fresh object missing')
+  with self.assertRaises(ValueError):self.counted(probe)
+ def test_replacement_ref_movement_is_not_hidden(self):
+  (self.root/v.SELECTION).write_text('{"value":2}');other=self.commit('synthetic replacement content')
+  def probe(root):
+   one=v.blob(root,self.head,v.SELECTION);self.git('replace',self.head,other);two=v.blob(root,self.head,v.SELECTION)
+   if one!=two:raise ValueError('raw replacement moved')
+  with self.assertRaises(ValueError):self.counted(probe)
+ def test_existing_replacement_route_uses_fresh_uncached_reads(self):
+  (self.root/v.SELECTION).write_text('{"value":2}');other=self.commit('synthetic replacement content');self.git('replace',self.head,other)
+  def probe(root):return [v.blob(root,self.head,v.SELECTION) for _ in range(3)]
+  result,count=self.counted(probe);self.assertEqual(result,[{'value':2}]*3);self.assertEqual(count,3)
+ def test_other_repository_is_not_a_fact_hit_and_orphan_ancestry_stays_fresh(self):
+  other=owned.Fixture();other.setUp();self.addCleanup(other.doCleanups)
+  (other.root/v.SELECTION).write_text('{"value":2}');different=other.commit('other owner object')
+  def probe(root):
+   one=v.blob(root,self.head,v.SELECTION);two=v.blob(other.root,different,v.SELECTION)
+   orphan=self.git('commit-tree',self.git('rev-parse',self.head+'^{tree}'),'-m','synthetic orphan')
+   self.assertNotEqual(v.subprocess.run(['git','merge-base','--is-ancestor',self.head,orphan],cwd=root,capture_output=True).returncode,0)
+   return one,two
+  result,_=self.counted(probe);self.assertEqual(result,({'value':1},{'value':2}))
+
+class Timing(unittest.TestCase):
+ def test_nested_native_phase_trace_reconciles_critical_path(self):
+  import time
+  with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+   root=Path(tmp);run=root/'.git/oracle/runs/timing';run.mkdir(parents=True)
+   if True:
+    owner=o._METADATA_ROOT.set(root);token=o._RUN.set(run)
+    try:
+     started=time.monotonic()
+     with o._phase('outer_seconds'):
+      time.sleep(.01)
+      with o._phase('inner_seconds'):time.sleep(.01)
+     elapsed=time.monotonic()-started
+    finally:o._RUN.reset(token);o._METADATA_ROOT.reset(owner)
+   path=run/'timing-spans.json'
+   self.assertTrue(path.is_file(),'Native nested timings provide no reconciled exclusive critical-path evidence')
+   trace=json.loads(path.read_text());spans=trace['spans']
+   self.assertEqual({s['name'] for s in spans},{'outer_seconds','inner_seconds'})
+   self.assertTrue(all(s['exclusive_seconds']>=0 for s in spans))
+   self.assertLessEqual(sum(s['exclusive_seconds'] for s in spans),elapsed+.02)
+   self.assertGreaterEqual(sum(s['exclusive_seconds'] for s in spans),.019)
+
+class ConcernRetention(series.ReviewSeries):
+ def setUp(self):
+  original=tempfile.TemporaryDirectory
+  def temporary(*a,**kw):kw['dir']=OUT;return original(*a,**kw)
+  hook=patch.object(tempfile,'TemporaryDirectory',temporary);hook.start();self.addCleanup(hook.stop);super().setUp()
+ def assessed(self,context):
+  result=self.result(context);rows=[]
+  for concern in parallel.INTEGRATION_CHECKS:
+   closure=context.get('integration_closures',{}).get(concern)
+   scope=closure or parallel.integration_scope(context['candidate_tree'],context['publication_scope'],context['required_coverage_paths'],context['input_hashes'],context['prior_findings'])
+   names=closure['paths'] if closure else [p for p in context['input_hashes'] if p.startswith('@proposal/') or p in context['guards']['authority_digests']]
+   rows.append({'concern':concern,'status':'REVIEWED','scope':scope,'inputs':[{'path':p,'digest':context['input_hashes'][p]} for p in names],'reason':'Synthetic independent assessment of the complete native concern closure'})
+  result['integration_checkpoints']=rows;return result
+ def test_unrelated_source_delta_retains_closed_governing_concern(self):
+  self.submit(self.assessed)
+  self.git('commit','-qm','synthetic first independently assessed candidate')
+  self.change('peer.py','unrelated peer change after governing assessment\n')
+  self.submit(self.assessed)
+  context=self.contexts[-1]
+  self.assertIn('governing-criteria',{row['concern'] for row in context['reusable_integration']},'Whole-tree change discards unchanged governing concern evidence')
+  self.assertEqual(context['candidate_tree'],o._review_tree(self.root))
+ def test_dependency_change_invalidates_relevant_concern(self):
+  self.submit(self.assessed);self.git('commit','-qm','synthetic assessed source')
+  self.change('dependency.py','changed imported dependency\n');self.submit(self.assessed)
+  self.assertNotIn('dependencies',{row['concern'] for row in self.contexts[-1]['reusable_integration']})
+
+class PreparedHistory(pubtests.PublicationAdmission):
+ def setUp(self):
+  original=tempfile.TemporaryDirectory
+  def temporary(*a,**kw):kw['dir']=OUT;return original(*a,**kw)
+  hook=patch.object(tempfile,'TemporaryDirectory',temporary);hook.start();self.addCleanup(hook.stop);super().setUp()
+ def test_real_prepared_publication_consumes_producer_history_checkpoint(self):
+  from tools import publication_admission as publication,shipment_state
+  self.submit(True,authentication=True)
+  self.fixture.submit(lambda context:dict(self.fixture.result(context),authentication_impact='AUTHENTICATION',owner_approval_status='MISSING',protected_effects={'active':[self.effect(context)],'dispositions':[]}))
+  shipment_state.record_validated(self.root)
+  owner=self.root/'Vault/tmp/performance-authority.json';owner.write_text('{}')
+  authorization=self.native_authorize(owner)
+  prepared=publication.prepare(self.root,'HEAD',self.ref,'main-promotion',authorization=Path(authorization['path']),execute=self.execute,refresh=False)
+  original=v.require_history
+  with patch.object(v,'require_history',wraps=original) as repeated:
+   outcome=publication.publish_prepared(self.root,Path(prepared['prepared_file']),execute=self.execute)
+  self.assertEqual(outcome['state'],'PUBLISHED')
+  self.assertEqual(repeated.call_count,0,'Prepared native publication repeats complete historical authentication')
+
+FOCUSED=[('Facts','test_repeated_full_sha_raw_read_and_fresh_final_read'),('Timing','test_nested_native_phase_trace_reconciles_critical_path'),('ConcernRetention','test_unrelated_source_delta_retains_closed_governing_concern'),('PreparedHistory','test_real_prepared_publication_consumes_producer_history_checkpoint')]
+INTERACTIONS=[('Facts',n) for n in Facts.__dict__ if n.startswith('test_')]+[('ConcernRetention','test_dependency_change_invalidates_relevant_concern')]
+EXTERNAL={
+ 'Continuity.test_original_error_and_journal_survive_real_controller_loss':(lifecycle_tests.InterruptedRunContinuity,'test_original_error_and_journal_survive_real_controller_loss'),
+ 'Continuity.test_original_native_registration_plan_and_prepared_custody_verify':(lifecycle_tests.InterruptedRunContinuity,'test_original_native_registration_plan_and_prepared_custody_verify'),
+ 'Continuity.test_journal_replay_rejects_foreign_plan_packet_and_current_source':(lifecycle_tests.InterruptedRunContinuity,'test_journal_replay_rejects_foreign_plan_packet_and_current_source'),
+ 'Continuity.test_public_continuation_runs_missing_scope_without_repeating_completed_bodies':(lifecycle_tests.InterruptedRunContinuity,'test_public_continuation_runs_missing_scope_without_repeating_completed_bodies'),
+ 'Continuity.test_older_recovery_preserves_latest_ledger_invalidations_and_repair_count':(lifecycle_tests.InterruptedRunContinuity,'test_older_recovery_preserves_latest_ledger_invalidations_and_repair_count'),
+ 'OwnedProcess.test_interrupted_registered_worker_is_drained_and_unrelated_process_survives':(parallel_tests.InterruptedOwnedProcess,'test_interrupted_registered_worker_is_drained_and_unrelated_process_survives'),
+ 'PublicControl.test_prepared_publication_preserves_later_native_refusal':(PreparedHistory,'test_prepared_publication_preserves_later_native_refusal'),
+ 'PublicControl.test_publication_rechecks_consumed_validation_custody_after_commit':(PreparedHistory,'test_publication_rechecks_consumed_validation_custody_after_commit'),
+ 'PublicControl.test_publication_binds_exact_commit_receipt_digest_before_effect_consumption':(PreparedHistory,'test_publication_binds_exact_commit_receipt_digest_before_effect_consumption'),
+ 'PublicControl.test_ssh_main_publication_requires_the_exact_remote_baseline_and_reads_it_back':(PreparedHistory,'test_ssh_main_publication_requires_the_exact_remote_baseline_and_reads_it_back'),
+ 'CohortControl.test_missing_incomplete_failed_and_missing_integration_cohorts_never_approve':(parallel_tests.ParallelReview,'test_missing_incomplete_failed_and_missing_integration_cohorts_never_approve'),
+ 'CohortControl.test_child_execution_failure_and_final_context_movement_fail_closed':(parallel_tests.ParallelReview,'test_child_execution_failure_and_final_context_movement_fail_closed')}
+if __name__=='__main__':
+ selected=sys.argv[1:]
+ declared={c+'.'+n:(globals()[c],n) for c,n in FOCUSED+INTERACTIONS};declared.update(EXTERNAL)
+ if len(selected)!=len(set(selected)) or not selected or any(n not in declared for n in selected):raise SystemExit('Select exact declared lifecycle performance cases')
+ original=tempfile.TemporaryDirectory
+ def temporary(*a,**kw):kw['dir']=OUT;return original(*a,**kw)
+ with patch.object(tempfile,'TemporaryDirectory',side_effect=temporary):
+  suite=unittest.TestSuite(declared[n][0](declared[n][1]) for n in selected)
+  result=unittest.TextTestRunner(verbosity=2).run(suite)
+ print(json.dumps({'tests':result.testsRun,'failures':len(result.failures),'errors':len(result.errors),'skips':len(result.skipped),'measurements':measure,'selected':selected,'declared_unique':len(declared)}))
+ sys.exit(not result.wasSuccessful())
