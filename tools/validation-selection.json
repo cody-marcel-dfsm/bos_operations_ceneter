@@ -6,10 +6,10 @@
     "model": "gpt-6.1-sol",
     "oracle_sha256": "55b550e38c964d020e8da141cea70e9c34762df0ec45e34f457a9855c25e6d7b",
     "host": "Codys-MacBook-Pro.local",
-    "time": "2026-11-25T12:28:53Z",
+    "time": "2026-11-25T12:56:21Z",
     "origin_main": "8c318819a9b8a8418489d23d126ac9ea683291c0",
     "request_sha256": "49d252fac1404a517360fd204b17cfd8ee7123b1136367f6c6975610f1e0c98f",
-    "proposal_sha256": "6a360f97c78d6e4d3d27852ad0d4d5fabfd21159aca779a2f63337b62a8a9b7e"
+    "proposal_sha256": "cf5fc8920d2856fb9b3198d0adae8e41973a29973a468af7667c9409c4cc4a11"
   },
   "selection": {
     "acceptance": [
@@ -20,7 +20,8 @@
       "Prepared history evidence is created only by the maintained publication producer during ordinary full verification. Consumption authenticates producer custody, exact source, spec, runtime and complete history roots, then freshly checks current references, ancestry, eligibility, authority and withdrawals. Missing or changed evidence invokes ordinary full verification or refusal. Historical rewrite refusals, immutable original approvals and typed lifecycle completion remain enforced.",
       "Unchanged focused tests demonstrate complete nonempty assertion-failing execution before correction and passing execution afterward. Interaction tests retain the nine existing historical reconstruction integrity checks, all eight advisory raw-fact controls and directly affected integration, publication, process-loss, cancellation, latest-ledger and tamper controls. Explicit declared, discovered and executed case inventories agree, with zero skips, errors or partial completion and unchanged execution bounds.",
       "Performance evidence measures maintained require_history against the actual current archive chain and records the complete ordinary proposal, review and publication workflow with original clocks. It distinguishes additive wall phases from inclusive profiles, reports remaining contributors and compares review and publication against their existing targets. Isolated raw-read savings and synthetic process results cannot establish whole-workflow success or incident resolution. Model settings, spending controls, historical evidence and approval boundaries remain unchanged.",
-      "Selected deterministic cases execute with a fixed maximum of two isolated child processes and complete the declared and discovered inventories exactly once. A focused regression exercises the actual interactions wrapper with isolated synthetic processes, assertion-fails against serial scheduling and verifies two simultaneous children after correction. Existing assertions, per-child deadlines, output limits and category bounds remain intact. Failure, cancellation, timeout and output overflow terminate and drain only owned process groups within bounded cleanup deadlines while unrelated processes survive. Actual selected assertions remain separately identified from synthetic scheduler observations; failed isolation produces sequential execution or refusal."
+      "Selected deterministic cases execute with a fixed maximum of two isolated child processes and complete the declared and discovered inventories exactly once. A focused regression exercises the actual interactions wrapper with isolated synthetic processes, assertion-fails against serial scheduling and verifies two simultaneous children after correction. Existing assertions, per-child deadlines, output limits and category bounds remain intact. Failure, cancellation, timeout and output overflow terminate and drain only owned process groups within bounded cleanup deadlines while unrelated processes survive. Actual selected assertions remain separately identified from synthetic scheduler observations; failed isolation produces sequential execution or refusal.",
+      "Existing immutable-origin recording freshly verifies canonical pointer bytes, body hashes, original approved archive fields, physical custody and initial-origin and sealed-base ancestry against the current tip without traversing discarded effective history. The ordinary maintained proposal producer preserves its initial complete proof and performs exactly one new complete effective-origin resolution after reviewer return for normal existing-origin publication, validating actual current history while bounding the serialized origin to the captured sealed base. A sixth focused case uses genuine sealed native fixture archives and a deterministic reviewer adapter, counts actual resolver calls without replacing guards or context builders, assertion-fails at three post-review calls before correction and passes at one afterward with unchanged initial pointer and original clock references. All six focused test bodies and fixture bytes remain unchanged between baseline and corrected execution. Initial creation and missing-pointer discovery retain complete authenticated verification; disappearance after observation, pointer or archive tampering, malformed transitive completion, configuration failure, orphaned history and late consumed-input or root movement refuse honestly while preserving raw outcomes and clocks. Legitimate descendant authoring remains supported. Immediately before active proposal and spec publication, fresh observations close the complete consumed file, directory, Git, configuration, source and authority dependency set; only exact producer-generated canonical serialization and archive writes may be accounted for through independently checked bytes, hashes and custody. Incomplete capture requires ordinary full verification or refusal. Other production callers retain their required full-proof boundaries. Existing interaction controls execute their original superclass assertions plus isolated origin-boundary controls without changing the twenty-one interaction names or nine historical cases. Native timing distinguishes initial integrity, discovery and effective traversal and reconciles call counts with actual archive-chain and complete lifecycle measurements; historical failures and remaining breaches remain recorded."
     ],
     "acceptance_tests": [
       {
@@ -31,7 +32,8 @@
           4,
           5,
           6,
-          7
+          7,
+          8
         ],
         "module": "tests/oracle-lifecycle-performance.test.mjs",
         "purpose": "Run curated assertion-failing baseline reproductions through maintained entrypoints for duplicate reads, timing completeness, unnecessary concern reassessment and prepared-history reconstruction; verify unchanged after cases and actual-chain benchmark reporting."
@@ -45,7 +47,8 @@
           4,
           5,
           6,
-          7
+          7,
+          8
         ],
         "module": "tests/oracle-lifecycle-performance-integrity.test.mjs",
         "purpose": "Exercise real producer and deterministic reviewer-process interactions, complete dependency and finding invalidation, all six concerns, checkpoint custody and fresh publication controls, object and environment movement, process loss, cancellation and complete case discovery. Validate timing provenance while keeping actual workflow acceptance separate from synthetic results."
@@ -106,8 +109,8 @@
     ],
     "change_class": "deep_bug_fix",
     "design": null,
-    "reason": "Retain the complete cross-area contract, all eight acceptance criteria, mapping purposes and historical controls. Correct only the focused owned-child launch environment by cloning the incoming environment and removing NODE_TEST_CONTEXT before launching Python. Establish that test support before a fresh maintained five-case BEFORE and preserve its bytes through AFTER. Classify the interactions wrapper as the scheduler implementation under focused examination, removing only its focused fixture membership while retaining its interactions selection. Require exact synthetic dispatch inventory and a serial-concurrency assertion failure before scheduling changes, then bounded two-child execution and owned-process cleanup afterward. Execute every selected category, retaining all twenty-one actual lifecycle interaction cases and nine historical integrity cases. Preserve original clocks, immutable failures, runtime bounds, independent complete-current-candidate review and publication controls. Synthetic scheduler observations establish scheduler behavior only; actual complete workflow measurements determine performance acceptance.",
-    "revision_of": "ca6bb66010c81f2bbd580f69bd33dcbcd77e786cada0b413d2cd9521e553ebbe",
+    "reason": "Revise the existing cross-area contract by retaining all eight earlier acceptance statements, existing mapping purposes, category commands, fixture memberships and bounded scope, and adding one criterion for fresh immutable-origin reads and one complete final effective-history proof. Establish the sixth maintained-producer reproduction and isolated boundary controls before runtime correction; capture a complete six-case baseline with the new count assertion failing, then preserve those exact test and fixture bytes through corrected execution. Preserve the five earlier focused assertions, twenty-one interaction names and original assertions, nine historical integrity cases, all six review concerns, native refusal paths and complete current-candidate review. The interactions wrapper remains implementation under focused scheduler examination and stays outside focused fixtures. Runtime correction is bounded to the existing proposal and validation controllers. Execute every selected category, retain original clocks and historical outcomes, and measure actual archive-chain and complete lifecycle performance separately from synthetic mechanism evidence. Preserve the existing delivery budget, model settings, process bounds, spending controls and publication gates.",
+    "revision_of": "8dfafd8dbd0343a5338c11e19e6db95724223fe0d07448d16eca508734193deb",
     "scope_paths": [
       "tools/validation_contract.py",
       "tools/oracle_approval.py",
@@ -131,8 +134,8 @@
       "tests/history_integrity_test.py"
     ]
   },
-  "base_commit": "2644877b67feb0497232f860a9af51d6d9b9d9b5",
-  "base_tree": "231a4e7e0a9ca0d99b434bf0d47d7efc2feb2932",
+  "base_commit": "9677d089c48e6c924de4023431e1b2a8e98a35c3",
+  "base_tree": "7cdde23b2c5c1bcbeebe26732feffc0816d88ce6",
   "catalog_sha256": "51ee7ae8c1533604f7b2c68b9efba9d1b9d6f340d724d7c208dba434325859b3",
   "runtime": {
     "node": "v22.11.0",
@@ -142,8 +145,8 @@
     "architecture": "arm64",
     "options_sha256": "ebc442c160f8629073a82976daadaba1d95a60a38d768c81c8eb06598aedcac5"
   },
-  "proposal_sha256": "6a360f97c78d6e4d3d27852ad0d4d5fabfd21159aca779a2f63337b62a8a9b7e",
-  "review_sha256": "9463f62da902838263de39f47e2ed19325efc9c989de1eb7672dbbfb3fa9f609",
+  "proposal_sha256": "cf5fc8920d2856fb9b3198d0adae8e41973a29973a468af7667c9409c4cc4a11",
+  "review_sha256": "a6860b23d431888cac0d173c96c8d1aa50a090728ff5a72de6db12448a3e8123",
   "commands": [
     {
       "category": "sanity",
@@ -217,6 +220,6 @@
     "reasoning_effort": "medium",
     "maximum_reasoning_effort": "medium"
   },
-  "contract_sha256": "8dfafd8dbd0343a5338c11e19e6db95724223fe0d07448d16eca508734193deb",
-  "seal": "ac23b5e955f0ffc75e044f5f74a7156554f9f15bb4d44be3ad224f395a0b1a69"
+  "contract_sha256": "6b935e0d9687989e427eb24e6b332c4fa21c89ceeb7aa95bec0769062712f7a6",
+  "seal": "0ef01131052f82f8bc750829007aee8886c6b7956263a02d3fdb9705d9daf4bf"
 }

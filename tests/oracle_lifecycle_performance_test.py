@@ -2,6 +2,8 @@
 from pathlib import Path
 import importlib.util,json,os,sys,tempfile,unittest
 from unittest.mock import patch
+from contextlib import contextmanager
+import copy
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'Vault/tmp/oracle-lifecycle-performance-fixtures';OUT.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'tests'))
 from tools import validation_contract as v,oracle_approval as o,oracle_parallel as parallel
@@ -210,7 +212,108 @@ class Scheduler(unittest.TestCase):
    try:unrelated.wait(timeout=2)
    except subprocess.TimeoutExpired:unrelated.kill();unrelated.wait()
 
-FOCUSED=[('Facts','test_repeated_full_sha_raw_read_and_fresh_final_read'),('Timing','test_nested_native_phase_trace_reconciles_critical_path'),('ConcernRetention','test_unrelated_source_delta_retains_closed_governing_concern'),('PreparedHistory','test_real_prepared_publication_consumes_producer_history_checkpoint'),('Scheduler','test_actual_wrapper_bounds_two_children_and_drains_owned_groups')]
+@contextmanager
+def origin_fixture():
+ # Fixture-local context isolation preserves the real native constructor/guards.
+ tokens=[(variable,variable.set(value)) for variable,value in
+         ((o._RUN,None),(o._CONTROLLER,None),(o._TIMING_DIRECTORY,None),(o._TIMING_STACK,()))]
+ case=owned.NativeDelta('runTest');case.setUp()
+ try:
+  for name in o.REVIEW_POLICY_MODULES:
+   path=case.root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes((ROOT/name).read_bytes())
+  for name in o.AUTHORITY_PATHS:
+   path=case.root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('Synthetic native fixture authority\n')
+  case.base=case.commit('native origin fixture source closure')
+  prior,context,delta=case.prepared_delta();candidate=case.git('rev-parse','HEAD')
+  archive=case.root/'.git/oracle/proposals'/(context['binding']['prior_proposal_sha256']+'.json')
+  assert v.native_proposal_record(case.root,archive,prior,candidate)
+  case.git('remote','add','origin','https://code.example.invalid/synthetic/repository.git')
+  case.git('update-ref','refs/remotes/origin/main',candidate)
+  yield case,prior,candidate
+ finally:
+  case.doCleanups()
+  for variable,token in reversed(tokens):variable.reset(token)
+
+def origin_producer(mode='normal'):
+ with origin_fixture() as (case,prior,candidate):
+  pointer=case.root/'.git/oracle/lifecycle-origin.json';before=pointer.read_bytes()
+  original_archive=case.root/json.loads(before)['proposal_file'];original_bytes=original_archive.read_bytes()
+  original=o._proposal_origin;stage={'reviewed':False,'post_calls':0,'all_calls':0}
+  config=case.root/'.git/config';config_before=config.read_bytes()
+  old_selection=(case.root/v.SELECTION).read_bytes();old_proposal=o.proposal_path(case.root).read_bytes()
+  def observed(*args,**kwargs):
+   stage['all_calls']+=1
+   if stage['reviewed']:stage['post_calls']+=1
+   result=original(*args,**kwargs)
+   if stage['reviewed'] and mode=='late_input':
+    folder=case.root/'.git/oracle/lifecycle-completions';folder.mkdir(exist_ok=True);(folder/'unassessed.json').write_text('{}')
+   if stage['reviewed'] and mode=='late_config':case.git('config','user.name','Changed synthetic configuration')
+   if stage['reviewed'] and mode=='late_source':
+    (case.root/'README.md').write_text('Late descendant after complete proof\n');case.commit('late source movement')
+   return result
+  def reviewer(*args):
+   stage['reviewed']=True
+   if mode=='reviewer_error':raise o.OracleApprovalError('Synthetic independent reviewer execution failure')
+   if mode=='missing_observed':pointer.unlink()
+   if mode=='tamper_pointer':pointer.write_bytes(before+b' ')
+   if mode=='tamper_archive':original_archive.write_bytes(original_bytes+b' ')
+   if mode=='transitive':
+    folder=case.root/'.git/oracle/lifecycle-completions';folder.mkdir(exist_ok=True);(folder/'unassessed.json').write_text('{}')
+   if mode=='config_failure':case.git('config','extensions.objectFormat','invalid-synthetic-format')
+   if mode=='descendant':
+    (case.root/'README.md').write_text('Legitimate descendant before complete proof\n');case.commit('legitimate source advancement')
+   if mode=='orphan':
+    orphan=case.git('commit-tree',case.git('rev-parse','HEAD^{tree}'),'-m','unrelated synthetic root')
+    case.git('update-ref','refs/heads/main',orphan)
+   selected=dict(copy.deepcopy(prior['selection']),revision_of=prior['contract_sha256'])
+   return dict(owned.APPROVED,review_status='COMPLETE',verdict='REJECTED' if mode=='rejected' else 'APPROVED',validation_selection=selected)
+  failure=None;result=None
+  try:
+   with patch.object(o,'_review_settings_binding',return_value={'model':'synthetic','reasoning_effort':None}),patch.object(o,'_fresh_origin',return_value=candidate),patch.object(o,'_proposal_origin',side_effect=observed):
+    result=o.review_proposal(case.root,'Problem: repeated native origin work. Cause: duplicate completed history. Recommended change: preserve fresh native checks once.',[],None,reviewer)
+  except Exception as exc:failure=exc
+  finally:
+   # Restore only controlled synthetic config data so cold result inspection works.
+   if mode=='config_failure':config.write_bytes(config_before)
+  preserved=pointer.exists() and pointer.read_bytes()==before
+  unchanged=(case.root/v.SELECTION).read_bytes()==old_selection and o.proposal_path(case.root).read_bytes()==old_proposal
+  return {'stage':stage,'result':result,'failure':failure,'origin_preserved':preserved,
+          'active_unchanged':unchanged,'original_archive_preserved':original_archive.read_bytes()==original_bytes}
+
+def check_origin_boundary_controls(assertions):
+ for mode in ('missing_observed','tamper_pointer','tamper_archive','transitive','config_failure','orphan','reviewer_error','late_input','late_config','late_source'):
+  with assertions.subTest(origin_boundary=mode):
+   value=origin_producer(mode)
+   assertions.assertIsNotNone(value['failure'],'Actual native producer must refuse '+mode)
+   assertions.assertTrue(value['active_unchanged'],'Failed native proof published an active proposal/selector: '+mode)
+ for mode in ('descendant','rejected'):
+  with assertions.subTest(origin_boundary=mode):
+   value=origin_producer(mode);assertions.assertIsNone(value['failure'],str(value['failure']))
+   assertions.assertEqual(value['result']['verdict'],'REJECTED' if mode=='rejected' else 'APPROVED')
+   assertions.assertTrue(value['origin_preserved']);assertions.assertTrue(value['original_archive_preserved'])
+ with origin_fixture() as (case,prior,candidate):
+  pointer=case.root/'.git/oracle/lifecycle-origin.json';before=pointer.read_bytes();pointer.unlink()
+  archive=case.root/'.git/oracle/proposals';raw=next(path.read_bytes() for path in archive.glob('*.json') if json.loads(path.read_bytes()).get('validation_contract')==prior)
+  original=o._proposal_origin
+  with patch.object(o,'_proposal_origin',wraps=original) as proof:
+   returned=o._record_lifecycle_origin(case.root,raw)
+  assertions.assertEqual(returned,pointer);assertions.assertEqual(pointer.read_bytes(),before)
+  assertions.assertEqual(proof.call_count,1,'Initial discovery must retain the complete native proof')
+
+class OriginWork(unittest.TestCase):
+ def test_ordinary_native_producer_proves_effective_origin_once_after_review(self):
+  value=origin_producer();self.assertIsNone(value['failure'],str(value['failure']))
+  self.assertEqual(value['result']['verdict'],'APPROVED');self.assertTrue(value['origin_preserved']);self.assertTrue(value['original_archive_preserved'])
+  measure.append({'case':'ordinary_native_origin_calls','post_review_full_origin_calls':value['stage']['post_calls'],'overall_full_origin_calls':value['stage']['all_calls']})
+  self.assertEqual(value['stage']['post_calls'],1,'Native proposal repeats full effective-origin proof after reviewer completion')
+  check_origin_boundary_controls(self)
+
+class OriginInteraction(parallel_tests.ParallelReview):
+ def test_child_execution_failure_and_final_context_movement_fail_closed(self):
+  super().test_child_execution_failure_and_final_context_movement_fail_closed()
+  check_origin_boundary_controls(self)
+
+FOCUSED=[('Facts','test_repeated_full_sha_raw_read_and_fresh_final_read'),('Timing','test_nested_native_phase_trace_reconciles_critical_path'),('ConcernRetention','test_unrelated_source_delta_retains_closed_governing_concern'),('PreparedHistory','test_real_prepared_publication_consumes_producer_history_checkpoint'),('Scheduler','test_actual_wrapper_bounds_two_children_and_drains_owned_groups'),('OriginWork','test_ordinary_native_producer_proves_effective_origin_once_after_review')]
 INTERACTIONS=[('Facts',n) for n in Facts.__dict__ if n.startswith('test_')]+[('ConcernRetention','test_dependency_change_invalidates_relevant_concern')]
 EXTERNAL={
  'Continuity.test_original_error_and_journal_survive_real_controller_loss':(lifecycle_tests.InterruptedRunContinuity,'test_original_error_and_journal_survive_real_controller_loss'),
@@ -224,7 +327,7 @@ EXTERNAL={
  'PublicControl.test_publication_binds_exact_commit_receipt_digest_before_effect_consumption':(PreparedHistory,'test_publication_binds_exact_commit_receipt_digest_before_effect_consumption'),
  'PublicControl.test_ssh_main_publication_requires_the_exact_remote_baseline_and_reads_it_back':(PreparedHistory,'test_ssh_main_publication_requires_the_exact_remote_baseline_and_reads_it_back'),
  'CohortControl.test_missing_incomplete_failed_and_missing_integration_cohorts_never_approve':(parallel_tests.ParallelReview,'test_missing_incomplete_failed_and_missing_integration_cohorts_never_approve'),
- 'CohortControl.test_child_execution_failure_and_final_context_movement_fail_closed':(parallel_tests.ParallelReview,'test_child_execution_failure_and_final_context_movement_fail_closed')}
+ 'CohortControl.test_child_execution_failure_and_final_context_movement_fail_closed':(OriginInteraction,'test_child_execution_failure_and_final_context_movement_fail_closed')}
 if __name__=='__main__':
  selected=sys.argv[1:]
  declared={c+'.'+n:(globals()[c],n) for c,n in FOCUSED+INTERACTIONS};declared.update(EXTERNAL)
