@@ -17,7 +17,7 @@ const approvedBinaryPath = join(root, "privacy", "approved-binary-assets.sha256"
 const textExtensions = new Set([
   "", ".cjs", ".css", ".csv", ".html", ".js", ".json", ".jsonl", ".jsx",
   ".diff", ".lock", ".log", ".md", ".mjs", ".patch", ".py", ".sh", ".sql", ".svg", ".toml", ".ts", ".tsx",
-  ".sha256", ".txt", ".yaml", ".yml"
+  ".pin", ".sha256", ".txt", ".yaml", ".yml"
 ]);
 // Native reviewer/validation output, retained TAP and JSON record streams share
 // one format contract, including compound names such as *.stdout.log.

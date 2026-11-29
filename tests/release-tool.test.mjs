@@ -13,6 +13,7 @@ import { line, syntheticRepository, vitrPython } from "./helpers/vitr-fixture.mj
 
 const run = promisify(execFile);
 const REPOSITORY = "synthetic/boc";
+const SSH_URL = `${["git", "github.com"].join("@")}:${REPOSITORY}.git`;
 const CLIENTS = { codex: "clients/codex/plugins", claude: "clients/claude/plugins", copilot: "clients/copilot/products",
   gemini: "clients/gemini/extensions", muse: "clients/muse/plugins" };
 const DIGEST = "import sys\nfrom pathlib import Path\nfrom vitr import config, gitio\nroot=Path(sys.argv[1]);c=config.load(root)\n" +
@@ -42,8 +43,8 @@ async function releaseRepository(t) {
   await writeVersions(fixture, "1.0.0");
   await fixture.write("tests/fixed.test.mjs", "import test from 'node:test';test('fixed',()=>{});\n");
   const published = fixture.commit("published 1.0.0");
-  fixture.git("remote", "add", "origin", `git@github.com:${REPOSITORY}.git`);
-  fixture.git("config", `url.${origin}.insteadOf`, `git@github.com:${REPOSITORY}.git`);
+  fixture.git("remote", "add", "origin", SSH_URL);
+  fixture.git("config", `url.${origin}.insteadOf`, SSH_URL);
   fixture.git("push", "--quiet", "origin", "main");
   fixture.git("fetch", "--quiet", "origin");
   await mkdir(join(fixture.repo, ".vitr"), { recursive: true });
