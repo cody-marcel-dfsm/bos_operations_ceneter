@@ -84,3 +84,18 @@ test("fourteen exact bare-header negative fixtures retain every other original-b
  const privacy=await scanPrivacyFile(join(root,path),Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))]),{},config);
  assert(privacy.some(row=>row.endsWith(": non-synthetic email address")));
 });
+
+test("every exact historical protocol record classifies only its own blob",async()=>{
+ const {historicalProtocolRecords}=await import("../scripts/check-publication-history.mjs");
+ const {root}=await import("../scripts/check-customer-data.mjs");const {executableIdentity}=await import("../scripts/lib/privacy-coverage.mjs");
+ const config={blockedDigests:new Set((await readFile(join(root,"privacy/customer-identifiers.sha256"),"utf8")).split(/\s+/u)),approvedBinaryDigests:new Set((await readFile(join(root,"privacy/approved-binary-assets.sha256"),"utf8")).split(/\s+/u)),githubIdentities:JSON.parse(await readFile(join(root,"privacy/owned-github-pr-identities.json"))),archiveExecutable:(await executableIdentity("unzip")).path};
+ assert.equal(historicalProtocolRecords.length,2);
+ for(const record of historicalProtocolRecords){
+  const body=execFileSync("git",["--no-replace-objects","cat-file","blob",record.blob]);
+  const exact=await historicalPrivacy(record.path,record.blob,body,config);
+  assert.deepEqual(exact.findings,[]);assert.equal(exact.classification.literal_count,record.literal_count);
+  assert.equal((await historicalPrivacy("tests/copied.test.mjs",record.blob,body,config)).classification,null);
+  const added=await historicalPrivacy(record.path,record.blob,Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))]),config);
+  assert.equal(added.classification,null);assert(added.findings.length);
+ }
+});

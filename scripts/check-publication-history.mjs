@@ -54,10 +54,17 @@ export function historicalCredentials(path,blob,body){
 // One immutable historical source uses the public Git SSH transport user.
 // Classify that email-shaped protocol token only; original non-email privacy
 // findings and the separate original-byte credential scan remain mandatory.
+// Exact historical blobs whose only privacy finding is the public git SSH protocol user.
+export const historicalProtocolRecords=Object.freeze([
+  Object.freeze({path:"scripts/lib/runtime-skill-export.mjs",blob:"7dab470bc8e3a1f647a2d2a5ec094e48be25f401",sha256:"49ae97294c1c9e0b3fa09ca0dba20603e2d02685fa5a65aee3fc847f9b4db242",literal_count:1}),
+  // A synthetic release-tool test's GitHub SSH remote, written as a template literal.
+  Object.freeze({path:"tests/release-tool.test.mjs",blob:"1418971bd3bb8cf1dd522affae2669d2dad364f1",sha256:"f764fd13656126eceb2633cae5fd9457a446a2d62d80b5eb8693786c5e2c0450",literal_count:2}),
+]);
 export async function historicalPrivacy(path,blob,body,config){
   const absolute=join(sourceRoot,path),original=await scanPrivacyFile(absolute,body,{},config);
   const literal=["git","github.com"].join("@"),text=body.toString("utf8"),count=text.split(literal).length-1;
-  if(path!=="scripts/lib/runtime-skill-export.mjs"||blob!=="7dab470bc8e3a1f647a2d2a5ec094e48be25f401"||hash(body)!=="49ae97294c1c9e0b3fa09ca0dba20603e2d02685fa5a65aee3fc847f9b4db242"||count!==1)
+  const record=historicalProtocolRecords.find(row=>row.path===path&&row.blob===blob);
+  if(!record||hash(body)!==record.sha256||count!==record.literal_count)
     return{findings:original,classification:null};
   const rawGit=createHash("sha1").update(Buffer.from("blob "+body.length+"\0")).update(body).digest("hex");
   if(rawGit!==blob)throw Error("Historical blob identity changed");
