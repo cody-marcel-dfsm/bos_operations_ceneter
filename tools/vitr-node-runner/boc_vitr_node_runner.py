@@ -13,7 +13,9 @@ import subprocess
 
 OUTPUT_TAIL = 4000
 COUNTS = ("tests", "pass", "fail", "cancelled", "skipped", "todo")
-SUMMARY = re.compile(r"^# (" + "|".join(COUNTS) + r") (\d+)$", re.MULTILINE)
+# Any top-level summary line for a counted field, whatever its value; the value is checked apart.
+SUMMARY = re.compile(r"^# (" + "|".join(COUNTS) + r")\b(.*)$", re.MULTILINE)
+COUNT = re.compile(r"^ (0|[1-9][0-9]*)$")
 
 
 def judge(returncode: int, output: str, target: str) -> tuple[str, dict[str, int], list[str]]:
@@ -24,10 +26,15 @@ def judge(returncode: int, output: str, target: str) -> tuple[str, dict[str, int
     """
     counts: dict[str, int] = {}
     problems = []
-    for name, value in SUMMARY.findall(output):
+    for name, rest in SUMMARY.findall(output):
         if name in counts:
             problems.append(f"the run printed more than one {name} summary")
-        counts[name] = int(value)
+        number = COUNT.match(rest)
+        if not number:
+            problems.append(f"the {name} summary is malformed")
+            counts.setdefault(name, -1)
+            continue
+        counts[name] = int(number.group(1))
     missing = [name for name in COUNTS if name not in counts]
     if missing:
         problems.append("the run printed no complete summary (missing " + ", ".join(missing) + ")")

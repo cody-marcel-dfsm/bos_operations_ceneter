@@ -109,8 +109,9 @@ test("node-complete passes a target only when at least one test ran and every te
   const judged = JSON.parse(python("import json\nfrom boc_vitr_node_runner import judge\n" +
     "ok='# tests 1\\n# pass 1\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n'\n" +
     "print(json.dumps([judge(0,'# tests 1\\n# pass 1\\n','t.mjs')[0], judge(1,ok,'t.mjs')[0], judge(0,ok.replace('cancelled 0','cancelled 1'),'t.mjs')[0],\n" +
-    " judge(0,'# tests 1\\n# pass 0\\n# fail 1\\n'+ok,'t.mjs')[0], judge(0,ok,'t.mjs')[0]]))"));
-  assert.deepEqual(judged, ["failed", "failed", "failed", "failed", "passed"]);
+    " judge(0,'# tests 1\\n# pass 0\\n# fail 1\\n'+ok,'t.mjs')[0], judge(0,ok+'# fail nope\\n','t.mjs')[0],\n" +
+    " judge(0,ok+'# fail -1\\n','t.mjs')[0], judge(0,ok.replace('# todo 0','# todo 01'),'t.mjs')[0], judge(0,ok,'t.mjs')[0]]))"));
+  assert.deepEqual(judged, ["failed", "failed", "failed", "failed", "failed", "failed", "failed", "passed"]);
 });
 
 test("npm scripts expose Vitr and the release tool and keep the build host's script names", async () => {
