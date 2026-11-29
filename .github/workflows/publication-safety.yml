@@ -39,7 +39,12 @@ jobs:
           esac
           echo "RANGE_BASE=$base" >> "$GITHUB_ENV"
       - name: Check every blob of the range for credentials and customer content
-        run: BOC_PUBLICATION_BASE="$RANGE_BASE" BOC_PUBLICATION_SOURCE="$(git rev-parse HEAD)" npm run check:history
+        run: |
+          if [ "$RANGE_BASE" = "$(git rev-parse HEAD)" ]; then
+            echo "The range is empty (a tag on its base commit); the current-content checks above cover it."
+          else
+            BOC_PUBLICATION_BASE="$RANGE_BASE" BOC_PUBLICATION_SOURCE="$(git rev-parse HEAD)" npm run check:history
+          fi
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'

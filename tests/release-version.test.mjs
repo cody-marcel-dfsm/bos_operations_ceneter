@@ -207,9 +207,13 @@ test("explicit package-line transition uses the release tool's version plan and 
   git("commit", "-qm", "published predecessor");
   const baseline = git("rev-parse", "HEAD");
   git("update-ref", "refs/remotes/origin/main", baseline);
-  await bumpReleaseVersion({ root });
   const transition = { id: "client-zero-minor-line", from_commit: baseline, from_version: "0.4.211", to_version: "0.0.212" };
-  await writeJson(join(root, "package-manifest.json"), { package: "bos-operations-center", version: "0.4.212", release_line_transitions: [transition] });
+  // A transition the working tree declares is not yet published, so it admits nothing.
+  await writeJson(join(root, "package-manifest.json"), { package: "bos-operations-center", version: "0.4.211", release_line_transitions: [transition] });
+  await assert.rejects(bumpReleaseVersion({ root, transitionId: transition.id }), /Unknown declared/);
+  git("add", ".");
+  git("commit", "-qm", "declare the package-line transition");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
   await assert.rejects(bumpReleaseVersion({ root, requested: "0.0.212" }), /must be greater/);
   await assert.rejects(bumpReleaseVersion({ root, transitionId: "unknown" }), /Unknown declared/);
   const result = await bumpReleaseVersion({ root, transitionId: transition.id });

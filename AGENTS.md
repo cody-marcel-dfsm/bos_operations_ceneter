@@ -294,26 +294,29 @@ specific protected-publication authority remains independent.
   plugins and generated client packages never distribute them.
 - `npm run release:prepare -- --candidate <sha>` (`tools/release.py prepare`)
   requires clean canonical `main` at the candidate and a fast-forward of the fetched
-  `origin/main`; a release version greater than published main's, or that
-  baseline's exact declared release-line transition in `package-manifest.json`,
-  carried by every canonical and generated version; an approved receipt in
-  `.vitr/receipts/` for the candidate's code (a range whose code is unchanged needs
-  none); and passing `check:privacy`, `check:publication` and `check:history` over
-  the range. It then pushes the exact candidate to `release/<version>`; release refs
-  are version-named, never IDE- or client-specific, and an existing release ref at
-  another commit needs a new version.
+  `origin/main`; a release version greater than published main's, or an exact
+  release-line transition that published main's `package-manifest.json` already
+  declares, carried by every canonical and generated version and host manifest; an
+  approved receipt in `.vitr/receipts/` for the candidate's code whose approving
+  review record matches its specification, code and request (a range whose code is
+  unchanged needs none); and passing `check`, `check:privacy`, `check:publication`
+  and `check:history` over the range. It then pushes the exact candidate to
+  `release/<version>` and records the baseline, the destination repository and the
+  range's protected effects; release refs are version-named, never IDE- or
+  client-specific, and an existing release ref at another commit needs a new version.
 - `npm run release:publish -- --candidate <sha>` waits, with a deadline, for the
   `publication-safety.yml` push run of that commit on that release branch to
   succeed, read over GitHub's unauthenticated public REST API, then fast-forwards
-  main with `--force-with-lease` on the prepared baseline and reads it back.
+  main with `--force-with-lease` on the prepared baseline and reads it back. It
+  refuses when origin's URL changed since preparation.
 - Protected effects are collected over the whole release range: every version of
   every specification the range added or changed, and every completed review of
-  them. They never retire within a range. Such a range publishes only with
+  them. They never retire within a range. Such a range is prepared and its release
+  branch tested like any other, and `release:publish` fast-forwards main only with
   `--owner-instruction <file>`, a `boc-owner-instruction/1` JSON record holding
   Cody's verbatim chat instruction, the exact candidate it was given for, its
   destination (`<owner>/<repository>:refs/heads/main`) and the effects it covers;
-  the tool records it with the prepared release, apart from the
-  Vitr receipt. Cody's own "approved", "ship it" or "send it" covering the prepared
+  publish records it with the release, apart from the Vitr receipt. Cody's own "approved", "ship it" or "send it" covering the prepared
   release and its described effects is that instruction.
 - Application repositories own their own reviewers, reviewer instructions,
   architecture and approval services.

@@ -1,7 +1,8 @@
 """Vitr runner `node-complete`: `node --test` where only a complete pass counts.
 
 A target passes only when it ran at least one test and every test passed: a
-failing, cancelled, skipped or TODO test, or an empty run, fails the target.
+failing, cancelled, skipped or TODO test, an empty run, or a missing, repeated or
+contradictory summary fails the target.
 """
 
 from __future__ import annotations
@@ -22,9 +23,11 @@ def judge(returncode: int, output: str, target: str) -> tuple[str, dict[str, int
     the file, so a top-level result carrying the target's own name is an empty run.
     """
     counts: dict[str, int] = {}
-    for name, value in SUMMARY.findall(output):
-        counts[name] = int(value)
     problems = []
+    for name, value in SUMMARY.findall(output):
+        if name in counts:
+            problems.append(f"the run printed more than one {name} summary")
+        counts[name] = int(value)
     missing = [name for name in COUNTS if name not in counts]
     if missing:
         problems.append("the run printed no complete summary (missing " + ", ".join(missing) + ")")

@@ -108,8 +108,9 @@ test("node-complete passes a target only when at least one test ran and every te
   // Cancelled, malformed and unsuccessful results fail even when node exits 0 or the count looks passing.
   const judged = JSON.parse(python("import json\nfrom boc_vitr_node_runner import judge\n" +
     "ok='# tests 1\\n# pass 1\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n'\n" +
-    "print(json.dumps([judge(0,'# tests 1\\n# pass 1\\n','t.mjs')[0], judge(1,ok,'t.mjs')[0], judge(0,ok.replace('cancelled 0','cancelled 1'),'t.mjs')[0], judge(0,ok,'t.mjs')[0]]))"));
-  assert.deepEqual(judged, ["failed", "failed", "failed", "passed"]);
+    "print(json.dumps([judge(0,'# tests 1\\n# pass 1\\n','t.mjs')[0], judge(1,ok,'t.mjs')[0], judge(0,ok.replace('cancelled 0','cancelled 1'),'t.mjs')[0],\n" +
+    " judge(0,'# tests 1\\n# pass 0\\n# fail 1\\n'+ok,'t.mjs')[0], judge(0,ok,'t.mjs')[0]]))"));
+  assert.deepEqual(judged, ["failed", "failed", "failed", "failed", "passed"]);
 });
 
 test("npm scripts expose Vitr and the release tool and keep the build host's script names", async () => {
@@ -161,7 +162,7 @@ test("skills and instructions describe one Vitr flow and keep the owner's standi
   assert.match(agents, /Builds run deterministic steps only/);
   assert.match(agents, /boc-owner-instruction\/1/);
   assert.match(agents, /spending-approval questions/);
-  assert.match(agents, /never IDE- or client-specific/);
+  assert.match(agents, /never IDE- or\s+client-specific/);
   for (const name of ["operations-center-implementation", "operations-center-planning", "operations-center-review", "ship-it"]) {
     const skill = await read(`.agents/skills/${name}/SKILL.md`);
     assert.match(skill, /tools\/vitr (propose|review)/, name);

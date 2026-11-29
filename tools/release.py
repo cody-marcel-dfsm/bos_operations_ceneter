@@ -5,18 +5,20 @@ status        where canonical main stands against origin/main.
 version-plan  the release version a bump may take (ordinary advance or a declared
               release-line transition); used by scripts/bump-release-version.mjs.
 prepare       the candidate is clean canonical main, fast-forwards the fetched
-              origin/main, advances the release version consistently, carries an
-              approved Vitr receipt for its code and passes the privacy, public-path
-              and publication-history checks over the range; the exact candidate is
-              then pushed to refs/heads/release/<package.json version>.
+              origin/main, advances the release version consistently in every
+              canonical and generated copy, carries an approved Vitr receipt for its
+              code and passes the package, privacy, public-path and publication-history
+              checks over the range; the exact candidate is then pushed to
+              refs/heads/release/<package.json version>, and the prepared record binds
+              the baseline, the destination repository and the range's protected effects.
 publish       once the publication-safety.yml push run for that commit on that
               release branch completes with success, main is fast-forwarded to the
               candidate with a lease on the prepared baseline and read back.
 
 A range with protected effects (listed by any version of any specification in
-the range, or classified by any completed review of one) needs --owner-instruction
-with the owner's verbatim instruction covering those effects; it is recorded with
-the prepared release, apart from the Vitr receipt.
+the range, or classified by any completed review of one) is prepared like any
+other; publishing it needs --owner-instruction with the owner's verbatim
+instruction covering those effects, which publish records apart from the receipt.
 """
 
 from __future__ import annotations
@@ -42,6 +44,10 @@ BASELINE = "refs/remotes/origin/main"
 CLIENT_PACKAGES = {"codex": "clients/codex/plugins", "claude": "clients/claude/plugins",
                    "copilot": "clients/copilot/products", "gemini": "clients/gemini/extensions",
                    "muse": "clients/muse/plugins"}
+# Host-visible manifests each generated package carries its version in.
+HOST_MANIFESTS = {"codex": (".codex-plugin/plugin.json",), "claude": (".claude-plugin/plugin.json",),
+                  "gemini": ("gemini-extension.json",), "muse": (".muse-plugin/plugin.json",)}
+CLASSIFICATION_VALUES = {"api_version": ("none", "change"), "authentication": ("none", "authentication")}
 DIGEST = (
     "import sys\n"
     "from pathlib import Path\n"
@@ -50,6 +56,8 @@ DIGEST = (
     "code = gitio.code_paths(gitio.tree(root, sys.argv[2]), c.code_include, c.code_exclude)\n"
     "print(gitio.code_digest(code))\n"
 )
+PROTECTED = ("import json,sys\nfrom pathlib import Path\nfrom vitr import config\n"
+             "print(json.dumps(config.load(Path(sys.argv[1])).protected_effects))\n")
 SPECS = "import sys\nfrom pathlib import Path\nfrom vitr import config\nprint(config.load(Path(sys.argv[1])).specs)\n"
 
 
@@ -114,13 +122,16 @@ def transitions(manifest: dict, package_name) -> list[dict]:
 
 
 def advancement(manifest: dict, package_name, baseline: str, published: str, target: str,
-                transition_id: str | None = None) -> dict | None:
-    """None for an ordinary advance; the exact declared transition for a line change."""
+                transition_id: str | None = None, root: Path | None = None) -> dict | None:
+    """None for an ordinary advance; for a line change, the exact transition the published
+    baseline's manifest declares from its own published version, whose predecessor commit
+    is that baseline or one of its ancestors."""
     rows = transitions(manifest, package_name)
     if transition_id is None and parse_version(target) > parse_version(published):
         return None
-    matches = [row for row in rows if row["from_commit"] == baseline and row["from_version"] == published
-               and row["to_version"] == target and (transition_id is None or row["id"] == transition_id)]
+    matches = [row for row in rows if row["from_version"] == published and row["to_version"] == target
+               and (transition_id is None or row["id"] == transition_id)
+               and (row["from_commit"] == baseline or (root is not None and ancestor(root, row["from_commit"], baseline)))]
     if len(matches) != 1:
         raise ReleaseError(f"Release {target} must be greater than published {published} "
                            "or be its exact declared release-line transition")
@@ -136,6 +147,9 @@ def version_plan(root: Path, transition_id: str | None, target_version: str | No
     parse_version(package["version"])
     if manifest.get("version") != package["version"]:
         raise ReleaseError("package.json and package-manifest.json versions differ")
+    # Only the published baseline declares release-line transitions; a candidate never
+    # admits its own lower release line.
+    manifest = show_json(root, baseline, "package-manifest.json")
     if transition_id is not None:
         rows = [row for row in transitions(manifest, package.get("name")) if row["id"] == transition_id]
         if len(rows) != 1:
@@ -146,7 +160,7 @@ def version_plan(root: Path, transition_id: str | None, target_version: str | No
     if target_version is None:
         raise ReleaseError("A target version or release-line transition is required")
     published = show_json(root, baseline, "package.json")["version"]
-    transition = advancement(manifest, package.get("name"), baseline, published, target_version, transition_id)
+    transition = advancement(manifest, package.get("name"), baseline, published, target_version, transition_id, root)
     return {"current_version": package["version"], "version": target_version, "published_commit": baseline,
             "published_version": published, "release_line_transition": transition}
 
@@ -157,9 +171,13 @@ def release_versions(root: Path, baseline: str, candidate: str) -> dict:
     version = package.get("version")
     manifest = show_json(root, candidate, "package-manifest.json")
     published = show_json(root, baseline, "package.json")["version"]
-    transition = advancement(manifest, package.get("name"), baseline, published, version)
+    transition = advancement(show_json(root, baseline, "package-manifest.json"), package.get("name"),
+                             baseline, published, version, root=root)
     if manifest.get("version") != version:
         raise ReleaseError("package-manifest.json does not carry the release version")
+    lock = show_json(root, candidate, "package-lock.json")
+    if lock.get("version") != version or (lock.get("packages") or {}).get("", {}).get("version") != version:
+        raise ReleaseError("package-lock.json does not carry the release version")
     if show_json(root, candidate, "skill-release-manifest.json").get("release") != version:
         raise ReleaseError("skill-release-manifest.json does not carry the release version")
     active = []
@@ -177,6 +195,9 @@ def release_versions(root: Path, baseline: str, candidate: str) -> dict:
             generated = show_json(root, candidate, f"{prefix}/{name}/.bos-product.json")
             if generated.get("name") != name or generated.get("client") != client or generated.get("version") != version:
                 raise ReleaseError(f"The generated {client} package for {name} does not carry the release version")
+            for manifest_path in HOST_MANIFESTS.get(client, ()):
+                if show_json(root, candidate, f"{prefix}/{name}/{manifest_path}").get("version") != version:
+                    raise ReleaseError(f"{prefix}/{name}/{manifest_path} does not carry the release version")
     return {"version": version, "published_version": published, "release_line_transition": transition}
 
 
@@ -208,11 +229,26 @@ def read_records(paths) -> list[dict]:
     return records
 
 
-def approved_receipt(root: Path, digest: str) -> dict:
+def approved_receipt(root: Path, digest: str, seals) -> dict:
+    """The approved Vitr receipt for this code, preferring one of the range's specifications."""
+    found = []
     for receipt in read_records(sorted((root / ".vitr" / "receipts").glob("*.json"))):
         if receipt.get("kind") == "vitr-receipt/1" and receipt.get("code_sha256") == digest:
-            return receipt
-    raise ReleaseError(f"No approved Vitr receipt covers this candidate's code ({digest}); run tools/vitr review")
+            if not all(isinstance(receipt.get(key), str) and receipt[key] for key in ("spec", "request_sha256", "commit")):
+                raise ReleaseError("The Vitr receipt for this code is malformed")
+            found.append(receipt)
+    if not found:
+        raise ReleaseError(f"No approved Vitr receipt covers this candidate's code ({digest}); run tools/vitr review")
+    in_range = [receipt for receipt in found if receipt["spec"] in seals]
+    return (in_range or found)[-1]
+
+
+def valid_classifications(value, protected: tuple[str, ...]) -> bool:
+    if not isinstance(value, dict):
+        return False
+    effects = value.get("protected_effects")
+    return (all(value.get(key) in allowed for key, allowed in CLASSIFICATION_VALUES.items())
+            and isinstance(effects, list) and all(effect in protected for effect in effects))
 
 
 def range_specs(root: Path, baseline: str, candidate: str) -> dict[str, dict]:
@@ -233,6 +269,7 @@ def range_specs(root: Path, baseline: str, candidate: str) -> dict[str, dict]:
 def protected_effects(root: Path, specs: dict[str, dict], receipt: dict | None) -> dict[str, list[str]]:
     """Every protected effect in the range: those any range specification version lists and
     those any completed review of one classified. Effects never retire within a range."""
+    protected = tuple(json.loads(vitr_python(root, PROTECTED)))
     effects: dict[str, set[str]] = {}
     for seal, entry in specs.items():
         listed = (entry["spec"].get("classifications") or {}).get("protected_effects") or []
@@ -243,15 +280,18 @@ def protected_effects(root: Path, specs: dict[str, dict], receipt: dict | None) 
     if receipt is not None:
         if receipt.get("spec") not in specs:
             raise ReleaseError("The receipt's specification is not one the release range carries")
-        approving = [r for r in runs if r.get("request_sha256") == receipt.get("request_sha256")
-                     and r.get("verdict") == "APPROVED" and isinstance(r.get("classifications"), dict)]
+        approving = [r for r in runs if r.get("request_sha256") == receipt["request_sha256"]
+                     and r.get("verdict") == "APPROVED" and r.get("spec") == receipt["spec"]
+                     and r.get("code_sha256") == receipt["code_sha256"] and r.get("commit") == receipt["commit"]
+                     and valid_classifications(r.get("classifications"), protected)]
         if not approving:
-            raise ReleaseError("The approving review's run record or classifications are missing")
+            raise ReleaseError("The approving review's run record or classifications are missing or do not "
+                               "match the receipt's specification, code and request")
     for record in runs:
         if record.get("spec") in specs:
             classifications = record.get("classifications")
-            if not isinstance(classifications, dict):
-                raise ReleaseError(f"Review {record.get('run')} has no classifications")
+            if not valid_classifications(classifications, protected):
+                raise ReleaseError(f"Review {record.get('run')} has no valid classifications")
             listed = classifications.get("protected_effects") or []
             if listed:
                 effects.setdefault(f"review {record.get('run')}", set()).update(listed)
@@ -285,11 +325,11 @@ def owner_instruction_record(path: Path, candidate: str, destination: str, effec
 # Safety checks -------------------------------------------------------------
 
 def safety_checks(root: Path, baseline: str, candidate: str) -> list[str]:
-    """Customer-data privacy, the public path allowlist and every blob of the publication
-    range (credentials, customer content, removed files), before anything is pushed."""
+    """Package parity, customer-data privacy, the public path allowlist and every blob of the
+    publication range (credentials, customer content, removed files), before anything is pushed."""
     environment = dict(os.environ, BOC_PUBLICATION_BASE=baseline, BOC_PUBLICATION_SOURCE=candidate)
     ran = []
-    for script in ("check:privacy", "check:publication", "check:history"):
+    for script in ("check", "check:privacy", "check:publication", "check:history"):
         done = subprocess.run(["npm", "run", "--silent", script], cwd=root, env=environment,
                               capture_output=True, text=True)
         if done.returncode != 0:
@@ -300,12 +340,22 @@ def safety_checks(root: Path, baseline: str, candidate: str) -> list[str]:
 
 # CI status -----------------------------------------------------------------
 
-def github_repository(root: Path) -> str:
-    url = git(root, "config", "--get", f"remote.{REMOTE}.url")
-    match = re.match(r"^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url)
+def destination(root: Path) -> dict:
+    """The repository the release goes to: origin's one configured URL, fetch and push alike."""
+    urls = subprocess.run(["git", "-C", str(root), "config", "--get-all", f"remote.{REMOTE}.url"],
+                          capture_output=True, text=True).stdout.split()
+    pushes = subprocess.run(["git", "-C", str(root), "config", "--get-all", f"remote.{REMOTE}.pushurl"],
+                            capture_output=True, text=True).stdout.split()
+    if len(urls) != 1 or any(push != urls[0] for push in pushes):
+        raise ReleaseError(f"{REMOTE} must have exactly one URL and no different push URL")
+    match = re.match(r"^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", urls[0])
     if not match:
-        raise ReleaseError(f"{REMOTE} is not a GitHub repository: {url}")
-    return match.group(1)
+        raise ReleaseError(f"{REMOTE} is not a GitHub repository: {urls[0]}")
+    return {"url": urls[0], "repository": match.group(1)}
+
+
+def github_repository(root: Path) -> str:
+    return destination(root)["repository"]
 
 
 def workflow_runs(repository: str, candidate: str, branch: str) -> list[dict]:
@@ -345,7 +395,7 @@ def status(root: Path) -> dict:
     return dict(result, state="PREPARE", reason="Committed work awaits release")
 
 
-def prepare(root: Path, candidate: str, owner_instruction: Path | None) -> dict:
+def prepare(root: Path, candidate: str) -> dict:
     if not HEX40.match(candidate):
         raise ReleaseError("--candidate must be a full 40-character commit")
     if git(root, "symbolic-ref", "--quiet", "HEAD") != "refs/heads/main":
@@ -354,6 +404,7 @@ def prepare(root: Path, candidate: str, owner_instruction: Path | None) -> dict:
         raise ReleaseError("The working tree is not clean; commit every change first")
     if git(root, "rev-parse", "HEAD") != candidate:
         raise ReleaseError("The candidate is not the current main commit")
+    target = destination(root)
     git(root, "fetch", "--quiet", REMOTE, f"+refs/heads/main:{BASELINE}")
     baseline = git(root, "rev-parse", BASELINE)
     if baseline == candidate:
@@ -367,35 +418,39 @@ def prepare(root: Path, candidate: str, owner_instruction: Path | None) -> dict:
         raise ReleaseError(f"{branch} already exists at {existing[0]}; release a new version")
     digest = code_digest(root, candidate)
     # Non-code changes leave the reviewed code, and so its receipt, unaffected.
-    receipt = None if digest == code_digest(root, baseline) else approved_receipt(root, digest)
-    effects = protected_effects(root, range_specs(root, baseline, candidate), receipt)
-    instruction = None
-    if effects:
-        if owner_instruction is None:
-            listed = "; ".join(f"{source}: {', '.join(names)}" for source, names in effects.items())
-            raise ReleaseError("Protected effects need --owner-instruction with the owner's verbatim "
-                               f"instruction covering them: {listed}")
-        instruction = owner_instruction_record(owner_instruction, candidate,
-                                               f"{github_repository(root)}:refs/heads/main", effects)
+    specs = range_specs(root, baseline, candidate)
+    receipt = None if digest == code_digest(root, baseline) else approved_receipt(root, digest, specs)
+    effects = protected_effects(root, specs, receipt)
     checks = safety_checks(root, baseline, candidate)
     if not existing:
         git(root, "push", "--quiet", REMOTE, f"{candidate}:refs/heads/{branch}")
     record = {"kind": "boc-release/1", "candidate": candidate, "baseline": baseline, "branch": branch,
               **versions, "code_sha256": digest, "receipt": receipt and receipt.get("request_sha256"),
-              "safety_checks": checks,
-              "protected_effects": effects, "owner_instruction": instruction, "prepared": utc_now()}
+              "safety_checks": checks, "destination": target,
+              "protected_effects": effects, "owner_instruction": None, "prepared": utc_now()}
     path = record_path(root, candidate)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return record
 
 
-def publish(root: Path, candidate: str, deadline_seconds: int, interval: float) -> dict:
+def publish(root: Path, candidate: str, deadline_seconds: int, interval: float,
+            owner_instruction: Path | None = None) -> dict:
     path = record_path(root, candidate)
     if not HEX40.match(candidate) or not path.is_file():
         raise ReleaseError("No prepared release for this candidate; run release:prepare first")
     record = json.loads(path.read_text(encoding="utf-8"))
-    repository = github_repository(root)
+    if record.get("candidate") != candidate or destination(root) != record.get("destination"):
+        raise ReleaseError("The release destination changed since preparation; prepare again")
+    repository = record["destination"]["repository"]
+    effects = record.get("protected_effects") or {}
+    instruction = None
+    if effects:
+        if owner_instruction is None:
+            listed = "; ".join(f"{source}: {', '.join(names)}" for source, names in effects.items())
+            raise ReleaseError("Protected effects need --owner-instruction with the owner's verbatim "
+                               f"instruction covering them: {listed}")
+        instruction = owner_instruction_record(owner_instruction, candidate, f"{repository}:refs/heads/main", effects)
     deadline = time.monotonic() + deadline_seconds
     while True:
         try:
@@ -421,7 +476,7 @@ def publish(root: Path, candidate: str, deadline_seconds: int, interval: float) 
     if not remote or remote[0] != candidate:
         raise ReleaseError(f"Remote main reads back {remote[:1]}, not {candidate}")
     git(root, "fetch", "--quiet", REMOTE, f"+refs/heads/main:{BASELINE}")
-    record.update(published=utc_now(), run=latest.get("html_url"), main=remote[0])
+    record.update(published=utc_now(), run=latest.get("html_url"), main=remote[0], owner_instruction=instruction)
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return record
 
@@ -435,9 +490,9 @@ def main(argv: list[str] | None = None) -> int:
     plan.add_argument("--target-version")
     first = commands.add_parser("prepare", help="check versions and the receipt, push the release branch")
     first.add_argument("--candidate", required=True)
-    first.add_argument("--owner-instruction", type=Path)
     second = commands.add_parser("publish", help="wait for CI, then fast-forward main")
     second.add_argument("--candidate", required=True)
+    second.add_argument("--owner-instruction", type=Path)
     second.add_argument("--deadline", type=int, default=1800, help="seconds to wait for CI")
     second.add_argument("--interval", type=float, default=15.0, help="seconds between status reads")
     args = parser.parse_args(argv)
@@ -448,9 +503,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "version-plan":
             result = version_plan(root, args.transition, args.target_version)
         elif args.command == "prepare":
-            result = prepare(root, args.candidate, args.owner_instruction)
+            result = prepare(root, args.candidate)
         else:
-            result = publish(root, args.candidate, args.deadline, args.interval)
+            result = publish(root, args.candidate, args.deadline, args.interval, args.owner_instruction)
     except (ReleaseError, OSError, ValueError, KeyError) as error:
         print(f"release: {error}", file=sys.stderr)
         return 1
