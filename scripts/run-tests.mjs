@@ -5,10 +5,18 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DEFAULT_TARGETS = ["tests/*.test.mjs"];
+const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// The default selection, tests/*.test.mjs, expanded here because Node 20's --test takes no globs.
+export function defaultTargets(root = repositoryRoot) {
+  return readdirSync(join(root, "tests"), { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".test.mjs"))
+    .map(entry => join(root, "tests", entry.name))
+    .sort();
+}
 
 export async function runTests(targets, { node = process.execPath, stdio = "inherit", env = process.env, log = message => console.error(message) } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "t"));
@@ -17,7 +25,7 @@ export async function runTests(targets, { node = process.execPath, stdio = "inhe
     // NODE_TEST_CONTEXT marks a process the test runner spawned; the run is a top-level one.
     const { NODE_TEST_CONTEXT, ...inherited } = env;
     status = await new Promise(resolve => {
-      const child = spawn(node, ["--test", ...(targets.length ? targets : DEFAULT_TARGETS)], {
+      const child = spawn(node, ["--test", ...(targets.length ? targets : defaultTargets())], {
         stdio,
         env: { ...inherited, TMPDIR: directory, NODE_DISABLE_COMPILE_CACHE: "1" }
       });

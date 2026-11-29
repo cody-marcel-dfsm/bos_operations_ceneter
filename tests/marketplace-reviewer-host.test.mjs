@@ -46,11 +46,14 @@ async function syntheticConfig(directory){
   const bytes=JSON.stringify(authority),file=join(directory,'authority.json');await writeFile(file,bytes);
   return {...authority,fixture_authority_file:file,fixture_authority_sha256:createHash('sha256').update(bytes).digest('hex')};
 }
-// Runs with TMPDIR at a root of exactly `length` bytes, restoring the caller's TMPDIR.
+// Runs with TMPDIR at a fresh root, of exactly `length` bytes when given, restoring the caller's TMPDIR.
 async function atTemporaryRoot(t,length,run){
-  const base=await realpath(await temporaryDirectory(t,'r')),padding=length-Buffer.byteLength(base)-1;
-  assert.ok(padding>0,`the test temporary root ${base} leaves no room for a ${length}-byte root`);
-  const root=join(base,'x'.repeat(padding));await mkdir(root,{mode:0o700});
+  const base=await realpath(await temporaryDirectory(t,'r'));let root=base;
+  if(length!==undefined){
+    const padding=length-Buffer.byteLength(base)-1;
+    assert.ok(padding>0,`the test temporary root ${base} leaves no room for a ${length}-byte root`);
+    root=join(base,'x'.repeat(padding));await mkdir(root,{mode:0o700});
+  }
   const previous=process.env.TMPDIR;process.env.TMPDIR=root;
   try{return await run(root);}finally{if(previous===undefined)delete process.env.TMPDIR;else process.env.TMPDIR=previous;}
 }
@@ -76,6 +79,17 @@ test('reviewer host startup failure under an overlong temporary root leaves noth
   const config=await syntheticConfig(await temporaryDirectory(t,'rh-config-'));
   await atTemporaryRoot(t,socketLimit,async root=>{
     await assert.rejects(serveReviewerHost(config,startOnly));
+    assert.deepEqual(await readdir(root),[]);
+  });
+});
+
+for (const failing of ['directory','socket']) test(`reviewer host removes its directory and closes its listener when the ${failing} permission change fails`,async t=>{
+  const config=await syntheticConfig(await temporaryDirectory(t,'rh-config-'));
+  await atTemporaryRoot(t,undefined,async root=>{
+    const calls=[];
+    const setMode=async(path,mode)=>{calls.push(mode);if(mode===(failing==='directory'?0o700:0o600))throw new Error(`injected ${failing} chmod failure`);};
+    await assert.rejects(serveReviewerHost(config,{...startOnly,setMode}),new RegExp(`injected ${failing} chmod failure`));
+    assert.deepEqual(calls,failing==='directory'?[0o700]:[0o700,0o600]);
     assert.deepEqual(await readdir(root),[]);
   });
 });

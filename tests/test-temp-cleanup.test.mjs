@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { DEFAULT_TARGETS, runTests } from "../scripts/run-tests.mjs";
+import { defaultTargets, runTests } from "../scripts/run-tests.mjs";
 import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,7 +68,12 @@ test("clean", async t => {
 test("npm test runs the cleanup runner over the existing test selection", async () => {
   const manifest = JSON.parse(await readFile(join(repositoryRoot, "package.json"), "utf8"));
   assert.equal(manifest.scripts.test, "node scripts/run-tests.mjs");
-  assert.deepEqual(DEFAULT_TARGETS, ["tests/*.test.mjs"]);
+  const expected = (await readdir(join(repositoryRoot, "tests"), { withFileTypes: true }))
+    .filter(entry => entry.isFile() && /^[^/]*\.test\.mjs$/u.test(entry.name)).map(entry => join(repositoryRoot, "tests", entry.name)).sort();
+  assert.ok(expected.length > 100);
+  assert.deepEqual(defaultTargets(), expected);
+  assert.ok(defaultTargets().includes(fileURLToPath(import.meta.url)));
+  assert.ok(defaultTargets().every(target => !target.includes("*")));
 });
 
 test("the helper removes nested contents after passing and deliberately failing tests", async t => {
