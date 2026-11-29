@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { readJson, root } from "../scripts/lib/package-model.mjs";
 import { inspectCodexRuntime } from "../scripts/verify-codex-runtime.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
-test("Codex runtime verifier requires the package-owned MCP binding", async () => {
+test("Codex runtime verifier requires the package-owned MCP binding", async t => {
   const currentVersion = (await readJson(join(root, "products", "bos", "product.json"))).version;
-  const home = await mkdtemp(join(tmpdir(), "bos-runtime-"));
+  const home = await temporaryDirectory(t, "bos-runtime-");
   const source = join(home, "source", "bos");
   await mkdir(join(source, ".codex-plugin"), { recursive: true });
   await writeFile(join(source, ".bos-product.json"), JSON.stringify({

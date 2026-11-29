@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import {
@@ -9,11 +8,12 @@ import {
   planCodexCleanup
 } from "../scripts/clean-install-codex.mjs";
 import { pathExists, readJson, root } from "../scripts/lib/package-model.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const currentVersion = (await readJson(join(root, "products", "bos", "product.json"))).version;
 
-test("Codex cleanup removes only local BOS installs and package cache", async () => {
-  const home = await mkdtemp(join(tmpdir(), "bos-codex-clean-"));
+test("Codex cleanup removes only local BOS installs and package cache", async t => {
+  const home = await temporaryDirectory(t, "bos-codex-clean-");
   for (const product of ["bos", "education-center"]) {
     const dir = join(home, ".codex/plugins/cache/bos-education-center", product, currentVersion);
     await mkdir(dir, { recursive: true });

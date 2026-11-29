@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { access, mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { codexPluginMcpManifest, readJson, root } from "../scripts/lib/package-model.mjs";
 import { inspectOAuthAuthorizeTarget } from "../scripts/lib/product-mcp-contract.mjs";
 import { verifyCodexLoginEvidence } from "../scripts/verify-codex-login-evidence.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const pluginRoot = join(root, "clients", "codex", "plugins", "bos");
 const product = await readJson(join(root, "products", "bos", "product.json"));
@@ -69,8 +69,8 @@ test("Codex login evidence remains pending without native UI evidence", async ()
   assert.equal(/openai|chatgpt/i.test(JSON.stringify(report.package_binding)), false);
   assert.match(report.failure, /screenshot is missing/);
 });
-test("Codex login evidence accepts a matching screenshot and Oracle receipt", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "bos-codex-login-"));
+test("Codex login evidence accepts a matching screenshot and Oracle receipt", async t => {
+  const directory = await temporaryDirectory(t, "bos-codex-login-");
   const screenshot = join(directory, `${product.version}-connect-button.png`);
   const review = join(directory, `${product.version}-connect-button.review.json`);
   const image = Buffer.concat([
@@ -94,8 +94,8 @@ test("Codex login evidence accepts a matching screenshot and Oracle receipt", as
   assert.equal(report.visible_action, "Connect");
   assert.equal(report.observed_authorization_target, "https://dfsm.ai/api/v1/mcp/oauth/authorize");
 });
-test("Codex login evidence rejects an OpenAI authorization target", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "bos-codex-login-wrong-target-"));
+test("Codex login evidence rejects an OpenAI authorization target", async t => {
+  const directory = await temporaryDirectory(t, "bos-codex-login-wrong-target-");
   const screenshot = join(directory, `${product.version}-connect-button.png`);
   const review = join(directory, `${product.version}-connect-button.review.json`);
   const image = Buffer.concat([

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { access, mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { bumpReleaseVersion, nextVersion } from "../scripts/bump-release-version.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -31,8 +31,8 @@ test("release versions default to a patch increment", () => {
   assert.throws(() => nextVersion("0.4.27", "0.4.27"), /must be greater/);
 });
 
-test("unchanged delivered checkout runs no release build and creates no version", async () => {
-  const root = await mkdtemp(join(tmpdir(), "bos-release-no-changes-"));
+test("unchanged delivered checkout runs no release build and creates no version", async t => {
+  const root = await temporaryDirectory(t, "bos-release-no-changes-");
   await mkdir(join(root, "scripts"));
   await mkdir(join(root, "tools"));
   await writeFile(join(root, ".gitignore"), "__pycache__/\n");
@@ -116,8 +116,8 @@ test("real repository contains every release-required version and documentation 
   }
 });
 
-test("release bump updates canonical active versions and current-release documentation", async () => {
-  const root = await mkdtemp(join(tmpdir(), "bos-release-version-"));
+test("release bump updates canonical active versions and current-release documentation", async t => {
+  const root = await temporaryDirectory(t, "bos-release-version-");
   await mkdir(join(root, "products", "bos"), { recursive: true });
   await mkdir(join(root, "products", "education-center"), { recursive: true });
   await mkdir(join(root, "products", "video-ads"), { recursive: true });
@@ -178,8 +178,8 @@ test("release bump updates canonical active versions and current-release documen
   );
 });
 
-test("explicit package-line transition uses the release tool's version plan and preserves historical component identities", async () => {
-  const root = await mkdtemp(join(tmpdir(), "bos-release-line-"));
+test("explicit package-line transition uses the release tool's version plan and preserves historical component identities", async t => {
+  const root = await temporaryDirectory(t, "bos-release-line-");
   for (const name of ["scripts", "tools", "products/bos", "products/education-center", "Vault/docs", "source/component"]) {
     await mkdir(join(root, name), { recursive: true });
   }
@@ -235,8 +235,8 @@ test("explicit package-line transition uses the release tool's version plan and 
 });
 
 for (const present of [[], ["licensing"], ["marketplace"]]) {
-  test(`release bump works without private maintainer documents (${present.join(",") || "none"})`, async () => {
-    const root = await mkdtemp(join(tmpdir(), "bos-public-release-"));
+  test(`release bump works without private maintainer documents (${present.join(",") || "none"})`, async t => {
+    const root = await temporaryDirectory(t, "bos-public-release-");
     await mkdir(join(root, "products/bos"), { recursive: true });
     await mkdir(join(root, "Vault/docs"), { recursive: true });
     await writeJson(join(root, "package.json"), { version: "1.2.3" });
@@ -258,8 +258,8 @@ for (const present of [[], ["licensing"], ["marketplace"]]) {
   });
 }
 
-test("malformed existing private notes fail before any release file changes", async () => {
-  const root = await mkdtemp(join(tmpdir(), "bos-release-invalid-note-"));
+test("malformed existing private notes fail before any release file changes", async t => {
+  const root = await temporaryDirectory(t, "bos-release-invalid-note-");
   await mkdir(join(root, "products/bos"), { recursive: true });
   await mkdir(join(root, "Vault/docs"), { recursive: true });
   await writeJson(join(root, "package.json"), { version: "1.2.3" });
@@ -275,8 +275,8 @@ test("malformed existing private notes fail before any release file changes", as
   assert.equal(await readFile(note, "utf8"), "An existing note without its version marker.");
 });
 
-test("a release with committed work runs the deterministic release check and no model step", async () => {
-  const root = await mkdtemp(join(tmpdir(), "bos-release-deterministic-"));
+test("a release with committed work runs the deterministic release check and no model step", async t => {
+  const root = await temporaryDirectory(t, "bos-release-deterministic-");
   await mkdir(join(root, "scripts"));
   await mkdir(join(root, "tools"));
   await writeFile(join(root, "scripts/release.mjs"), await readFile(join(repositoryRoot, "scripts/release.mjs")));

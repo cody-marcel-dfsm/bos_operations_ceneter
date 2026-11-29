@@ -17,7 +17,7 @@ export function reviewerHostReceipt(result,item,catalog) {
 // The caller executes no BOS source and receives only a sanitized case receipt.
 export async function serveReviewerHost(config,{execute=nativeCase,verifyRelease=installedRelease}={}) {
   await verifyNativeReviewer(config);
-  const directory=await mkdtemp(join(tmpdir(),'marketplace-reviewer-host-'));await chmod(directory,0o700);
+  const directory=await mkdtemp(join(tmpdir(),'mrh-'));await chmod(directory,0o700);
   const socket=join(directory,'host.sock');
   const urlHash=createHash('sha256').update(config.reviewer_login_url).digest('hex');
   let busy=false;
@@ -51,8 +51,14 @@ export async function serveReviewerHost(config,{execute=nativeCase,verifyRelease
       })().catch(()=>respond({status:'FAIL',reason:'reviewer_host_failed'}));
     });
   });
-  await new Promise((done,reject)=>{server.once('error',reject);server.listen(socket,done);});
-  await chmod(socket,0o600);
+  try {
+    await new Promise((done,reject)=>{server.once('error',reject);server.listen(socket,done);});
+    await chmod(socket,0o600);
+  }catch(error){
+    if(server.listening)await new Promise(done=>server.close(done));
+    await rm(directory,{recursive:true,force:true});
+    throw error;
+  }
   return {socket,close:async()=>{await new Promise(done=>server.close(done));await rm(directory,{recursive:true,force:true});}};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
