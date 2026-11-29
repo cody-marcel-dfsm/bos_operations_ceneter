@@ -112,6 +112,13 @@ test("node-complete passes a target only when at least one test ran and every te
     " judge(0,'# tests 1\\n# pass 0\\n# fail 1\\n'+ok,'t.mjs')[0], judge(0,ok+'# fail nope\\n','t.mjs')[0],\n" +
     " judge(0,ok+'# fail -1\\n','t.mjs')[0], judge(0,ok.replace('# todo 0','# todo 01'),'t.mjs')[0], judge(0,ok,'t.mjs')[0]]))"));
   assert.deepEqual(judged, ["failed", "failed", "failed", "failed", "failed", "failed", "failed", "passed"]);
+  // Node 20 wraps each file in a top-level result named after it: nested results are a real run.
+  const wrapped = JSON.parse(python("import json\nfrom boc_vitr_node_runner import judge\n" +
+    "s='# tests 2\\n# pass 2\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n'\n" +
+    "run='# Subtest: tests/a.test.mjs\\n    # Subtest: a\\n    ok 1 - a\\nok 1 - tests/a.test.mjs\\n1..1\\n'+s\n" +
+    "empty='# Subtest: tests/a.test.mjs\\nok 1 - tests/a.test.mjs\\n1..1\\n'+s\n" +
+    "print(json.dumps([judge(0,run,'tests/a.test.mjs')[0], judge(0,empty,'tests/a.test.mjs')[0]]))"));
+  assert.deepEqual(wrapped, ["passed", "failed"]);
 });
 
 test("npm scripts expose Vitr and the release tool and keep the build host's script names", async () => {

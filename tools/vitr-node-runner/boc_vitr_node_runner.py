@@ -18,11 +18,19 @@ SUMMARY = re.compile(r"^# (" + "|".join(COUNTS) + r")\b(.*)$", re.MULTILINE)
 COUNT = re.compile(r"^ (0|[1-9][0-9]*)$")
 
 
+def empty_file(output: str, target: str) -> bool:
+    """A top-level result named after the target with no nested results: a file that declared
+    no tests. Node 20 wraps every file in such a result, so nested results mean a real run."""
+    wrapper = re.search(r"^(?:not )?ok \d+ - " + re.escape(target) + r"$", output, re.MULTILINE)
+    nested = re.search(r"^\s+(?:not )?ok \d+ - ", output, re.MULTILINE)
+    return bool(wrapper) and not nested
+
+
 def judge(returncode: int, output: str, target: str) -> tuple[str, dict[str, int], list[str]]:
     """The outcome of one node --test run from its exit code and TAP summary.
 
     Node reports a file that declares no tests as one passing test named after
-    the file, so a top-level result carrying the target's own name is an empty run.
+    the file with nothing nested under it, which is an empty run.
     """
     counts: dict[str, int] = {}
     problems = []
@@ -39,7 +47,7 @@ def judge(returncode: int, output: str, target: str) -> tuple[str, dict[str, int
     if missing:
         problems.append("the run printed no complete summary (missing " + ", ".join(missing) + ")")
     else:
-        if counts["tests"] == 0 or re.search(r"^(?:not )?ok \d+ - " + re.escape(target) + r"$", output, re.MULTILINE):
+        if counts["tests"] == 0 or empty_file(output, target):
             problems.append("no tests ran")
         for name in ("fail", "cancelled", "skipped", "todo"):
             if counts[name]:
