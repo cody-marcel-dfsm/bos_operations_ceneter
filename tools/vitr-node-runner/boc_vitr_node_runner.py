@@ -20,8 +20,10 @@ COUNT = re.compile(r"^ (0|[1-9][0-9]*)$")
 
 def empty_file(output: str, target: str) -> bool:
     """A top-level result named after the target with no nested results: a file that declared
-    no tests. Node 20 wraps every file in such a result, so nested results mean a real run."""
-    wrapper = re.search(r"^(?:not )?ok \d+ - " + re.escape(target) + r"$", output, re.MULTILINE)
+    no tests. Node 20 wraps every file in such a result, named by the target as given or by its
+    absolute path, so nested results mean a real run."""
+    name = re.escape(re.sub(r"^(?:\./)+", "", target))
+    wrapper = re.search(r"^(?:not )?ok \d+ - (?:.*/)?" + name + r"$", output, re.MULTILINE)
     nested = re.search(r"^\s+(?:not )?ok \d+ - ", output, re.MULTILINE)
     return bool(wrapper) and not nested
 

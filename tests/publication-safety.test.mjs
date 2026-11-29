@@ -41,7 +41,9 @@ test("publication workflow runs the safety checks unconditionally, then Vitr's r
   assert.doesNotMatch(workflow, /refs\/pull|publication-audit/);
   assert.match(workflow, /^  verify-public-repository:$/m);
   const order = ["npm ci", "npm run check:privacy", "npm run check:publication", "npm run check:history",
-    "tools/vitr --version", 'tools/vitr check --base "$RANGE_BASE" --context build'].map(step => workflow.indexOf(step));
+    "tools/vitr --version", "node-version: 20",
+    'run: node --version && node --test --test-name-pattern="^node-complete " tests/vitr-adoption.test.mjs',
+    "node-version: 22\n      - name: Check the range's sealed", 'tools/vitr check --base "$RANGE_BASE" --context build'].map(step => workflow.indexOf(step));
   for (const [index, position] of order.entries()) {
     assert.ok(position > 0, `workflow step ${index} is present`);
     if (index) assert.ok(position > order[index - 1], `workflow step ${index} follows step ${index - 1}`);

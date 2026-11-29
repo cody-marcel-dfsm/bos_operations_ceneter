@@ -93,6 +93,8 @@ const SUITES = {
 
 test("node-complete passes a target only when at least one test ran and every test passed", async t => {
   ensureVitr();
+  // CI runs this test on Node 20 as well as the current runtime; the runner uses the same node.
+  t.diagnostic(`node ${process.version}`);
   const root = await mkdtemp(join(tmpdir(), "boc-vitr-runner-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "tests"));
@@ -101,7 +103,7 @@ test("node-complete passes a target only when at least one test ran and every te
     "print(json.dumps({n: node_complete(SimpleNamespace(root=sys.argv[1]), f'tests/{n}.test.mjs') for n in json.loads(sys.argv[2])}))",
   root, JSON.stringify(Object.keys(SUITES))));
   for (const [name, [, passes]] of Object.entries(SUITES)) {
-    assert.equal(outcomes[name].outcome, passes ? "passed" : "failed", `${name}: ${JSON.stringify(outcomes[name].problems)}`);
+    assert.equal(outcomes[name].outcome, passes ? "passed" : "failed", `${name}: ${JSON.stringify(outcomes[name].problems)}\n${outcomes[name].output}`);
     if (!passes) assert.ok(outcomes[name].problems.length, name);
   }
   assert.match(outcomes.empty.problems.join(), /no tests ran/);
@@ -117,8 +119,13 @@ test("node-complete passes a target only when at least one test ran and every te
     "s='# tests 2\\n# pass 2\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n'\n" +
     "run='# Subtest: tests/a.test.mjs\\n    # Subtest: a\\n    ok 1 - a\\nok 1 - tests/a.test.mjs\\n1..1\\n'+s\n" +
     "empty='# Subtest: tests/a.test.mjs\\nok 1 - tests/a.test.mjs\\n1..1\\n'+s\n" +
-    "print(json.dumps([judge(0,run,'tests/a.test.mjs')[0], judge(0,empty,'tests/a.test.mjs')[0]]))"));
-  assert.deepEqual(wrapped, ["passed", "failed"]);
+    // Node 20 may name the wrapper by the file's absolute path; a different file's name is no wrapper.
+    "absolute='# Subtest: /work/line/tests/a.test.mjs\\nok 1 - /work/line/tests/a.test.mjs\\n  ---\\n  duration_ms: 1\\n  ...\\n1..1\\n'+s\n" +
+    "absoluteRun='# Subtest: /work/line/tests/a.test.mjs\\n    # Subtest: a\\n    ok 1 - a\\nok 1 - /work/line/tests/a.test.mjs\\n1..1\\n'+s\n" +
+    "other='# Subtest: /work/line/tests/other-a.test.mjs.bak\\nok 1 - /work/line/tests/other-a.test.mjs.bak\\n1..1\\n'+s\n" +
+    "print(json.dumps([judge(0,run,'tests/a.test.mjs')[0], judge(0,empty,'tests/a.test.mjs')[0], judge(0,absolute,'tests/a.test.mjs')[0],\n" +
+    " judge(0,absoluteRun,'tests/a.test.mjs')[0], judge(0,other,'tests/a.test.mjs')[0], judge(0,absolute,'./tests/a.test.mjs')[0]]))"));
+  assert.deepEqual(wrapped, ["passed", "failed", "failed", "passed", "passed", "failed"]);
 });
 
 test("npm scripts expose Vitr and the release tool and keep the build host's script names", async () => {

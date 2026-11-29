@@ -50,5 +50,13 @@ jobs:
           python-version: '3.13'
       - name: Install Vitr
         run: tools/vitr --version
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+      - name: Run the node-complete runner's cases on Node 20
+        run: node --version && node --test --test-name-pattern="^node-complete " tests/vitr-adoption.test.mjs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
       - name: Check the range's sealed Vitr specs and run their tests
         run: tools/vitr check --base "$RANGE_BASE" --context build
