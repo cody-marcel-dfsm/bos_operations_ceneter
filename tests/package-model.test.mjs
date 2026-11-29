@@ -2683,7 +2683,7 @@ test("README routes customer, development, and credential-free release validatio
   assert.equal(repositoryPackage.scripts.build, "npm run build:packages");
   assert.equal(
     repositoryPackage.scripts["release:check"],
-    "python3 tools/deterministic_package.py validate"
+    "npm run check && npm run check:privacy && npm run check:publication && npm test"
   );
   assert.equal(
     repositoryPackage.scripts["acceptance:post-release"],
@@ -2727,22 +2727,24 @@ test("release sources contain no archive builders or noninteractive OAuth gate",
   }
 });
 
-test("ship-it publishes releases through a merged pull request", async () => {
+test("ship-it publishes releases through the release branch, its CI run and the fast-forward of main", async () => {
   const workflow = await readFile(
     `${root}/.agents/skills/ship-it/SKILL.md`,
     "utf8"
   );
   assert.match(workflow, /Never push a release commit directly to the default branch/i);
   assert.match(workflow, /Work on canonical main throughout implementation, validation, review and commit/);
-  assert.match(workflow, /Resolve the release ref name[\s\S]*before changing version metadata/);
-  assert.match(workflow, /create that branch ref at the final approved release commit without switching the checkout/);
-  assert.match(workflow, /open a pull request/i);
-  assert.match(workflow, /tools\/publication_admission\.py merge --pr <number> --release-ref <resolved-ref>/);
+  assert.match(workflow, /The release ref is `release\/<version>`/);
+  assert.match(workflow, /creates that\s+branch ref at the final approved release commit without switching the checkout/);
+  assert.match(workflow, /npm run release:prepare -- --candidate <sha>/);
+  assert.match(workflow, /npm run release:publish -- --candidate <sha>/);
+  assert.match(workflow, /tools\/vitr review <spec>/);
   assert.match(workflow, /Claude organization marketplace/i);
-  assert.match(workflow, /publisher cannot force a refresh/i);
+  assert.match(workflow, /publisher cannot force a\s+refresh/i);
   assert.match(workflow, /official Anthropic marketplace/i);
   assert.match(workflow, /codex plugin marketplace upgrade/i);
   assert.match(workflow, /OpenAI Platform/i);
+  assert.doesNotMatch(workflow, /pull request|publication_admission/i);
   assert.equal(
     workflow.indexOf("## Create the release branch") <
       workflow.indexOf("## Create the release version"),
@@ -2763,8 +2765,8 @@ test("ship-it invocation is the approval for push and merge", async () => {
 
   assert.match(workflow, /complete,[\s\S]*unambiguous execution instructions/i);
   assert.match(workflow, /explicit and final[\s\S]*approval/i);
-  assert.match(workflow, /complete evolving, reviewed release payload[\s\S]*normal pushes[\s\S]*merging/i);
-  assert.match(workflow, /exact prospective[\s\S]*explicitly approve creating and pushing[\s\S]*bos_operations_ceneter\.git[\s\S]*merging that pull request/i);
+  assert.match(workflow, /complete evolving, reviewed release payload[\s\S]*normal pushes[\s\S]*fast-forwarding/i);
+  assert.match(workflow, /exact prospective[\s\S]*explicitly approve creating and pushing[\s\S]*bos_operations_ceneter\.git[\s\S]*fast-forwarding `main`/i);
   assert.match(workflow, /before the final version, payload,[\s\S]*commit hashes exist/i);
   assert.match(workflow, /remains attached to the final reviewed[\s\S]*values/i);
   assert.match(workflow, /never requires the user to restate the[\s\S]*destination or approve the concrete result again/i);
@@ -2778,7 +2780,7 @@ test("ship-it invocation is the approval for push and merge", async () => {
   assert.match(workflow, /exact resolved remote URL,[\s\S]*final reviewed commit/i);
   assert.match(workflow, /never characterize the final commit as a newly introduced payload/i);
   assert.match(workflow, /resolved push remote to equal[\s\S]*bos_operations_ceneter\.git/i);
-  assert.match(workflow, /merge without asking a question/i);
+  assert.match(workflow, /Publish and fast-forward without asking a\s+question/i);
   assert.doesNotMatch(workflow, /authority the user has not provided/i);
   assert.match(
     interfaceMetadata,
@@ -2872,33 +2874,32 @@ test("generated client marketplaces expose native Claude and Codex desktop packa
   ]);
 });
 
-test("Oracle is repository-local and excluded from customer packages", async () => {
+test("the Vitr reviewer is repository-local and excluded from customer packages", async () => {
   const product = JSON.parse(await readFile(`${root}/products/bos/product.json`, "utf8"));
-  const localOracle = await readFile(
-    `${root}/.agents/skills/oracle/SKILL.md`,
-    "utf8"
-  );
   const repositoryInstructions = await readFile(`${root}/AGENTS.md`, "utf8");
+  const reviewer = await readFile(`${root}/tools/vitr-reviewer.md`, "utf8");
 
-  assert.equal(product.includes.includes("platform/oracle"), false);
-  assert.match(localOracle, /python3 tools\/vault_index\.py sync --quiet/i);
-  assert.match(localOracle, /Vault\/docs\/architecture\.md/i);
-  assert.match(localOracle, /never distributed in customer BOS plugins/i);
-  assert.match(repositoryInstructions, /npm run\s+oracle:review/i);
-  assert.match(repositoryInstructions, /must not load, invoke, quote, or impersonate/i);
+  assert.equal(product.includes.some(name => /oracle|vitr/i.test(name)), false);
+  assert.match(repositoryInstructions, /tools\/vitr review/);
+  assert.match(repositoryInstructions, /Customer BOS\s+plugins and generated client packages never distribute them/);
+  assert.match(reviewer, /## The reviewer itself/);
+  assert.equal(await pathExists(`${root}/.agents/skills/oracle`), false);
   assert.equal(await pathExists(`${root}/source/platform/oracle/SKILL.md`), false);
 
   for (const clientRoot of [
     "clients/codex/plugins",
     "clients/claude/plugins",
     "clients/copilot/products",
-    "clients/gemini/extensions"
+    "clients/gemini/extensions",
+    "clients/muse/plugins"
   ]) {
-    assert.equal(
-      await pathExists(`${root}/${clientRoot}/bos/skills/oracle/SKILL.md`),
-      false,
-      `${clientRoot} must not distribute the repository-local Oracle`
-    );
+    for (const name of ["oracle", "vitr", "vitr-ask", "vitr-propose", "vitr-review", "vitr-build-to-spec"]) {
+      assert.equal(
+        await pathExists(`${root}/${clientRoot}/bos/skills/${name}/SKILL.md`),
+        false,
+        `${clientRoot} must not distribute the repository reviewer (${name})`
+      );
+    }
   }
 });
 

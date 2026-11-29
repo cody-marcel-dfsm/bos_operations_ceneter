@@ -301,7 +301,7 @@ def safety_checks(root: Path, baseline: str, candidate: str) -> list[str]:
 # CI status -----------------------------------------------------------------
 
 def github_repository(root: Path) -> str:
-    url = git(root, "remote", "get-url", REMOTE)
+    url = git(root, "config", "--get", f"remote.{REMOTE}.url")
     match = re.match(r"^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url)
     if not match:
         raise ReleaseError(f"{REMOTE} is not a GitHub repository: {url}")
