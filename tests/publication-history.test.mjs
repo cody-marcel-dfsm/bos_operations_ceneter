@@ -43,9 +43,14 @@ test("exact historical public protocol classification preserves raw rules and re
  const {scanPrivacyFile,root}=await import("../scripts/check-customer-data.mjs");const {executableIdentity}=await import("../scripts/lib/privacy-coverage.mjs");
  const path="scripts/lib/runtime-skill-export.mjs",blob="7dab470bc8e3a1f647a2d2a5ec094e48be25f401",body=execFileSync("git",["--no-replace-objects","cat-file","blob",blob]);
  const config={blockedDigests:new Set((await readFile(join(root,"privacy/customer-identifiers.sha256"),"utf8")).split(/\s+/u)),approvedBinaryDigests:new Set((await readFile(join(root,"privacy/approved-binary-assets.sha256"),"utf8")).split(/\s+/u)),githubIdentities:JSON.parse(await readFile(join(root,"privacy/owned-github-pr-identities.json"))),archiveExecutable:(await executableIdentity("unzip")).path};
- const raw=await scanPrivacyFile(join(root,path),body,{},config);assert(raw.some(row=>row.endsWith(": non-synthetic email address")));
+ // The current scanner admits the exact git SSH transport itself (isGitScpTransport); the
+ // historical classification stays exact and narrow.
+ const raw=await scanPrivacyFile(join(root,path),body,{},config);assert.deepEqual(raw.filter(row=>row.endsWith(": non-synthetic email address")),[]);
  const classified=await historicalPrivacy(path,blob,body,config);assert.deepEqual(classified.findings,[]);assert.equal(classified.classification.literal_count,1);assert.deepEqual(credentialFindings(path,body),[]);
- for(const variant of [{path:"scripts/copied.mjs",body},{path,body:Buffer.concat([body,Buffer.from("\n// changed")])},{path,body:Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))])},{path,body:Buffer.concat([body,Buffer.from(JSON.stringify({["access"+"_token"]:"synthetic-added-credential"}))])}]){
+ for(const variant of [{path:"scripts/copied.mjs",body},{path,body:Buffer.concat([body,Buffer.from("\n// changed")])}]){
+  assert.equal((await historicalPrivacy(variant.path,blob,variant.body,config)).classification,null);
+ }
+ for(const variant of [{path,body:Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))])},{path,body:Buffer.concat([body,Buffer.from(JSON.stringify({["access"+"_token"]:"synthetic-added-credential"}))])}]){
   const result=await historicalPrivacy(variant.path,blob,variant.body,config);assert.equal(result.classification,null);assert(result.findings.length||credentialFindings(variant.path,variant.body).length);
  }
 });

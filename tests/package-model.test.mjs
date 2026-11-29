@@ -2778,7 +2778,7 @@ test("ship-it invocation is the approval for push and merge", async () => {
   assert.match(workflow, /never create a new approval boundary/i);
   assert.match(workflow, /blocker[\s\S]*declaratively/i);
   assert.match(workflow, /exact resolved remote URL,[\s\S]*final reviewed commit/i);
-  assert.match(workflow, /never characterize the final commit as a newly introduced payload/i);
+  assert.match(workflow, /never\s+characterize the final commit as a newly introduced payload/i);
   assert.match(workflow, /resolved push remote to equal[\s\S]*bos_operations_ceneter\.git/i);
   assert.match(workflow, /Publish and fast-forward without asking a\s+question/i);
   assert.doesNotMatch(workflow, /authority the user has not provided/i);
