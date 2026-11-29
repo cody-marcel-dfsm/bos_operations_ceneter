@@ -12,6 +12,8 @@ test("publication safety rejects Vault and unclassified top-level paths", () => 
   assert.deepEqual(validatePublicationPaths(["package-lock.json"]), []);
   assert.deepEqual(validatePublicationPaths(["skill-release-manifest.json"]), []);
   assert.deepEqual(validatePublicationPaths(["CLAUDE.md", ".claude/skills/operations-center-implementation/SKILL.md"]), []);
+  assert.deepEqual(validatePublicationPaths(["vitr.toml", "specs/adopt-vitr.json", "tools/vitr-reviewer.md"]), []);
+  assert.deepEqual(validatePublicationPaths(["vitr.toml.backup"]), ["Path is outside the public allowlist: vitr.toml.backup"]);
   assert.deepEqual(validatePublicationPaths(["CLAUDE.md.backup"]), [
     "Path is outside the public allowlist: CLAUDE.md.backup",
   ]);
@@ -33,45 +35,30 @@ test("current tracked files and reachable refs contain no Vault history", async 
   assert.deepEqual(await publicationFailures(), []);
 });
 
-test("publication workflow audits release refs without importing retained pull-request refs", async () => {
-  const workflow = await readFile(
-    new URL("../.github/workflows/publication-safety.yml", import.meta.url),
-    "utf8",
-  );
-
-  const packageGate = await readFile(
-    new URL("../tools/deterministic_package.py", import.meta.url),
-    "utf8",
-  );
-  const packageJson = JSON.parse(
-    await readFile(new URL("../package.json", import.meta.url), "utf8"),
-  );
-
+test("publication workflow runs the safety checks unconditionally, then Vitr's range check", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/publication-safety.yml", import.meta.url), "utf8");
+  const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.doesNotMatch(workflow, /refs\/pull|publication-audit/);
-  // Owner direction 2026-11-11: the sealed Oracle spec gate runs first, then the fixed
-  // deterministic category (which includes check:publication) and the spec's own tests.
-  const gate = workflow.indexOf("python3 tools/validation_contract.py gate");
-  const category = workflow.indexOf("python3 tools/deterministic_package.py ci");
-  assert.ok(gate > 0, "workflow runs the sealed Oracle spec gate");
-  assert.ok(category > gate, "the spec gate precedes the fixed deterministic category");
-  assert.match(packageGate, /\['npm', 'run', 'check:publication'\]/);
-  assert.equal(packageJson.scripts["release:check"], "python3 tools/deterministic_package.py validate");
-  assert.match(workflow, /python3 tools\/deterministic_package\.py ci --base/);
+  assert.match(workflow, /^  verify-public-repository:$/m);
+  const order = ["npm ci", "npm run check:privacy", "npm run check:publication", "npm run check:history",
+    "tools/vitr --version", 'tools/vitr check --base "$RANGE_BASE" --context build'].map(step => workflow.indexOf(step));
+  for (const [index, position] of order.entries()) {
+    assert.ok(position > 0, `workflow step ${index} is present`);
+    if (index) assert.ok(position > order[index - 1], `workflow step ${index} follows step ${index - 1}`);
+  }
+  assert.doesNotMatch(workflow, /^\s+if:/m, "no step is conditional");
+  assert.equal(packageJson.scripts["check:history"], "node scripts/check-publication-history.mjs");
+  assert.match(workflow, /BOC_PUBLICATION_BASE="\$RANGE_BASE" BOC_PUBLICATION_SOURCE="\$\(git rev-parse HEAD\)" npm run check:history/);
 });
 
 test("the single release branch is version-named and IDE-neutral", async () => {
   // Owner direction (Cody): one release branch named by version, never IDE specific.
   const workflow = await readFile(new URL("../.github/workflows/publication-safety.yml", import.meta.url), "utf8");
-  const admission = await readFile(new URL("../tools/publication_admission.py", import.meta.url), "utf8");
-  const packageGate = await readFile(new URL("../tools/deterministic_package.py", import.meta.url), "utf8");
+  const release = await readFile(new URL("../tools/release.py", import.meta.url), "utf8");
   const shipIt = await readFile(new URL("../.agents/skills/ship-it/SKILL.md", import.meta.url), "utf8");
-  const packageDoc = await readFile(new URL("../tools/deterministic-package.md", import.meta.url), "utf8");
   assert.match(workflow, /branches: \[main, 'release\/\*'/);
   assert.match(workflow, /refs\/heads\/release\/\*\)/);
-  for (const text of [workflow, admission, packageGate, shipIt, packageDoc]) {
-    assert.doesNotMatch(text, /codex\/release/);
-  }
-  assert.match(admission, /release\/\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+/);
-  assert.match(packageGate, /'release\/' \+ version/);
-  assert.match(shipIt, /`release\/<next-version>`/);
+  for (const text of [workflow, release, shipIt]) assert.doesNotMatch(text, /codex\/release/);
+  assert.match(release, /branch = f"release\/\{versions\['version'\]\}"/);
+  assert.match(shipIt, /`release\/<version>`/);
 });

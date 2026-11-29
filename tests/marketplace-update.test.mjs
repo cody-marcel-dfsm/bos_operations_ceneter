@@ -1,27 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 import { createMarketplaceUpdate, readPublishedBosEntries, readPublishedProductEntries } from "../scripts/build-marketplace-update.mjs";
 import { readZipEntries } from "../scripts/lib/deterministic-zip.mjs";
 
 const legacyName = `app-${"a".repeat(32)}`;
 
-// A local fixture of the published ref: tests/published_fixture.py commits the real published
-// product packages in an isolated repository whose origin/main is that commit and produces its
-// VERIFIED receipt through the real package lane. verify-commit judges it by that lane's contract.
-// No live GitHub access is involved.
-const fixtureTool = fileURLToPath(new URL("./published_fixture.py", import.meta.url));
-function publishedFixture(t, { tamper } = {}) {
+// A local fixture of the published ref: an isolated repository holding this checkout's real
+// generated Codex product packages, whose origin/main is that commit. No live GitHub access.
+function publishedFixture(t) {
   const workspace = mkdtempSync(join(tmpdir(), "boc-published-"));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
-  const published = execFileSync("git", ["rev-parse", "origin/main"], { encoding: "utf8" }).trim();
-  const commit = execFileSync("python3", ["-B", fixtureTool, "build", workspace, published], { encoding: "utf8" }).trim().split("\n").at(-1);
-  if (tamper) tamper(join(workspace, ".git/oracle/deterministic-package", commit + ".json"));
-  return { workspace, commit, options: { repository: workspace, verifyCommand: ["python3", "-B", fixtureTool, "verify", workspace] } };
+  const git = (...args) => execFileSync("git", args, { cwd: workspace, encoding: "utf8", stdio: "pipe" }).trim();
+  git("init", "-q", "--initial-branch=main");
+  git("config", "user.name", "Synthetic"); git("config", "user.email", "synthetic@example.invalid");
+  const archive = execFileSync("git", ["archive", "HEAD", "clients/codex/plugins"], { cwd: repositoryRoot, maxBuffer: 256 * 1024 * 1024 });
+  execFileSync("tar", ["-x", "-C", workspace], { input: archive, maxBuffer: 256 * 1024 * 1024 });
+  git("add", "-A"); git("commit", "-qm", "published");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  return { workspace, git, commit: git("rev-parse", "HEAD"), options: { repository: workspace } };
 }
 
 const fixture = () => [
@@ -112,16 +115,14 @@ test("marketplace export rejects malformed names, missing files, ambiguous ident
   assert.throws(() => createMarketplaceUpdate(symlink, legacyName), /Unsupported/);
 });
 
-test("published release export refuses missing, hand-edited, CI-phase or incomplete deterministic provenance", t => {
-  const edit = change => path => { const value = JSON.parse(readFileSync(path, "utf8")); change(value); writeFileSync(path, JSON.stringify(value)); };
-  for (const tamper of [path => unlinkSync(path), edit(value => { value.tree = "0".repeat(40); }),
-    edit(value => { value.spec_mode = "ci"; }), edit(value => { value.runs = [{ command: ["synthetic"], exit_code: 0, output_sha256: value.runs[0].output_sha256 }]; })]) {
-    const { commit, options } = publishedFixture(t, { tamper });
-    assert.throws(() => readPublishedBosEntries(commit, options), /Command failed/);
-  }
+test("published release export refuses a commit that is not on published origin/main", t => {
+  const { workspace, git, options } = publishedFixture(t);
+  writeFileSync(join(workspace, "unpublished.txt"), "unpublished\n");
+  git("add", "-A"); git("commit", "-qm", "unpublished");
+  assert.throws(() => readPublishedBosEntries(git("rev-parse", "HEAD"), options), /Command failed/);
 });
 
-test("published release export verifies accepted Git provenance and preserves every real package entry", t => {
+test("published release export reads a published commit and preserves every real package entry", t => {
   const { commit: revision, options } = publishedFixture(t);
   const entries = readPublishedBosEntries(revision, options);
   assert.ok(entries.length > 3);

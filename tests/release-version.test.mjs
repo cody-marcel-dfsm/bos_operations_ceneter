@@ -178,7 +178,7 @@ test("release bump updates canonical active versions and current-release documen
   );
 });
 
-test("explicit package-line transition uses the native gate and preserves historical component identities", async () => {
+test("explicit package-line transition uses the release tool's version plan and preserves historical component identities", async () => {
   const root = await mkdtemp(join(tmpdir(), "bos-release-line-"));
   for (const name of ["scripts", "tools", "products/bos", "products/education-center", "Vault/docs", "source/component"]) {
     await mkdir(join(root, name), { recursive: true });
@@ -271,13 +271,13 @@ test("malformed existing private notes fail before any release file changes", as
   assert.equal(await readFile(note, "utf8"), "An existing note without its version marker.");
 });
 
-test("normal release continuation uses deterministic checks without dispatching a model reviewer", async () => {
+test("a release with committed work runs the deterministic release check and no model step", async () => {
   const root = await mkdtemp(join(tmpdir(), "bos-release-deterministic-"));
   await mkdir(join(root, "scripts"));
   await mkdir(join(root, "tools"));
   await writeFile(join(root, "scripts/release.mjs"), await readFile(join(repositoryRoot, "scripts/release.mjs")));
-  await writeFile(join(root, "tools/shipment_state.py"), 'print(\'{"state":"REVIEW_IN_PROGRESS"}\')\n');
-  await writeFile(join(root, "tools/oracle_approval.py"), 'raise RuntimeError("model dispatch must not occur")\n');
+  await writeFile(join(root, "tools/release.py"), 'print(\'{"state":"PREPARE"}\')\n');
+  await writeFile(join(root, "tools/vitr"), '#!/bin/sh\necho "model step must not occur" >&2\nexit 1\n', { mode: 0o755 });
   await writeJson(join(root, "package.json"), { type: "module", scripts: {
     "release:check": "node -e \"require('fs').writeFileSync('deterministic-check-ran', 'passed')\""
   } });

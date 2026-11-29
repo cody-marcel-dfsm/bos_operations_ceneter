@@ -399,7 +399,6 @@ checkout. It is distinct from customer installation.
 
 ```bash
 npm install
-python3 -m pip install -r tools/requirements-dev.txt
 npm run build:packages
 npm run check
 npm run release:check
@@ -519,13 +518,13 @@ the same release evidence. Source tests and builds remain local validation.
 
 ### Local validation
 
-Run the fixed Oracle-selected categories for the exact change. `npm test` remains
-an explicit broad diagnostic command; it is not an automatic release baseline.
+Run the tests the change's sealed Vitr specification names, then the package checks.
+`npm test` remains an explicit broad diagnostic command; it is not an automatic
+release baseline.
 
 ```bash
-python3 tools/vault_index.py sync --quiet
+tools/vitr test specs/<change>.json
 npm run check
-npm run release:check
 git diff --check
 ```
 
@@ -536,10 +535,10 @@ and supporting documents through each active product and its declared product
 dependencies, rejecting unavailable skills, disabled dependencies, dependency
 cycles, and dependencies missing a supported client.
 
-Every repository mutation then receives a repository-local Oracle review of the
-complete actual diff and focused validation evidence. `REJECTED` blocks
-completion; every correction requires a fresh review until the verdict is
-`APPROVED`.
+Every repository change is reviewed by [Vitr](https://github.com/cody-marcel-dfsm/vitr),
+the repository's reviewer: `tools/vitr propose` turns a proposal into a sealed
+specification under `specs/`, and `tools/vitr review` reviews the committed change
+against it. A rejected review blocks release until a repair is approved.
 
 ### Maintainer notification transport acceptance
 
@@ -664,17 +663,6 @@ Each publisher retains its own source and release ownership; this introduces no
 sibling source/build dependency, registry, service or public API version.
 
 ## Release validation
-
-<!-- deterministic-package-release -->
-For the bounded feedback-discovery and release-tool package profile, `npm run
-release:check` runs the fixed deterministic category on clean committed source.
-Fetch and integrate the publication base first. The gate uses no model review,
-requires complete tests without skips, and retains exact source/runtime/output
-custody. See [deterministic package release](tools/deterministic-package.md) for
-scope, original-clock handling and the normal CI-gated publication commands.
-Unsupported runtime or configuration changes fail closed; this profile supplies
-no deployment authority.
-<!-- /deterministic-package-release -->
 
 Release validation is credential-free and local. It regenerates canonical
 client packages, checks generated parity and credential containment, and runs
@@ -859,11 +847,14 @@ logos, and marks remain governed by [TRADEMARKS.md](TRADEMARKS.md). See
 
 ## Maintainer validation
 
-Source work uses the independent, fixed change-class contract described in
-[the validation guide](tools/validation-contract.md). Genuine documentation receives
-minimal sanity; fixes require focused reproduction; deep fixes cover relevant
-interactions; features require thorough acceptance. No selected category may pass
-with empty, skipped or partial tests. Public runtime/package behavior is unchanged.
+Source work follows Vitr's change classes: `docs_only`, `bug_fix`, `deep_bug_fix` and
+`feature`. Genuine documentation needs no specification; fixes carry a focused
+reproduction; deep fixes cover the relevant interactions; features carry thorough
+acceptance. A specification's tests pass only when every selected test ran and passed,
+with none empty, skipped or partial. CI runs the privacy, public-path and
+publication-history checks and `tools/vitr check` over every pushed range. Releases
+use `npm run release:prepare` and `npm run release:publish`, which require an approved
+Vitr review of the exact candidate and its successful CI run.
 
 ## Validation delivery limits
 

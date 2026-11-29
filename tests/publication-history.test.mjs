@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtemp,mkdir,writeFile,readFile,rm} from "node:fs/promises";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
-import {publicationHistory,credentialFindings,historicalPrivacy,historicalCredentials} from "../scripts/check-publication-history.mjs";
+import {publicationHistory,credentialFindings,historicalPrivacy,historicalCredentials,historicalHeaderRecords} from "../scripts/check-publication-history.mjs";
 const scratch=new URL("../Vault/tmp/",import.meta.url).pathname;
 const git=(root,...args)=>execFileSync("git",["--no-replace-objects","-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
 async function fixture(t){await mkdir(scratch,{recursive:true});const root=await mkdtemp(join(scratch,"ph-"));t.after(()=>rm(root,{recursive:true,force:true}));git(root,"init","-q","-b","main");git(root,"config","user.name","Synthetic history");git(root,"config","user.email","history@example.invalid");
@@ -52,7 +52,7 @@ test("exact historical public protocol classification preserves raw rules and re
 
 test("fourteen exact bare-header negative fixtures retain every other original-byte rule",async()=>{
  const {createHash,generateKeyPairSync}=await import("node:crypto");
- const records=JSON.parse(execFileSync("python3",["-B","-c","import json;from tools.deterministic_package import HISTORICAL_HEADER_RECORDS;print(json.dumps(HISTORICAL_HEADER_RECORDS))"],{encoding:"utf8"}));
+ const records=historicalHeaderRecords;
  assert.equal(records.length,14);const path="tests/oracle_spec_test.py";
  const actualKey=generateKeyPairSync("ed25519").privateKey.export({type:"pkcs8",format:"pem"});
  for(const record of records){

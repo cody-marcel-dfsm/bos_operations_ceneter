@@ -33,8 +33,10 @@ export const allowedTopLevelPaths = new Set([
   "scripts",
   "skill-release-manifest.json",
   "source",
+  "specs",
   "tests",
   "tools",
+  "vitr.toml",
 ]);
 
 export function validatePublicationPaths(paths) {

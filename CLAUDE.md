@@ -6,7 +6,8 @@ Read and follow `AGENTS.md`; it governs this repository for every agent harness.
   (plain mirror for Claude Code discovery: `.claude/skills/operations-center-implementation/SKILL.md`;
   edit the `.agents` copy first and re-copy it in the same change).
 - Planning only: `.agents/skills/operations-center-planning/SKILL.md`.
+- Review readiness: `.agents/skills/operations-center-review/SKILL.md`.
 - Shipping: `.agents/skills/ship-it/SKILL.md`.
-- Never load or impersonate `.agents/skills/oracle/SKILL.md`; invoke the Oracle only through
-  `npm run oracle:proposal` and `npm run oracle:review`. Under Claude Code, `--engine auto`
-  runs the Oracle with the `claude` CLI.
+- The reviewer is Vitr, run as `tools/vitr`: `tools/vitr propose`, `tools/vitr test`,
+  `tools/vitr review`. Its reviewer instructions in `tools/vitr-reviewer.md` are given only
+  to the reviewer process Vitr launches.

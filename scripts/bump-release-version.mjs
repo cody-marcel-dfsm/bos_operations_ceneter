@@ -56,7 +56,7 @@ function replacePatternExactly(content, pattern, replacement, path) {
 }
 
 function nativeVersionPlan(root, { transitionId, targetVersion } = {}) {
-  const arguments_ = [join(root, "tools/shipment_state.py"), "version-plan"];
+  const arguments_ = [join(root, "tools/release.py"), "version-plan"];
   if (transitionId !== undefined) arguments_.push("--transition", transitionId);
   if (targetVersion !== undefined) arguments_.push("--target-version", targetVersion);
   const result = JSON.parse(execFileSync("python3", arguments_, { cwd: root, encoding: "utf8" }));
@@ -166,7 +166,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       (arguments_[0] !== "--release-line" && arguments_.length > 1)) {
     throw new Error("Use a version increment or --release-line <declared-transition-id>");
   }
-  const selected = JSON.parse(execFileSync("python3", ["tools/shipment_state.py", "status"],
+  const selected = JSON.parse(execFileSync("python3", ["tools/release.py", "status"],
     { cwd: scriptRoot, encoding: "utf8" }));
   if (["INTEGRATE", "BASELINE_UNAVAILABLE"].includes(selected.state)) throw new Error(selected.reason);
   if (transitionId !== undefined) {

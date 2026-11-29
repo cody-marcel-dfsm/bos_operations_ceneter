@@ -19,7 +19,7 @@ export function credentialFindings(path,body){
   return [...new Set(found)];
 }
 // Exact immutable negative-fixture delimiters; every other original-byte rule remains.
-const historicalHeaderRecords=Object.freeze([
+export const historicalHeaderRecords=Object.freeze([
   Object.freeze({"blob":"1951d9696d5e13b3860a3ece69ebdc6c767b323b","sha256":"fd59c5e0d1826b95b94b879800210bc1227dd4aef05de4625138ee5d5262c30b","bytes":27255,"offset":8568,"span_bytes":27,"context_sha256":"8ba4bbd1a376dce604cd14e99755f916352598bd36614a4367eb765a1ce1979f"}),
   Object.freeze({"blob":"2619f0337bbe7b5884058d421f229b7850a781d2","sha256":"f8f0d42c12567893cf415837eb02693391fb544ced8662b6f40f400d73eb0a68","bytes":27144,"offset":8457,"span_bytes":27,"context_sha256":"8ba4bbd1a376dce604cd14e99755f916352598bd36614a4367eb765a1ce1979f"}),
   Object.freeze({"blob":"6313e66c4d52cc7ed88fb5fbba50510a517f325e","sha256":"49d1d6b4b1329a5101654069432ea350cf480b554cd951b81cc5f38742033fd1","bytes":32529,"offset":8580,"span_bytes":27,"context_sha256":"8ba4bbd1a376dce604cd14e99755f916352598bd36614a4367eb765a1ce1979f"}),

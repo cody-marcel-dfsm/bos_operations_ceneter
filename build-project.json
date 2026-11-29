@@ -28,7 +28,7 @@
    ]
   },
   "spec": {
-   "label": "Sealed Oracle spec gate and its selected tests",
+   "label": "Sealed Vitr spec gate and its tests",
    "runner": "release_check",
    "selection": [
     "spec:check"
@@ -82,7 +82,8 @@
     ".claude/*",
     "AGENTS.md",
     "CLAUDE.md",
-    "build-project.json"
+    "build-project.json",
+    "vitr.toml"
    ],
    "checks": [
     "package",
@@ -99,7 +100,8 @@
     "TRADEMARKS.md",
     "Vault/*",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "specs/*"
    ],
    "checks": [
     "sanity",

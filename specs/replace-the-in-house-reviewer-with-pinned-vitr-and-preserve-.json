@@ -1,0 +1,270 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The wrapper installs and invokes Vitr at exactly 482d432c176150654e5e9b1d56b7c33f36b797d2 with the repository-owned runner, keeps installation state ignored, and exits unsuccessfully with useful diagnostics when provisioning or invocation fails.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Vitr uses the declared private authorities and decision/history listings without a vector index. Only explicit plain-documentation paths and specs are excluded from code classification; skills, agent instructions, manifests, reviewer configuration and executable tooling remain code. Builds allow deterministic steps only.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The node-complete runner passes only a successful, complete, nonempty run in which every declared test passes. Failed, cancelled, skipped, TODO, empty, malformed-summary and unsuccessful-process results fail, including nested-suite cases.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Publication CI retains its triggers and job identity, executes privacy, publication-path and range-history checks independently of Vitr test selection, resolves the appropriate exact base, and runs Vitr check in build context. The build host's spec:check applies the same deterministic specification gate.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Release preparation requires clean canonical main at the exact candidate, fetches origin/main, rejects divergence and already delivered candidates without publishing, and verifies consistent advancing canonical and generated release versions. A lower release-line transition must match the published baseline's exact declaration. Conflicting release refs fail.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Code-changing preparation requires a genuine approved Vitr receipt matching the candidate digest computed with the pinned Vitr implementation, with a corresponding completed approving review and classifications. Changes confined to non-code paths do not invalidate reviewed code. Missing, malformed or mismatched required evidence fails closed.",
+      "id": "A6"
+    },
+    {
+      "criterion": "Protected-effect admission accumulates effects from every added or changed specification version across the publication range, including subsequently revised or deleted versions, and every available completed review of those specifications. Missing required approving-review provenance fails closed. Publication requires genuine direct-owner instruction covering all accumulated effects, bound separately to the candidate and destination; technical approval remains independent.",
+      "id": "A7"
+    },
+    {
+      "criterion": "Preparation runs all three safety checks over the exact fetched-baseline-to-candidate range before pushing. History checks inspect introduced intermediate content and removed files, reject credentials, customer content and private paths, and preserve narrowly established historical fixture classifications without broad exemptions.",
+      "id": "A8"
+    },
+    {
+      "criterion": "Publication admits only the exact candidate's successful publication-safety push run on its prepared release branch in the intended repository. Missing, failed, cancelled or superseding incomplete runs cannot be bypassed with an older success. Timeout or unavailable status prevents promotion. Promotion preserves fast-forward ancestry and the prepared baseline lease, refuses remote movement and verifies remote readback.",
+      "id": "A9"
+    },
+    {
+      "criterion": "All active dependencies on the removed reviewer disappear from CI, hooks, release/version tools, acceptance runners, instructions and tests. Marketplace and runtime exports retain published-main ancestry, package identity, exact bytes and mode checks. Native-authentication tooling and vault_paths.py remain available; unrelated production privacy coverage is retained.",
+      "id": "A10"
+    },
+    {
+      "criterion": "Implementation, planning, review and shipping guidance consistently describes Vitr proposal, committed specification, tests, review and release. Mirrored skills remain byte-identical. Guidance preserves focused validation, original SLA clocks and breach reporting, spending controls, public API version consent, family/repository boundaries, Vault privacy and release-only delivery.",
+      "id": "A11"
+    },
+    {
+      "criterion": "Vitr, its private state, maintainer reviewer instructions and owner-authority records never enter customer packages. Specifications and retained public evidence contain no private corpus prose, private workspace configuration, credentials or real customer data. Product authentication, authorization and public API versions remain unchanged.",
+      "id": "A12"
+    }
+  ],
+  "base": "8c318819a9b8a8418489d23d126ac9ea683291c0",
+  "change_class": "feature",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Pinned Vitr configuration and sealed vitr-spec/1 specifications",
+    "node-complete runner outcome with exit status, TAP counts and failure reasons",
+    "boc-release-status/1 status and release version-plan results",
+    "boc-release/1 prepared and published release records",
+    "boc-owner-instruction/1 separately recorded scoped publication authority"
+  ],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The retained scanner suite passes through node-complete.",
+        "Corrupt cached passes cannot hide failures.",
+        "Membership, policy and archive changes continue to invalidate affected coverage.",
+        "No retained production scanner test requires a removed reviewer module."
+      ],
+      "affected_paths": [
+        "tests/privacy-coverage.test.mjs",
+        "scripts/lib/privacy-coverage.mjs",
+        "scripts/lib/privacy-scan-pool.mjs",
+        "scripts/check-customer-data.mjs"
+      ],
+      "id": "F001",
+      "origin": "initial",
+      "reproduction": "At the proposal baseline, tests/privacy-coverage.test.mjs imports scripts/lib/privacy-coverage.mjs, scripts/lib/privacy-scan-pool.mjs and scripts/check-customer-data.mjs. Its cases cover cache corruption, preserved failures, archive options and production CLI behavior. Removing that suite with the reviewer removes independent coverage for the privacy check the proposal retains.",
+      "required_behavior": "Retain the production privacy suite and migrate incidental Oracle naming or obsolete coupling. Remove only tests whose behavior exclusively belongs to the retired reviewer.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The removal list sweeps in privacy tests that exercise retained production scanner behavior, rather than only the retired reviewer."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
+    "Vault/decisions/2026-09-23-claude-package-owned-mcp-parity.md",
+    "package-manifest.json",
+    "build-project.json",
+    ".github/workflows/publication-safety.yml",
+    "scripts/build-marketplace-update.mjs",
+    "scripts/check-publication-history.mjs",
+    "scripts/lib/privacy-coverage.mjs",
+    "tests/privacy-coverage.test.mjs",
+    "tests/package-model.test.mjs",
+    "Vitr 482d432c176150654e5e9b1d56b7c33f36b797d2: vitr/steps.py, vitr/records.py, vitr/gitio.py, vitr/spec.py"
+  ],
+  "scope": [
+    "vitr.toml",
+    "specs/**",
+    "tools/vitr",
+    "tools/vitr.pin",
+    "tools/vitr-reviewer.md",
+    "tools/vitr-node-runner/**",
+    "tools/release.py",
+    "tools/oracle*",
+    "tools/export_oracle.py",
+    "tools/deterministic*",
+    "tools/validation*",
+    "tools/publication*",
+    "tools/shipment_state.py",
+    "tools/command_coverage.py",
+    "tools/privacy_coverage.py",
+    "tools/codex_child_model.py",
+    "tools/vault_index.py",
+    "tools/requirements-dev.txt",
+    ".agents/skills/oracle/**",
+    ".agents/skills/operations-center-implementation/**",
+    ".agents/skills/operations-center-planning/**",
+    ".agents/skills/operations-center-review/**",
+    ".agents/skills/ship-it/**",
+    ".claude/skills/operations-center-implementation/**",
+    ".claude/skills/operations-center-planning/**",
+    ".claude/skills/operations-center-review/**",
+    ".claude/skills/ship-it/**",
+    ".githooks/**",
+    ".github/workflows/publication-safety.yml",
+    ".gitignore",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "build-project.json",
+    "package.json",
+    "scripts/install-git-hooks.mjs",
+    "scripts/check-publication-safety.mjs",
+    "scripts/check-publication-history.mjs",
+    "scripts/build-marketplace-update.mjs",
+    "scripts/bump-release-version.mjs",
+    "scripts/release.mjs",
+    "scripts/lib/runtime-skill-export.mjs",
+    "scripts/run-marketplace-prompts.mjs",
+    "scripts/run-bos-reviewed-cases.mjs",
+    "tests/**"
+  ],
+  "seal": "fe1dd90dfbe651b645261aa83bdb4f84732ed4b960b06f1de8244d98b162d8f8",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-11-29T04:41:55Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A10",
+        "A11",
+        "A12"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise pinned provisioning and failure paths, code classification, deterministic policy, complete TAP outcomes, CI wiring, removal boundaries, mirrored guidance and package isolation.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A5",
+        "A6",
+        "A7",
+        "A8",
+        "A9",
+        "A11",
+        "A12"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Exercise preparation and promotion with synthetic Git remotes, fixture receipts and a local status server. Cover every refusal, unchanged-code receipt applicability, intermediate and deleted specifications, missing classifications, scoped authority, safety failures before push, CI ordering, lease rejection and readback.",
+      "target": "tests/release-tool.test.mjs"
+    },
+    {
+      "covers": [
+        "A5",
+        "A10"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify unchanged delivered candidates remain no-ops, ordinary versions advance consistently, exact declared transitions work and version/release entrypoints use the new tool without model execution.",
+      "target": "tests/release-version.test.mjs"
+    },
+    {
+      "covers": [
+        "A10",
+        "A12"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Verify published-main ancestry, unpublished-source rejection and byte/mode/version preservation without dependencies on retired approval tools.",
+      "target": "tests/marketplace-update.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A3",
+        "A4",
+        "A10"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "Run the actual spec:check command against synthetic ranges with missing, invalid and valid specifications and passing or incomplete test outcomes; retain build-host category contracts.",
+      "target": "tests/build-project.test.mjs"
+    },
+    {
+      "covers": [
+        "A8",
+        "A12"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "Prove intermediate and deleted content receives credential, customer-data and path inspection, and historical exceptions remain exact and bounded.",
+      "target": "tests/publication-history.test.mjs"
+    },
+    {
+      "covers": [
+        "A8",
+        "A10",
+        "A12"
+      ],
+      "id": "T7",
+      "layer": "unit",
+      "purpose": "Retain production scanner coverage for changed membership and policy, corrupt or linked cached results, preserved failures, archive handling and worker equivalence while removing only obsolete reviewer coupling.",
+      "target": "tests/privacy-coverage.test.mjs"
+    },
+    {
+      "covers": [
+        "A10",
+        "A11",
+        "A12"
+      ],
+      "id": "T8",
+      "layer": "unit",
+      "purpose": "Migrate obsolete reviewer assertions while retaining deterministic package composition, documentation consistency and exclusion of maintainer review machinery from generated products.",
+      "target": "tests/package-model.test.mjs"
+    },
+    {
+      "covers": [
+        "A10",
+        "A12"
+      ],
+      "id": "T9",
+      "layer": "unit",
+      "purpose": "Verify the changed provenance adapter preserves published-source admission, exact runtime dependency inventories and preview separation.",
+      "target": "tests/runtime-skill-export.test.mjs"
+    }
+  ],
+  "title": "Replace the in-house reviewer with pinned Vitr and preserve publication safeguards",
+  "verdict": "APPROVED"
+}

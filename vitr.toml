@@ -1,0 +1,38 @@
+[project]
+name = "bos-operations-center"
+specs = "specs"
+
+[corpus]
+authorities = ["Vault/docs/CONSTITUTION.md", "Vault/docs/architecture.md"]
+decisions = "Vault/decisions/"
+history = "Vault/docs/issues/"
+
+[reviewer]
+instructions = "tools/vitr-reviewer.md"
+engines = ["codex", "claude"]
+models = { codex = "gpt-6.1-sol" }
+
+[change_classes]
+docs_only = { tests = "changed" }
+bug_fix = { tests = "spec" }
+deep_bug_fix = { tests = "spec" }
+feature = { tests = "spec" }
+
+[code]
+include = ["**"]
+exclude = ["specs/**", "README.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "TRADEMARKS.md", "LICENSE", "NOTICE"]
+
+[tests]
+runner = "node-complete"
+layers = { unit = "tests/", acceptance = "acceptance/" }
+
+[classifications]
+protected_effects = ["credential-trust", "permission-authority", "tenant-isolation", "incompatible-public-contract"]
+
+[policy.implementation]
+allow = ["deterministic", "model"]
+gate = ["deterministic", "model"]
+
+[policy.build]
+allow = ["deterministic"]
+gate = ["deterministic"]
