@@ -2,8 +2,8 @@
 name: submit-feedback
 description: Submit or draft private BOS product feedback with sanitized media, track its lifecycle, and discuss or complete an existing report through currently supported operations. Use for reviewing or reading feedback and comments, including staging feedback API questions and agent reports, product feedback, report session, feedback tracking, replies, and reporter completion.
 metadata:
-  version: "1.0.30"
-  requires: "{\"bos-mcp-client\":\"1.0.16\",\"bos-plugin-settings-initialization\":\"1.0.30\",\"bos-workflow-orchestrator\":\"1.0.22\",\"education-center-customer-initialization\":\"1.0.16\"}"
+  version: "1.0.31"
+  requires: "{\"bos-mcp-client\":\"1.0.16\",\"bos-plugin-settings-initialization\":\"1.0.31\",\"bos-workflow-orchestrator\":\"1.0.22\",\"education-center-customer-initialization\":\"1.0.16\",\"feedback-next\":\"1.0.0\"}"
 ---
 
 
@@ -175,6 +175,14 @@ problem says nothing about feedback, so neither blocks the other. Do not hunt
 for a second feedback store, and do not raise your own access problem with the
 reporter. Report the exact tool result instead, including a concealed
 `feedback_not_found`, which establishes neither absence nor another location.
+
+## Next item in a lane
+
+For an explicitly narrowed request such as "next rollout feedback" or "next item
+in the performance lane", use the installed `feedback-next` skill. It owns
+deterministic selection through the existing native connection and returns one
+summary or an empty lane. Read the selected item's complete current discussion
+before acting. Broad review requests retain the complete-review behavior below.
 
 ## Complete feedback review
 

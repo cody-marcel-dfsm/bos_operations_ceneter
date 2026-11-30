@@ -1,0 +1,115 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Explicit requests for the next feedback item in a named category route to feedback-next before exhaustive review. Broad review requests retain complete-review behavior. Ambiguous context, category or view is resolved before execution; the workflow uses one fresh selected context and preserves the requested scope.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The packaged self-contained JavaScript helper accepts a fresh selected context handle and a host callback bound to the actual discovered native bos_list_feedback. Every page forwards that handle unchanged, uses limit 100 and preserves the selected view and filters. Arguments follow the live schema: when category filtering is unavailable, the helper enumerates the permitted queue and filters locally rather than inventing a category argument or treating unrelated categories as malformed.",
+      "id": "A2"
+    },
+    {
+      "criterion": "After complete pagination, select exactly one matching actionable item from open, acknowledged, in_progress and reopened, ordered by severity blocking/high/medium/low, oldest creation instant normalized to UTC, then stable feedback ID using a locale-independent ordering. Valid nonactionable rows are excluded. Equivalent timestamp offsets tie by instant; invalid calendar dates and malformed timestamps are rejected.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Successful execution returns only {result:{feedback:summary|null}}, preserving the selected server-returned summary. Null means complete successful enumeration found no matching actionable item. Malformed envelopes, required row fields, statuses, severities or cursors; duplicate feedback IDs; repeated cursors; inconsistent server-filtered categories; cancellation; and any denied, failed or interrupted page produce an explicit failure with no partial winner or empty-success substitution.",
+      "id": "A4"
+    },
+    {
+      "criterion": "The helper performs only sequential reads through the supplied native callback. It introduces no HTTP transport, credential access, storage, lifecycle mutation, alternate context or view fallback, automatic retry, sibling dependency or second login. Guidance requires an actual host-supported callable bridge and reports unavailable execution honestly. Ranking is a client selection policy and grants no server priority, assignment or lifecycle authority.",
+      "id": "A5"
+    },
+    {
+      "criterion": "BOS composition includes feedback-next and its helper across every declared client. Generated executable bytes match canonical source, transformed guidance retains context and mutation-safety preflights, and every product shipping submit-feedback can resolve its new route through its active dependencies. Skill versions, exact dependency requirements, release manifests and generated archives remain consistent. Publication and privacy gates remain enforced; synthetic tests establish source behavior only.",
+      "id": "A6"
+    },
+    {
+      "criterion": "Record an actual fail-before/pass-after reproduction of the missing packaged executable and next-item route using the same focused assertions. Generated-package consumers import and execute the helper with a synthetic native callback, covering successful selection, empty results and unavailable-host behavior without claiming live native acceptance.",
+      "id": "A7"
+    }
+  ],
+  "base": "5b374aa2ac264584926fa09d160b666456219796",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Task-local selector input containing category, selected view, fresh context handle and native list callback",
+    "Validated feedback list page and server-returned summary",
+    "Selection result {result:{feedback:summary|null}}",
+    "Explicit selector validation, pagination, transport or host-capability failure"
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/decisions/2026-09-23-claude-package-owned-mcp-parity.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/conclusions/2026-09-24-bos-client-dependency-seams.md",
+    "source/platform/submit-feedback/SKILL.md",
+    "source/platform/submit-feedback/references/feedback-contract.md",
+    "products/bos/product.json",
+    "scripts/build-packages.mjs",
+    "tests/feedback-evidence-guidance.test.mjs",
+    "vitr.toml"
+  ],
+  "scope": [
+    "source/platform/feedback-next/**",
+    "source/platform/submit-feedback/SKILL.md",
+    "source/platform/submit-feedback/references/feedback-contract.md",
+    "source/**/SKILL.md — affected skill version and dependency metadata only",
+    "products/bos/product.json",
+    "products/*/product.json — release version metadata only",
+    "tests/feedback-next.test.mjs",
+    "clients/** — deterministic generated outputs only",
+    "products/*/openai/** — deterministic generated outputs and release metadata only",
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "README.md — generated release metadata only"
+  ],
+  "seal": "3b58c1f506ccfdd8340649dfeba94ab3ea1e4af5f86c64fdb5e9be0942d9063a",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-11-30T19:47:54Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Prove the missing route/runner reproduction; narrow versus exhaustive routing; exact context and view forwarding; schema-compatible category filtering; mixed states and severities; timestamp-offset and ID ties; multiple pages; empty lanes; malformed inputs and responses; duplicate IDs and cursor loops; denied, thrown and cancelled pages; no partial success or retry; generated helper execution and parity across all declared clients; dependency and version consistency; and explicit host capability limits.",
+      "target": "tests/feedback-next.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Confirm the routing addition preserves the existing feedback evidence workflow and its canonical-to-generated guidance parity.",
+      "target": "tests/feedback-evidence-guidance.test.mjs"
+    }
+  ],
+  "title": "Deterministic next feedback selection through the existing BOS connection",
+  "verdict": "APPROVED"
+}
