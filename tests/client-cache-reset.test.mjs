@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import {
@@ -9,11 +8,12 @@ import {
   resetBosClientCaches
 } from "../scripts/reset-bos-client-caches.mjs";
 import { pathExists, readJson, root } from "../scripts/lib/package-model.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const currentVersion = (await readJson(join(root, "products", "bos", "product.json"))).version;
 
-async function fixture() {
-  const home = await mkdtemp(join(tmpdir(), "bos-cache-reset-"));
+async function fixture(t) {
+  const home = await temporaryDirectory(t, "bos-cache-reset-");
   for (const [client, base] of [["codex", ".codex"], ["claude", ".claude"]]) {
     for (const product of ["bos", "education-center"]) {
       const dir = join(home, base, "plugins/cache/bos-education-center", product, currentVersion);
@@ -24,8 +24,8 @@ async function fixture() {
   return home;
 }
 
-test("cache reset targets only validated local marketplace package caches", async () => {
-  const home = await fixture();
+test("cache reset targets only validated local marketplace package caches", async t => {
+  const home = await fixture(t);
   const plan = await planBosClientCacheReset({ home });
   assert.equal(plan.targets.length, 2);
   assert(plan.targets.every((path) => path.endsWith("plugins/cache/bos-education-center")));
@@ -48,8 +48,8 @@ async function writeDesktopPluginSnapshot(home, { account, session, pluginId, na
   return join(dir, "..");
 }
 
-test("cache reset also targets validated Claude Desktop session plugin snapshots", async () => {
-  const home = await fixture();
+test("cache reset also targets validated Claude Desktop session plugin snapshots", async t => {
+  const home = await fixture(t);
   const bosSnapshot = await writeDesktopPluginSnapshot(home, {
     account: "acct-1", session: "sess-1", pluginId: "plugin_bos",
     name: "bos", repository: desktopRepository

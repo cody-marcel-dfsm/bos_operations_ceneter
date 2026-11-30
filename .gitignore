@@ -14,3 +14,4 @@ __pycache__/
 *.jks
 credentials.json
 service-account*.json
+.vitr/

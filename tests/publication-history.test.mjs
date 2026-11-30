@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtemp,mkdir,writeFile,readFile,rm} from "node:fs/promises";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
-import {publicationHistory,credentialFindings,historicalPrivacy,historicalCredentials} from "../scripts/check-publication-history.mjs";
+import {publicationHistory,credentialFindings,historicalPrivacy,historicalCredentials,historicalHeaderRecords} from "../scripts/check-publication-history.mjs";
 const scratch=new URL("../Vault/tmp/",import.meta.url).pathname;
 const git=(root,...args)=>execFileSync("git",["--no-replace-objects","-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
 async function fixture(t){await mkdir(scratch,{recursive:true});const root=await mkdtemp(join(scratch,"ph-"));t.after(()=>rm(root,{recursive:true,force:true}));git(root,"init","-q","-b","main");git(root,"config","user.name","Synthetic history");git(root,"config","user.email","history@example.invalid");
@@ -43,16 +43,21 @@ test("exact historical public protocol classification preserves raw rules and re
  const {scanPrivacyFile,root}=await import("../scripts/check-customer-data.mjs");const {executableIdentity}=await import("../scripts/lib/privacy-coverage.mjs");
  const path="scripts/lib/runtime-skill-export.mjs",blob="7dab470bc8e3a1f647a2d2a5ec094e48be25f401",body=execFileSync("git",["--no-replace-objects","cat-file","blob",blob]);
  const config={blockedDigests:new Set((await readFile(join(root,"privacy/customer-identifiers.sha256"),"utf8")).split(/\s+/u)),approvedBinaryDigests:new Set((await readFile(join(root,"privacy/approved-binary-assets.sha256"),"utf8")).split(/\s+/u)),githubIdentities:JSON.parse(await readFile(join(root,"privacy/owned-github-pr-identities.json"))),archiveExecutable:(await executableIdentity("unzip")).path};
- const raw=await scanPrivacyFile(join(root,path),body,{},config);assert(raw.some(row=>row.endsWith(": non-synthetic email address")));
+ // The current scanner admits the exact git SSH transport itself (isGitScpTransport); the
+ // historical classification stays exact and narrow.
+ const raw=await scanPrivacyFile(join(root,path),body,{},config);assert.deepEqual(raw.filter(row=>row.endsWith(": non-synthetic email address")),[]);
  const classified=await historicalPrivacy(path,blob,body,config);assert.deepEqual(classified.findings,[]);assert.equal(classified.classification.literal_count,1);assert.deepEqual(credentialFindings(path,body),[]);
- for(const variant of [{path:"scripts/copied.mjs",body},{path,body:Buffer.concat([body,Buffer.from("\n// changed")])},{path,body:Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))])},{path,body:Buffer.concat([body,Buffer.from(JSON.stringify({["access"+"_token"]:"synthetic-added-credential"}))])}]){
+ for(const variant of [{path:"scripts/copied.mjs",body},{path,body:Buffer.concat([body,Buffer.from("\n// changed")])}]){
+  assert.equal((await historicalPrivacy(variant.path,blob,variant.body,config)).classification,null);
+ }
+ for(const variant of [{path,body:Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))])},{path,body:Buffer.concat([body,Buffer.from(JSON.stringify({["access"+"_token"]:"synthetic-added-credential"}))])}]){
   const result=await historicalPrivacy(variant.path,blob,variant.body,config);assert.equal(result.classification,null);assert(result.findings.length||credentialFindings(variant.path,variant.body).length);
  }
 });
 
 test("fourteen exact bare-header negative fixtures retain every other original-byte rule",async()=>{
  const {createHash,generateKeyPairSync}=await import("node:crypto");
- const records=JSON.parse(execFileSync("python3",["-B","-c","import json;from tools.deterministic_package import HISTORICAL_HEADER_RECORDS;print(json.dumps(HISTORICAL_HEADER_RECORDS))"],{encoding:"utf8"}));
+ const records=historicalHeaderRecords;
  assert.equal(records.length,14);const path="tests/oracle_spec_test.py";
  const actualKey=generateKeyPairSync("ed25519").privateKey.export({type:"pkcs8",format:"pem"});
  for(const record of records){
@@ -78,4 +83,19 @@ test("fourteen exact bare-header negative fixtures retain every other original-b
  const body=execFileSync("git",["--no-replace-objects","cat-file","blob",records[0].blob]);
  const privacy=await scanPrivacyFile(join(root,path),Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))]),{},config);
  assert(privacy.some(row=>row.endsWith(": non-synthetic email address")));
+});
+
+test("every exact historical protocol record classifies only its own blob",async()=>{
+ const {historicalProtocolRecords}=await import("../scripts/check-publication-history.mjs");
+ const {root}=await import("../scripts/check-customer-data.mjs");const {executableIdentity}=await import("../scripts/lib/privacy-coverage.mjs");
+ const config={blockedDigests:new Set((await readFile(join(root,"privacy/customer-identifiers.sha256"),"utf8")).split(/\s+/u)),approvedBinaryDigests:new Set((await readFile(join(root,"privacy/approved-binary-assets.sha256"),"utf8")).split(/\s+/u)),githubIdentities:JSON.parse(await readFile(join(root,"privacy/owned-github-pr-identities.json"))),archiveExecutable:(await executableIdentity("unzip")).path};
+ assert.equal(historicalProtocolRecords.length,2);
+ for(const record of historicalProtocolRecords){
+  const body=execFileSync("git",["--no-replace-objects","cat-file","blob",record.blob]);
+  const exact=await historicalPrivacy(record.path,record.blob,body,config);
+  assert.deepEqual(exact.findings,[]);assert.equal(exact.classification.literal_count,record.literal_count);
+  assert.equal((await historicalPrivacy("tests/copied.test.mjs",record.blob,body,config)).classification,null);
+  const added=await historicalPrivacy(record.path,record.blob,Buffer.concat([body,Buffer.from("\nname"+"@"+["outside","net"].join("."))]),config);
+  assert.equal(added.classification,null);assert(added.findings.length);
+ }
 });

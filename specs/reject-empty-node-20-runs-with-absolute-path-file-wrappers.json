@@ -1,0 +1,75 @@
+{
+  "acceptance": [
+    {
+      "criterion": "An otherwise passing TAP result containing only the target's file wrapper fails with 'no tests ran' when the wrapper names the relative target or its absolute-path suffix, including targets prefixed with './'. Record the absolute-path reproduction failing before the fix and passing afterward.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Wrappers containing real nested passing tests remain passing, including absolute-path wrappers. Different-file names do not match the target wrapper. Existing failure, cancellation, skip, TODO, crash and malformed-summary rejection remains effective.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The real subprocess runner cases report the Node version and include captured run output on an unexpected outcome.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Publication safety unconditionally installs Vitr, switches to Node 20, runs the focused node-complete cases, restores Node 22, and then runs the existing deterministic sealed-spec range check. Existing privacy and publication checks retain their order and enforcement.",
+      "id": "A4"
+    }
+  ],
+  "base": "798bee20c3545577edd02a80890405dc50fcbb0f",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md"
+  ],
+  "scope": [
+    "tools/vitr-node-runner/boc_vitr_node_runner.py",
+    "tests/vitr-adoption.test.mjs",
+    "tests/publication-safety.test.mjs",
+    ".github/workflows/publication-safety.yml"
+  ],
+  "seal": "63d2f7aeabba61e9c24a299205301865ce06d335ca15834563ed26cc75e733fe",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-11-29T16:24:03Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Prove the absolute-path empty-run regression, matching boundaries, real subprocess outcomes and useful failure diagnostics while retaining complete-pass enforcement.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A4"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Assert the ordered Node 20 runner check and Node 22 restoration without weakening existing publication gates.",
+      "target": "tests/publication-safety.test.mjs"
+    }
+  ],
+  "title": "Reject empty Node 20 runs with absolute-path file wrappers",
+  "verdict": "APPROVED"
+}

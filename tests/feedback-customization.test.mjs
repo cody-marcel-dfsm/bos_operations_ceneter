@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const execFileAsync = promisify(execFile);
 const script = new URL(
@@ -12,8 +12,8 @@ const script = new URL(
   import.meta.url
 );
 
-test("feedback discovery returns all typed overrides for the affected skill", async () => {
-  const fixture = await mkdtemp(join(tmpdir(), "bos-feedback-customizations-"));
+test("feedback discovery returns all typed overrides for the affected skill", async t => {
+  const fixture = await temporaryDirectory(t, "bos-feedback-customizations-");
   const productRoot = join(fixture, "product");
   const extensionRoot = join(fixture, "extensions");
   const extension = join(extensionRoot, "planning-acme");
@@ -56,8 +56,8 @@ test("feedback discovery returns all typed overrides for the affected skill", as
   assert.equal("tenant" in result.customizations[0], false);
 });
 
-test("feedback discovery excludes extensions for other base skills", async () => {
-  const fixture = await mkdtemp(join(tmpdir(), "bos-feedback-scope-"));
+test("feedback discovery excludes extensions for other base skills", async t => {
+  const fixture = await temporaryDirectory(t, "bos-feedback-scope-");
   const productRoot = join(fixture, "product");
   const extension = join(productRoot, "skills", "other-acme");
   await mkdir(extension, { recursive: true });

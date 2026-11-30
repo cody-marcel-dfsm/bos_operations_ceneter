@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { accessSync, constants } from "node:fs";
 
-for (const hook of ["pre-commit", "prepare-commit-msg", "commit-msg"]) {
+for (const hook of ["pre-commit"]) {
   accessSync(`.githooks/${hook}`, constants.X_OK);
 }
 

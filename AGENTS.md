@@ -1,69 +1,49 @@
-## Oracle implementation spec — controlling owner direction, 2026-11-11
+## Review with Vitr — owner direction
 
-Every non-docs implementation carries a sealed Oracle spec. Sync first
-(`git fetch origin` and integrate `origin/main` into `main`), then submit the
-proposal through `npm run oracle:proposal -- [--engine claude|codex|auto]
-[--request-file <file>] "<proposal>"`; `auto` uses `claude` under `CLAUDECODE`,
-otherwise `codex`. The approved `tools/validation-selection.json` is the single
-self-contained spec: scope, acceptance criteria, the selected tests, a runtime stamp
-(engine, model, Oracle file digest, host, UTC time, fetched `origin/main`, request
-and proposal digests) and the family `oracle-spec/1` seal. The seal is a sanity
-check that the Oracle step ran, not security. The committed spec holds no raw
-request, proposal or private Vault text. Commit it with the change, pass its
-selected categories, re-sync before publication and re-run them when `main` moved.
-CI and both deterministic lanes fail immediately when a non-docs range lacks its
-valid sealed spec, then run its tests. This supersedes the deterministic-only and
-"no model review" wording below only for the proposal-to-spec step, including the
-deterministic package and source-maintenance lanes; completed-source verification
-is unchanged. Genuine documentation-only changes need no spec. See
-`tools/validation-contract.md`.
+BOS Operations Center's reviewer is [Vitr](https://github.com/cody-marcel-dfsm/vitr),
+run as `tools/vitr` (npm: `npm run vitr --`). The wrapper installs Vitr at the commit in
+`tools/vitr.pin`, with this repository's `node-complete` test runner, into the ignored
+`.vitr/venv`. `vitr.toml` names the private corpus, the reviewer instructions in
+`tools/vitr-reviewer.md`, the change classes, what counts as code and the test layers.
+Owner direction, Cody: each project adopts Vitr and removes its old reviewer.
 
-## Deterministic package verification — controlling owner direction, 2026-11-03
+Every change follows one flow on canonical `main`:
 
-The owner explicitly authorized repairing the package-release gate to use
-deterministic verification instead of model approval. For the bounded skill and
-release-tool profile, follow `tools/deterministic-package.md`. Its fixed complete
-category runs on committed source and produces a distinct VERIFIED receipt with
-native input/runtime/output custody. No model may review or approve this source
-or its proposal. No Oracle verdict/trailer is manufactured. Preserve historical
-failures and receipts, unchanged source observations, exact publication base,
-required remote CI, user release authority and protected-effect boundaries.
-Unsupported scope and existing selected contracts require their explicit native
-migration/profile amendment; no model fallback or automatic policy weakening.
-This direction supersedes older model-review requirements for this package profile.
-The owner's SSH publication direction uses the native deterministic `promote`
-operation after successful exact-source release-branch CI. It performs a normal
-fast-forward main push, retains server protection and verifies remote readback.
-This controls older mandatory PR/CLI-merge wording for this bounded profile.
+1. Sync: `git fetch origin` and integrate `origin/main` into `main`.
+2. Write the proposal (**Problem**, **Cause**, **Recommended change**, at most three
+   concise sentences each) under `Vault/tmp/<workflow>/` and run
+   `tools/vitr propose <file>`. On approval Vitr writes a sealed specification to
+   `specs/`: scope, acceptance criteria, the tests that prove them, the change class
+   and the classifications. Never edit or reseal it; a change of direction gets a new
+   specification through `tools/vitr propose --revise <spec> <file>`. Use
+   `tools/vitr ask "<question>"` for architecture questions.
+3. Implement within the specification's scope and commit the specification with the
+   change. Commit every unit of work; commits need no review verdict.
+4. Run `tools/vitr test <spec>`. It runs exactly the specification's tests on the
+   committed code; a test passes only when it ran at least one test and every test
+   passed, so failing, cancelled, skipped, TODO and empty runs fail.
+5. Run `tools/vitr review <spec>`. Repair every finding, commit, and review again until
+   `APPROVED`; an approved review writes a receipt bound to the candidate's code.
+6. Release with `npm run release:prepare -- --candidate <sha>` and
+   `npm run release:publish -- --candidate <sha>` (see Review and release process).
 
-## Deterministic source maintenance — controlling owner direction
+Genuine documentation-only changes, which change no `[code]` path in `vitr.toml`,
+need no specification. Non-code changes never affect a review, its receipt or the
+build's tests. Builds run deterministic steps only: `tools/vitr check --base <commit>
+--context build` (`npm run spec:check` on the build host) verifies each changed
+specification and runs its tests. Vitr's propose, ask and review are model steps and
+run only in the implementation context.
 
-The owner prohibits model review for this source-maintenance work. Use
-`tools/deterministic-source.md` for its narrow documentation/controller scope.
-Its distinct VERIFIED receipt grants source publication only; existing product,
-package and protected-effect gates remain outside that scope. Never manufacture
-an Oracle approval, reset the original request clock, or publish private workspace
-paths or configuration. Other changes retain their existing native contract.
+## Change classes and test selection — owner direction, 2026-10-29
 
-
-## Fixed validation contract — controlling owner direction, 2026-10-29
-
-Apply `tools/validation-contract.md`. Before implementation, the native proposal
-Oracle selects `docs_only`, `bug_fix`, `deep_bug_fix` or `feature` and fixed exact
-categories/test files. Its generated `tools/validation-selection.json` binds the
-source baseline, catalog, runtime and original decision. Implementation, build and
-release use the same selected commands. Complete every selected category: empty,
-skipped, cancelled, partial or failing tests never pass. Bug fixes retain an actual
-unchanged-test fail-before/pass-after reproduction; deep fixes cover all relevant
-interactions and features receive thorough acceptance. Genuine docs-only changes
-use minimal sanity. This replaces blanket full-suite/baseline requirements for new
-selected contracts, without removing security, privacy or independent publication
-gates. Unknown impact expands scrutiny. Keep regression small and curated by
-recurrence rationale; do not accumulate every feature test. Changed acceptance
-needs an explicit Oracle revision linked to the original contract and evidence.
-Ordinary agents invoke the native Oracle and never adopt its approver role.
-A feature design includes a test plan: the Oracle refuses a `feature` contract
-without a plan bound to that exact design, as `tools/validation-contract.md` defines.
+The proposal's specification selects `docs_only`, `bug_fix`, `deep_bug_fix` or
+`feature` and a small, focused set of exact test files. Implementation, build and
+release run the same selected tests. Bug fixes carry an actual fail-before/pass-after
+reproduction; deep fixes cover all relevant interactions; features carry thorough
+acceptance and a test plan bound to the design. Unknown impact expands scrutiny.
+Keep regression small and curated by recurrence rationale; do not accumulate every
+feature test. This replaces blanket full-suite baselines without removing the
+security, privacy and publication checks CI and the release tool always run.
 
 # BOS Operations Center
 
@@ -82,20 +62,21 @@ Private native continuation tasks: `Vault/docs/implementation/native-callback-co
 
 - Work on `main` in the canonical checkout of this repository.
   Run the project-specific implementation agent from this directory and use
-  this project's skills, validation commands, and Oracle approval process.
+  this project's skills, validation commands, and Vitr review.
 - Preserve staged, unstaged, and untracked work. Fetch the configured remote
   default branch before implementation or release, record the base commit,
   and integrate newer remote changes semantically in this canonical checkout.
 - Do not create, switch to, or use Git worktrees for planning, implementation,
   validation, review, or release. Inspect existing worktree sources solely to
   recover changes into canonical `main`; preserve them until recovery is verified.
-- Validate the complete Oracle-selected contract against the integrated candidate
-  on `main`; include recurrence regression only when selected, and retain Oracle approval. Recheck remote divergence before publication.
+- Validate the sealed specification's tests against the integrated candidate on
+  `main` and keep its Vitr approval current. Recheck remote divergence before
+  publication.
 - Publish over SSH Git without the `gh` CLI (owner direction, 2026-11-11):
-  `npm run release:prepare` pushes the exact-commit attestation and release ref
-  from canonical `main` without switching the checkout, admits the exact-source
-  push-event checks, and `npm run release:publish` fast-forwards main on its exact
-  leased baseline. Preserve every exact Oracle tree and required GitHub check.
+  `npm run release:prepare` pushes the exact candidate to `release/<version>` from
+  canonical `main` without switching the checkout, and `npm run release:publish`
+  waits for that commit's successful CI run and fast-forwards main on its exact
+  leased baseline.
 
 ## BOS Product Family coordination
 
@@ -107,21 +88,19 @@ Private native continuation tasks: `Vault/docs/implementation/native-callback-co
   private maintainer workspace configuration
   for family membership, cross-project ownership, and shared public-contract
   obligations.
-- Request Projects-level Oracle review through the coordinator identified
-  by the private maintainer workspace configuration for family
-  membership, ownership boundaries, and shared
-  public-contract alignment. Request repository review through `npm run
-  oracle:review`. Ordinary agents never load or act as either Oracle; each
-  utility starts the independent approver process with its own skills and
+- Request Projects-level review through the reviewer identified by the private
+  maintainer workspace configuration for family membership, ownership boundaries,
+  and shared public-contract alignment. Request repository review through
+  `tools/vitr review`. Each reviewer runs as its own process with its own
+  instructions and authority.
+- A change to a cross-project public contract requires Projects-level review and
+  every affected project's own review. Each approval stays within its own
   authority.
-- A change to a cross-project public contract requires Projects-level Oracle
-  review and every affected project's local Oracle review. Each approval stays
-  within its own authority.
 - Family documents provide architecture navigation and public contracts.
   Sibling repositories remain independent source, build, runtime, database,
   and release units.
 - Report a conflict between the family architecture and local authority to both
-  Oracle scopes and preserve the existing contract until the conflict is
+  review scopes and preserve the existing contract until the conflict is
   explicitly resolved. The owner-approved authentication topology is one
   BOS-managed connection for every accessible MCP; dependent products such as
   My CRM delegate authentication to BOS and declare no second login or
@@ -208,15 +187,15 @@ identity-context reference and `scripts/native-bosl-execution.mjs`.
   editing host-owned state to diagnose or work around a host-side sync
   defect is not the hot-patch this rule prohibits; it becomes a hot-patch
   only if used to make a materialized copy of *this repository's own
-  package* diverge from its released, Oracle-reviewed content while keeping
+  package* diverge from its released, Vitr-reviewed content while keeping
   that copy's version label.
 - This prohibition applies to debugging, prompt validation, emergency fixes,
   and recovery. Backups and a request to fix or verify behavior grant no
   exception.
 - Make changes in canonical repository sources and generate packages inside
   the repository. Deliver through the Git release workflow: version bump,
-  validation, Oracle approval, release branch, pull request, required checks,
-  and merge. Install or upgrade the published release through the client's
+  validation, Vitr approval, release branch, required checks, and the
+  fast-forward of main. Install or upgrade the published release through the client's
   supported release controls.
 - Validate ordinary prompts against that published, versioned installation.
   Record the release version and commit with the result. Local source checks
@@ -271,23 +250,16 @@ identity-context reference and `scripts/native-bosl-execution.mjs`.
 - Store disposable workflow artifacts under `Vault/tmp/<workflow>/`.
 - Keep executable source, tests, generated client packages, and release outputs
   with their owning components.
-- Before knowledge-dependent architecture or review work, run
-  `python3 tools/vault_index.py sync --quiet`.
-- During a session that adds, moves, or edits Vault knowledge, ensure the local
-  watcher is running with `python3 tools/vault_index.py watch --daemon`.
-- After changing Vault sources, run the sync again and verify locally that
-  `Vault/index/manifests/latest.json` describes the current sources.
-- Chroma data belongs under `Vault/index/chroma/` and is rebuildable local
-  cache. Canonical Vault sources and timestamped manifests remain private local
-  evidence.
+- Vitr reads the private constitution, architecture, decision records and issue
+  history directly from `Vault/` as `vitr.toml` names them; no index is built.
 
 ## Public API version request gate
 
 Creating, bumping, replacing, or splitting a public API version requires the
 human user's explicit request for that exact version change. Owner approval,
-general fix or release authorization, Oracle guidance, inferred compatibility,
-and pre-existing implementation never substitute for that request. Every Oracle
-must reject an unrequested API version change. Correct behavior and preserve
+general fix or release authorization, reviewer guidance, inferred compatibility,
+and pre-existing implementation never substitute for that request. The reviewer
+rejects an unrequested API version change. Correct behavior and preserve
 authorized improvements within the current API version; behavior corrections
 never imply a new API version or a feature rollback. Package and build release
 numbers and identity-envelope protocols are distinct from public API versions.
@@ -296,77 +268,58 @@ proposal and completed-tree review, with automatic continuation after approval.
 This request gate takes precedence over generic protected-change approval rules;
 specific protected-publication authority remains independent.
 
-## Oracle approval-process contract
+## Review and release process
 
-- Run Oracle reviews covered by the owner's normal plan automatically, without
-  spending-approval questions or a separate $0 approval. Missing per-review
-  prices create no approval gate for covered usage. Additional paid API/credit
-  funding, purchases and persistent billable costs retain explicit spending
-  approval; unavailable included allowance authorizes no automatic paid fallback.
-
-- Before repository mutation, submit the concise Problem, Cause and Recommended change proposal through `npm run oracle:proposal`. Independent proposal and completed technical reviews finish without human deployment permission. They reject technical defects, custody failures and unrequested public API versions. Authentication labels, filenames and ordinary compatible corrections create no human gate.
-- The reviewer separately identifies concrete credential-trust, permission-authority, tenant-isolation or incompatible-public-contract effects over the complete effective publication source range. Missing authority for such an effect leaves technical review, commits, review-only pushes and PR review available. Only actual distributed-plugin publication/deployment checks matching scoped human authority.
-- Main promotion uses `python3 tools/publication_admission.py` after the current native technical decision. The workflow binds the original immutable technical receipt, complete effective baseline-to-candidate source, exact effects and destination; earlier effective protected changes survive later ordinary commits. Current independently source-bound SUPERSEDED/REVERTED evidence can retire an effect. Late direct-human evidence is assessed separately and never rewrites technical approval. Preserve exact existing scoped authority through in-scope repairs and preserve all cost controls.
-
-- `.agents/skills/oracle` is approver-only instruction material loaded by
-  `tools/oracle_approval.py`. An implementation, planning, review, or release
-  agent must not load, invoke, quote, or impersonate that skill.
-- Every implementation, fix, refactor, test mutation, documentation mutation,
-  generated-package mutation, and release change must use the repository-local
-  `operations-center-implementation` workflow and submit the completed actual
-  diff plus focused validation evidence through `npm run oracle:review`.
-- A repository mutation is incomplete until Oracle returns the literal verdict
-  `APPROVED` for the complete current candidate. Every correction invalidates
-  the prior verdict and requires a fresh independent exact-tree verdict.
-  Evidence carries forward only through the review-series checks below.
-- The first completed assessment covers the full candidate and relevant
-  dependencies, consolidating all findings before returning them. Findings have
-  stable IDs, exact locations, root cause, reproduction, required behavior,
-  affected paths, a concrete repair and acceptance checks. Repair all open
-  findings together and account explicitly for each resolution.
-- `tools/oracle_approval.py` retains content-bound rounds in `.git/oracle/series/`
-  across in-scope repair proposals. Follow-up assessment checks the changes since
-  the preceding candidate, repairs and affected dependencies, with a complete
-  current-candidate consistency check and all approval gates. Reuse requires
-  unchanged source/dependency hashes, authorities, tool/configuration and
-  environment plus unchanged validation artifact bytes; record invalidation
-  reasons and rerun affected checks. A new finding in unchanged reviewed code is
-  a recorded missed finding with its coverage gap explained.
-- `INCOMPLETE` and `ERROR` describe unfinished assessments and infrastructure
-  failures; they establish no code defect and issue no receipt. Retain valid
-  checkpoints and resume unfinished coverage. After two failed repair rounds,
-  use the consolidated unresolved-finding repair plan before another repair.
-  A fresh complete-current-tree verdict remains mandatory after any mutation;
-  prior verdicts never carry forward with reused evidence.
-- Oracle reads durable issue history under `Vault/docs/issues/`. The
-  implementation agent applies Oracle-required issue-history corrections and
-  resubmits the complete candidate.
-- Oracle is a repository-maintainer workflow. Customer BOS plugins and generated
-  client packages never distribute it.
-- Repository-change approval requires review of the complete staged tree and
-  validation evidence by the utility. Before starting its isolated read-only
-  approver, the utility synchronizes the private Vault index, runs the required
-  semantic query, and binds that query result and index snapshot into the
-  receipt evidence. Loading the skill never grants approval.
-- An approved utility run writes `.git/oracle/approval.json` and emits
-  `Oracle-Verdict`, `Oracle-Reviewed-Tree`, and `Oracle-Receipt-SHA256` commit
-  trailers. Local hooks verify the exact receipt, tree, base commit,
-  authorities, and approval status; CI verifies the committed accepted-state
-  trailers and tree. No Git-note publication protocol is required. The security boundary is process
-  separation: ordinary agents are trusted to invoke the utility and never load
-  or impersonate the Oracle skill; the isolated Oracle subprocess alone issues
-  approval for the exact staged tree. Any candidate
-  mutation invalidates the receipt and requires a fresh utility review.
-- A GitHub merge commit is accepted only when it has exactly two parents, its
-  pull-request parent carries valid Oracle accepted-state trailers, and the
-  merge commit tree exactly equals that Oracle-approved pull-request tree.
-  Update and reapprove the branch when the target branch would change the
-  resulting tree; octopus merges and conflict-resolution rewrites are rejected.
-- Oracle findings identify exact files and lines. Completed assessments return
-  `APPROVED` or `REJECTED`; unfinished runs return `INCOMPLETE` or `ERROR`.
-- Application repositories own their own local Oracle utilities, approver-only
-  skills, architecture, and approval services. Those services remain owned by
-  the application repository.
+- Run Vitr reviews covered by the owner's normal plan automatically, without
+  spending-approval questions or a separate $0 approval. Missing per-review prices
+  create no approval gate for covered usage. Additional paid API/credit funding,
+  purchases and persistent billable costs retain explicit spending approval;
+  unavailable included allowance authorizes no automatic paid fallback.
+- Proposal and completed reviews finish without human deployment permission. They
+  reject technical defects and unrequested public API versions. Authentication
+  labels, filenames and ordinary compatible corrections create no human gate.
+- Vitr's reviewer classifies concrete credential-trust, permission-authority,
+  tenant-isolation or incompatible-public-contract effects. Missing authority for
+  such an effect leaves review, commits and the release branch available; only the
+  fast-forward of main checks it.
+- Every implementation, fix, refactor, test, documentation, generated-package and
+  release change uses the `operations-center-implementation` workflow. A code change
+  is complete when `tools/vitr review` returns `APPROVED` for the committed
+  candidate. Vitr reports every finding at once; only high-risk findings block.
+  Repairs start a delta round that re-examines what changed, and the final approval
+  covers the whole candidate.
+- The reviewer reads durable issue history under `Vault/docs/issues/`. Apply its
+  issue-history corrections and resubmit.
+- Vitr and its client tooling are repository-maintainer workflows. Customer BOS
+  plugins and generated client packages never distribute them.
+- `npm run release:prepare -- --candidate <sha>` (`tools/release.py prepare`)
+  requires clean canonical `main` at the candidate and a fast-forward of the fetched
+  `origin/main`; a release version greater than published main's, or an exact
+  release-line transition that published main's `package-manifest.json` already
+  declares, carried by every canonical and generated version and host manifest; an
+  approved receipt in `.vitr/receipts/` for the candidate's code whose approving
+  review record matches its specification, code and request (a range whose code is
+  unchanged needs none); and passing `check`, `check:privacy`, `check:publication`
+  and `check:history` over the range. It then pushes the exact candidate to
+  `release/<version>` and records the baseline, the destination repository and the
+  range's protected effects; release refs are version-named, never IDE- or
+  client-specific, and an existing release ref at another commit needs a new version.
+- `npm run release:publish -- --candidate <sha>` waits, with a deadline, for the
+  `publication-safety.yml` push run of that commit on that release branch to
+  succeed, read over GitHub's unauthenticated public REST API, then fast-forwards
+  main with `--force-with-lease` on the prepared baseline and reads it back. It
+  refuses when origin's URL changed since preparation.
+- Protected effects are collected over the whole release range: every version of
+  every specification the range added or changed, and every completed review of
+  them. They never retire within a range. Such a range is prepared and its release
+  branch tested like any other, and `release:publish` fast-forwards main only with
+  `--owner-instruction <file>`, a `boc-owner-instruction/1` JSON record holding
+  Cody's verbatim chat instruction, the exact candidate it was given for, its
+  destination (`<owner>/<repository>:refs/heads/main`) and the effects it covers;
+  publish records it with the release, apart from the Vitr receipt. Cody's own "approved", "ship it" or "send it" covering the prepared
+  release and its described effects is that instruction.
+- Application repositories own their own reviewers, reviewer instructions,
+  architecture and approval services.
 
 ## Deployment-host bootstrap — owner direction, 2026-10-27
 
@@ -376,7 +329,7 @@ family and Vault authorities here are newly bootstrapped from existing ownership
 and safety requirements, not recovered historical Mac records. Preserve original
 failed proposals. Host path alignment supplies no source approval, native acceptance
 or additional spending/publication authority. Use Projects architectural review and
-this repository's independent proposal/source review before publishing the repair.
+this repository's Vitr proposal and source review before publishing the repair.
 
 ## Validation delivery limits
 
@@ -385,10 +338,10 @@ deep_bug_fix300s and feature300s end to end, including network/build/effects and
 verification (verified Git publication for source-only work). The host's original
 request clock survives retries and revisions; local PASS is only phase PASS.
 An overrun is recorded as BREACHED with the original clock and measured phases
-on the review receipt and release report, stays an SLA failure, and is corrected
+in the release report, stays an SLA failure, and is corrected
 as an architecture defect. Review judges the candidate's correctness and complete
 validation; the breach record alone is no rejection finding (owner, 2026-11-23).
-Rank/pare checks before freezing the contract, then run the whole selected set.
+Rank and pare tests before the specification is sealed, then run the whole set.
 Small bugs get deterministic focused tests only; auth/cross-area work is deep.
 No automatic broader regression or partial/empty/skipped PASS. Use low reasoning
 for simple work and medium for hard work, never above medium or paid fallback.

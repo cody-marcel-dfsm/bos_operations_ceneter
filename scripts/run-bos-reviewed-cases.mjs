@@ -2,8 +2,6 @@ import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {loadPromptCatalog} from './marketplace-prompt-catalog.mjs';
 import {installedRelease} from './marketplace-installed-release.mjs';
@@ -293,8 +291,8 @@ async function main() {
     else selected.push(args[index]);
   }
   const config = JSON.parse(await readFile(configPath, 'utf8'));
-  const {stdout} = await promisify(execFile)('python3', ['-c','from tools.codex_child_model import selected_model; print(selected_model())'], {cwd:root});
-  const result = await runReviewedBosCatalog(await loadPromptCatalog(root, 'bos'), config, stdout.trim(), {concurrency, selected, installedVersion});
+  if (typeof config.model !== 'string' || !config.model.trim()) throw new Error('reviewer_model_required');
+  const result = await runReviewedBosCatalog(await loadPromptCatalog(root, 'bos'), config, config.model.trim(), {concurrency, selected, installedVersion});
   console.log(JSON.stringify(result, null, 2)); if (result.status !== 'PASS') process.exitCode = 1;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(() => { console.error('BOS reviewed-case verification failed: configuration or native prerequisite unavailable'); process.exitCode=1; });

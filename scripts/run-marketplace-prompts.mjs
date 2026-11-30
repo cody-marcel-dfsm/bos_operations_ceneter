@@ -1,5 +1,3 @@
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -27,11 +25,12 @@ async function main(){
  if(command!=='--run'||!configPath)throw new Error('Usage: <product> --list | <product> --run <private-reviewer-config.json> [--concurrency 1|2|3] [case IDs]');
  const {selected,options}=parseMarketplaceSelection(args);
  const config=JSON.parse(await readFile(resolve(configPath),'utf8'));
- const {stdout}=await promisify(execFile)('python3',['-c','from tools.codex_child_model import selected_model; print(selected_model())'],{cwd:root});
+ if(typeof config.model!=='string'||!config.model.trim())throw new Error('reviewer_model_required');
+ const model=config.model.trim();
  const catalog=await load();
  const report=catalog.product==='bos'&&catalog.execution_profile==='bos-reviewed-functional/v1'
-  ? await (await import('./run-bos-reviewed-cases.mjs')).runReviewedBosCatalog(catalog,config,stdout.trim(),{...options,selected})
-  : await runNativeCatalog(load,config,installedRelease,stdout.trim(),selected,undefined,options);
+  ? await (await import('./run-bos-reviewed-cases.mjs')).runReviewedBosCatalog(catalog,config,model,{...options,selected})
+  : await runNativeCatalog(load,config,installedRelease,model,selected,undefined,options);
  console.log(JSON.stringify(report,null,2));if(marketplaceAcceptanceStatus(report)!=='PASS')process.exitCode=1;
 }
 if(process.argv[1]===fileURLToPath(import.meta.url))main().catch(()=>{console.error('Marketplace integration failed: configuration or native prerequisite unavailable');process.exitCode=1;});

@@ -5,7 +5,6 @@ import {
   cp,
   lstat,
   mkdir,
-  mkdtemp,
   readFile,
   readdir,
   rm,
@@ -36,9 +35,10 @@ import {
   durableSettingsPath,
   reconcileCustomerSettings
 } from "../source/verticals/education-center/education-center-customer-initialization/scripts/customer-settings.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
-async function temporaryHome() {
-  return mkdtemp(join(tmpdir(), "bos-install-test-"));
+async function temporaryHome(t) {
+  return temporaryDirectory(t, "bos-install-test-");
 }
 
 async function createInstalledMyCrm(home) {
@@ -122,8 +122,8 @@ function verifyInstallation(options) {
   });
 }
 
-test("Codex runtime installation binds the package-owned BOS MCP resource", async () => {
-  const home = await temporaryHome();
+test("Codex runtime installation binds the package-owned BOS MCP resource", async t => {
+  const home = await temporaryHome(t);
   const report = await applyInstallationRaw({
     home,
     product: "bos"
@@ -140,8 +140,8 @@ test("Codex runtime installation binds the package-owned BOS MCP resource", asyn
   });
 });
 
-test("Codex OAuth installation ignores credential environment keys", async () => {
-  const home = await temporaryHome();
+test("Codex OAuth installation ignores credential environment keys", async t => {
+  const home = await temporaryHome(t);
   let inspectedHost = false;
   const codexCalls = [];
   const report = await applyInstallationRaw({
@@ -172,8 +172,8 @@ test("Codex OAuth installation ignores credential environment keys", async () =>
   assert.equal(report.runtime.next_action, "connect");
 });
 
-test("Codex OAuth installation rejects an obsolete app file beside the MCP binding", async () => {
-  const home = await temporaryHome();
+test("Codex OAuth installation rejects an obsolete app file beside the MCP binding", async t => {
+  const home = await temporaryHome(t);
   await applyInstallationRaw({
     home,
     product: "bos"
@@ -189,8 +189,8 @@ test("Codex OAuth installation rejects an obsolete app file beside the MCP bindi
   );
 });
 
-test("Codex OAuth installation rejects a mismatched BOS MCP resource", async () => {
-  const home = await temporaryHome();
+test("Codex OAuth installation rejects a mismatched BOS MCP resource", async t => {
+  const home = await temporaryHome(t);
   await applyInstallationRaw({ home, product: "bos" });
   const mcpPath = join(installedProduct(home, "bos"), ".mcp.json");
   const mcp = JSON.parse(await readFile(mcpPath, "utf8"));
@@ -203,8 +203,8 @@ test("Codex OAuth installation rejects a mismatched BOS MCP resource", async () 
   );
 });
 
-test("Codex OAuth installation rejects a malformed MCP transport", async () => {
-  const home = await temporaryHome();
+test("Codex OAuth installation rejects a malformed MCP transport", async t => {
+  const home = await temporaryHome(t);
   await applyInstallationRaw({ home, product: "bos" });
   const mcpPath = join(installedProduct(home, "bos"), ".mcp.json");
   const mcp = JSON.parse(await readFile(mcpPath, "utf8"));
@@ -217,8 +217,8 @@ test("Codex OAuth installation rejects a malformed MCP transport", async () => {
   );
 });
 
-test("Codex OAuth installation rejects a session-blocking MCP server", async () => {
-  const home = await temporaryHome();
+test("Codex OAuth installation rejects a session-blocking MCP server", async t => {
+  const home = await temporaryHome(t);
   await applyInstallationRaw({ home, product: "bos" });
   const mcpPath = join(installedProduct(home, "bos"), ".mcp.json");
   const mcp = JSON.parse(await readFile(mcpPath, "utf8"));
@@ -231,9 +231,9 @@ test("Codex OAuth installation rejects a session-blocking MCP server", async () 
   );
 });
 
-test("Codex OAuth installation rejects redundant and mismatched resource overrides", async () => {
+test("Codex OAuth installation rejects redundant and mismatched resource overrides", async t => {
   for (const resource of [resourceGroupUrl, "https://example.com/mcp"]) {
-    const home = await temporaryHome();
+    const home = await temporaryHome(t);
     await applyInstallationRaw({ home, product: "bos" });
     const mcpPath = join(installedProduct(home, "bos"), ".mcp.json");
     const mcp = JSON.parse(await readFile(mcpPath, "utf8"));
@@ -247,8 +247,8 @@ test("Codex OAuth installation rejects redundant and mismatched resource overrid
   }
 });
 
-test("Codex OAuth installation rejects an insufficient startup timeout", async () => {
-  const home = await temporaryHome();
+test("Codex OAuth installation rejects an insufficient startup timeout", async t => {
+  const home = await temporaryHome(t);
   await applyInstallationRaw({ home, product: "bos" });
   const mcpPath = join(installedProduct(home, "bos"), ".mcp.json");
   const mcp = JSON.parse(await readFile(mcpPath, "utf8"));
@@ -261,8 +261,8 @@ test("Codex OAuth installation rejects an insufficient startup timeout", async (
   );
 });
 
-test("Codex OAuth installation rejects an insufficient tool timeout", async () => {
-  const home = await temporaryHome();
+test("Codex OAuth installation rejects an insufficient tool timeout", async t => {
+  const home = await temporaryHome(t);
   await applyInstallationRaw({ home, product: "bos" });
   const mcpPath = join(installedProduct(home, "bos"), ".mcp.json");
   const mcp = JSON.parse(await readFile(mcpPath, "utf8"));
@@ -275,8 +275,8 @@ test("Codex OAuth installation rejects an insufficient tool timeout", async () =
   );
 });
 
-test("disabled products are pruned without touching active product bindings", async () => {
-  const home = await temporaryHome();
+test("disabled products are pruned without touching active product bindings", async t => {
+  const home = await temporaryHome(t);
   const disabledRoot = join(home, "plugins", "video-ads");
   await mkdir(disabledRoot, { recursive: true });
   await writeFile(join(disabledRoot, ".bos-product.json"), JSON.stringify({
@@ -340,8 +340,8 @@ test("disabled products are pruned without touching active product bindings", as
   }), []);
 });
 
-test("disabled-product removal failure is retryable and fail closed", async () => {
-  const home = await temporaryHome();
+test("disabled-product removal failure is retryable and fail closed", async t => {
+  const home = await temporaryHome(t);
   const disabledRoot = join(home, "plugins", "video-ads");
   await mkdir(disabledRoot, { recursive: true });
   await writeFile(join(disabledRoot, ".bos-product.json"), JSON.stringify({
@@ -381,8 +381,8 @@ test("disabled-product removal failure is retryable and fail closed", async () =
   await assert.rejects(stat(disabledRoot));
 });
 
-test("retry converges after plugin removal succeeds and source backup fails", async () => {
-  const home = await temporaryHome();
+test("retry converges after plugin removal succeeds and source backup fails", async t => {
+  const home = await temporaryHome(t);
   const disabledRoot = join(home, "plugins", "video-ads");
   await mkdir(disabledRoot, { recursive: true });
   await writeFile(join(disabledRoot, ".bos-product.json"), JSON.stringify({
@@ -416,8 +416,8 @@ test("retry converges after plugin removal succeeds and source backup fails", as
   await assert.rejects(stat(disabledRoot));
 });
 
-test("disabled-product pruning ignores unrelated registrations and plugins", async () => {
-  const home = await temporaryHome();
+test("disabled-product pruning ignores unrelated registrations and plugins", async t => {
+  const home = await temporaryHome(t);
   const disabledRoot = join(home, "plugins", "video-ads");
   await mkdir(disabledRoot, { recursive: true });
   await writeFile(join(disabledRoot, ".bos-product.json"), JSON.stringify({
@@ -514,8 +514,8 @@ test("customer source routes are typed and cannot redirect operational domains t
   );
 });
 
-test("Education Center install without answers creates a customer-owned initialization draft", async () => {
-  const home = await temporaryHome();
+test("Education Center install without answers creates a customer-owned initialization draft", async t => {
+  const home = await temporaryHome(t);
   const report = await applyInstallation({
     home,
     product: "education-center",
@@ -529,8 +529,8 @@ test("Education Center install without answers creates a customer-owned initiali
   assert.equal((await stat(report.settings.draft_path)).mode & 0o777, 0o600);
 });
 
-test("customer settings validate, install, and survive product updates", async () => {
-  const home = await temporaryHome();
+test("customer settings validate, install, and survive product updates", async t => {
+  const home = await temporaryHome(t);
   assert.deepEqual(validateCustomerSettings(customerSettings), []);
   await applyInstallation({
     home,
@@ -648,8 +648,8 @@ test("customer settings reject multiline brand terminology", () => {
   assert(failures.some((failure) => failure.includes("single-line display value")));
 });
 
-test("missing installation is created and second apply is a no-op", async () => {
-  const home = await temporaryHome();
+test("missing installation is created and second apply is a no-op", async t => {
+  const home = await temporaryHome(t);
   const initial = await inspectInstallation({ home, product: "bos" });
   assert.equal(initial.state, "missing");
   const applied = await applyInstallation({ home, product: "bos" });
@@ -668,8 +668,8 @@ test("missing installation is created and second apply is a no-op", async () => 
   assert.equal(stateAfter, stateBefore);
 });
 
-test("apply migrates the retired product directory and marketplace symlink", async () => {
-  const home = await temporaryHome();
+test("apply migrates the retired product directory and marketplace symlink", async t => {
+  const home = await temporaryHome(t);
   const desired = join(root, "clients", "codex", "plugins", "bos");
   const legacy = join(home, "plugins", "bos");
   const canonical = installedProduct(home, "bos");
@@ -688,8 +688,8 @@ test("apply migrates the retired product directory and marketplace symlink", asy
   assert.match(after.layout_actions[0], /^migrated_product:bos:/);
 });
 
-test("failed layout migration restores the marketplace link", async () => {
-  const home = await temporaryHome();
+test("failed layout migration restores the marketplace link", async t => {
+  const home = await temporaryHome(t);
   const desired = join(root, "clients", "codex", "plugins", "bos");
   const legacy = join(home, "plugins", "bos");
   const canonical = installedProduct(home, "bos");
@@ -710,8 +710,8 @@ test("failed layout migration restores the marketplace link", async () => {
   assert.equal((await lstat(legacy)).isDirectory(), true);
 });
 
-test("apply preserves unrelated marketplace entries and plugin files", async () => {
-  const home = await temporaryHome();
+test("apply preserves unrelated marketplace entries and plugin files", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const userFile = join(installedProduct(home, "bos"), "USER-NOTES.txt");
   await writeFile(userFile, "preserve me\n");
@@ -731,8 +731,8 @@ test("apply preserves unrelated marketplace entries and plugin files", async () 
   assert.equal(updated.plugins[0].name, "other");
 });
 
-test("apply converges a stale marketplace identity while preserving entries", async () => {
-  const home = await temporaryHome();
+test("apply converges a stale marketplace identity while preserving entries", async t => {
+  const home = await temporaryHome(t);
   const marketplacePath = codexMarketplaceManifest(home);
   await mkdir(dirname(marketplacePath), { recursive: true });
   await writeFile(marketplacePath, JSON.stringify({
@@ -764,16 +764,16 @@ test("apply converges a stale marketplace identity while preserving entries", as
   ]);
 });
 
-test("managed package files are installed read-only", async () => {
-  const home = await temporaryHome();
+test("managed package files are installed read-only", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const skill = join(installedProduct(home, "bos"), "skills", "planning", "SKILL.md");
   const mode = (await stat(skill)).mode & 0o777;
   assert.equal(mode, 0o444);
 });
 
-test("customer extension composes a base skill and survives package apply", async () => {
-  const home = await temporaryHome();
+test("customer extension composes a base skill and survives package apply", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const created = await createCustomerExtension({
     home,
@@ -802,8 +802,8 @@ test("customer extension composes a base skill and survives package apply", asyn
   assert.equal(await readFile(extensionSkill, "utf8"), before);
 });
 
-test("customer extension reports base version compatibility warnings", async () => {
-  const home = await temporaryHome();
+test("customer extension reports base version compatibility warnings", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const created = await createCustomerExtension({
     home,
@@ -822,8 +822,8 @@ test("customer extension reports base version compatibility warnings", async () 
   ]);
 });
 
-test("modified managed file is backed up and replaced", async () => {
-  const home = await temporaryHome();
+test("modified managed file is backed up and replaced", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const skill = join(installedProduct(home, "bos"), "skills", "planning", "SKILL.md");
   await chmod(skill, 0o644);
@@ -852,15 +852,15 @@ test("modified managed file is backed up and replaced", async () => {
   );
 });
 
-test("verify reports current installation", async () => {
-  const home = await temporaryHome();
+test("verify reports current installation", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const report = await verifyInstallation({ home, product: "bos" });
   assert.equal(report.ok, true);
 });
 
-test("compatible unmanaged plugin is adopted", async () => {
-  const home = await temporaryHome();
+test("compatible unmanaged plugin is adopted", async t => {
+  const home = await temporaryHome(t);
   const desired = join(root, "clients", "codex", "plugins", "bos");
   const target = installedProduct(home, "bos");
   await mkdir(join(codexMarketplaceRoot(home), "plugins"), { recursive: true });
@@ -871,8 +871,8 @@ test("compatible unmanaged plugin is adopted", async () => {
   assert.equal(after.state, "managed-current");
 });
 
-test("unmanaged package-owned MCP package is adopted", async () => {
-  const home = await temporaryHome();
+test("unmanaged package-owned MCP package is adopted", async t => {
+  const home = await temporaryHome(t);
   const desired = join(root, "clients", "codex", "plugins", "bos");
   const target = installedProduct(home, "bos");
   await mkdir(join(codexMarketplaceRoot(home), "plugins"), { recursive: true });
@@ -883,8 +883,8 @@ test("unmanaged package-owned MCP package is adopted", async () => {
   await assert.rejects(access(join(target, ".app.json")));
 });
 
-test("unmanaged obsolete app package converges to package-owned MCP", async () => {
-  const home = await temporaryHome();
+test("unmanaged obsolete app package converges to package-owned MCP", async t => {
+  const home = await temporaryHome(t);
   const desired = join(root, "clients", "codex", "plugins", "bos");
   const target = installedProduct(home, "bos");
   await mkdir(join(codexMarketplaceRoot(home), "plugins"), { recursive: true });
@@ -905,8 +905,8 @@ test("unmanaged obsolete app package converges to package-owned MCP", async () =
   await assert.rejects(access(join(target, ".app.json")));
 });
 
-test("dependent-product installation retains skills without a second MCP file", async () => {
-  const home = await temporaryHome();
+test("dependent-product installation retains skills without a second MCP file", async t => {
+  const home = await temporaryHome(t);
   const target = installedProduct(home, "education-center");
   const applied = await applyInstallationRaw({
     home,
@@ -928,8 +928,8 @@ test("dependent-product installation retains skills without a second MCP file", 
   );
 });
 
-test("dependent-product verification becomes ready with a complete independent My CRM install", async () => {
-  const home = await temporaryHome();
+test("dependent-product verification becomes ready with a complete independent My CRM install", async t => {
+  const home = await temporaryHome(t);
   const myCrm = await createInstalledMyCrm(home);
   const options = {
     home,
@@ -948,8 +948,8 @@ test("dependent-product verification becomes ready with a complete independent M
   assert.equal(verified.runtime.state, "bos_dependency");
 });
 
-test("Education Center upgrade removes managed transitional CRM copies and preserves user files", async () => {
-  const home = await temporaryHome();
+test("Education Center upgrade removes managed transitional CRM copies and preserves user files", async t => {
+  const home = await temporaryHome(t);
   const target = installedProduct(home, "education-center");
   await applyInstallationRaw({ home, product: "education-center", installedIndependentProducts: [] });
   const statePath = join(target, ".bos-package-state.json");
@@ -975,8 +975,8 @@ test("Education Center upgrade removes managed transitional CRM copies and prese
   assert.equal(await readFile(join(target, "customer-note.txt"), "utf8"), "preserve me");
 });
 
-test("upgrade removes an exact retired dependent binding and preserves unrelated files", async () => {
-  const home = await temporaryHome();
+test("upgrade removes an exact retired dependent binding and preserves unrelated files", async t => {
+  const home = await temporaryHome(t);
   const target = installedProduct(home, "education-center");
   await applyInstallationRaw({home, product:"education-center", installedIndependentProducts: []});
   await writeFile(join(target, ".mcp.json"), JSON.stringify({mcpServers:{"education-center":{
@@ -990,8 +990,8 @@ test("upgrade removes an exact retired dependent binding and preserves unrelated
   assert.equal(await readFile(join(target, "customer-note.txt"), "utf8"), "preserve me");
 });
 
-test("stale managed file updates when prior hash proves ownership", async () => {
-  const home = await temporaryHome();
+test("stale managed file updates when prior hash proves ownership", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const skill = join(installedProduct(home, "bos"), "skills", "planning", "SKILL.md");
   await chmod(skill, 0o644);
@@ -1011,8 +1011,8 @@ test("stale managed file updates when prior hash proves ownership", async () => 
   assert.notEqual(await readFile(skill, "utf8"), "managed old version\n");
 });
 
-test("conflicting marketplace entry stops installation", async () => {
-  const home = await temporaryHome();
+test("conflicting marketplace entry stops installation", async t => {
+  const home = await temporaryHome(t);
   const marketplacePath = codexMarketplaceManifest(home);
   await mkdir(dirname(marketplacePath), { recursive: true });
   await writeFile(
@@ -1044,8 +1044,8 @@ test("conflicting marketplace entry stops installation", async () => {
   );
 });
 
-test("unsafe target outside selected home is rejected", async () => {
-  const home = await temporaryHome();
+test("unsafe target outside selected home is rejected", async t => {
+  const home = await temporaryHome(t);
   await assert.rejects(
     inspectInstallation({
       home,
@@ -1056,8 +1056,8 @@ test("unsafe target outside selected home is rejected", async () => {
   );
 });
 
-test("stale package-owned files are removed while user files remain", async () => {
-  const home = await temporaryHome();
+test("stale package-owned files are removed while user files remain", async t => {
+  const home = await temporaryHome(t);
   await applyInstallation({ home, product: "bos" });
   const target = installedProduct(home, "bos");
   const removedPath = join(target, "obsolete-managed.txt");
@@ -1080,9 +1080,9 @@ test("stale package-owned files are removed while user files remain", async () =
 });
 
 
-test("managed BOS upgrade removes the retired resource override while preserving audience and customer files", async () => {
+test("managed BOS upgrade removes the retired resource override while preserving audience and customer files", async t => {
   for (const legacyKey of ["platform", "BOS-Platform"]) {
-    const home = await temporaryHome();
+    const home = await temporaryHome(t);
     await applyInstallationRaw({home, product:"bos"});
     const target = installedProduct(home, "bos");
     const mcpPath = join(target, ".mcp.json");

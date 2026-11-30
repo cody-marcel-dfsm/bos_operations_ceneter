@@ -98,8 +98,8 @@ export function createRuntimeSkillExporter({readRelease, admitPublication}) {
 export const exportRuntimeSkill = createRuntimeSkillExporter({
   readRelease: pin => readPinnedGitSkills(join(root, ".git"), pin),
   admitPublication: async pin => {
-    // Existing exporter enforces exact origin/main ancestry and native Oracle
-    // receipt or exact-source deterministic release-branch CI provenance.
+    // The exporter admits only commits reachable from origin/main, which advances
+    // through tools/release.py after Vitr approval and the commit's CI run.
     const remote = execFileSync("git", ["remote", "get-url", "origin"], {cwd: root, encoding: "utf8"}).trim();
     const owner = new URL(runtimeRepository);
     const sshRemote = ["git", owner.host].join("@") + ":" + owner.pathname.slice(1);

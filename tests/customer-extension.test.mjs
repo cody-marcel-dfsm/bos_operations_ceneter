@@ -2,13 +2,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   mkdir,
-  mkdtemp,
   readFile,
   stat,
   symlink,
   writeFile
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
@@ -17,15 +15,16 @@ import {
   validateExtensionManifest
 } from "../source/platform/manage-customer-extension/scripts/manage-extension.mjs";
 import { root } from "../scripts/lib/package-model.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
-async function extensionRoot() {
-  return mkdtemp(join(tmpdir(), "bos-customer-extension-"));
+async function extensionRoot(t) {
+  return temporaryDirectory(t, "bos-customer-extension-");
 }
 
 const productRoot = join(root, "clients", "codex", "plugins", "bos");
 
-test("natural-language override categories create and update an idempotent extension", async () => {
-  const extensions = await extensionRoot();
+test("natural-language override categories create and update an idempotent extension", async t => {
+  const extensions = await extensionRoot(t);
   const selectors = {
     productRoot,
     extensionRoot: extensions,
@@ -73,8 +72,8 @@ test("natural-language override categories create and update an idempotent exten
   assert.deepEqual(updated.overrides.exceptions, {});
 });
 
-test("extension manager rejects authority and credential override keys", async () => {
-  const extensions = await extensionRoot();
+test("extension manager rejects authority and credential override keys", async t => {
+  const extensions = await extensionRoot(t);
   const selectors = {
     productRoot,
     extensionRoot: extensions,
@@ -114,8 +113,8 @@ test("extension manager rejects authority and credential override keys", async (
   );
 });
 
-test("version compatibility requires explicit acceptance", async () => {
-  const extensions = await extensionRoot();
+test("version compatibility requires explicit acceptance", async t => {
+  const extensions = await extensionRoot(t);
   const selectors = {
     productRoot,
     extensionRoot: extensions,
@@ -140,8 +139,8 @@ test("version compatibility requires explicit acceptance", async () => {
   assert.equal(accepted.tested_version, accepted.installed_version);
 });
 
-test("legacy extensions migrate without losing customer instructions", async () => {
-  const extensions = await extensionRoot();
+test("legacy extensions migrate without losing customer instructions", async t => {
+  const extensions = await extensionRoot(t);
   const legacyRoot = join(extensions, "planning-example-center");
   await mkdir(legacyRoot);
   await writeFile(join(legacyRoot, ".bos-extension.json"), `${JSON.stringify({
@@ -185,9 +184,9 @@ test("manifest validation fails closed for unknown categories", () => {
   assert(failures.some((failure) => failure.includes("unknown override category")));
 });
 
-test("extension manager rejects a symbolic-link extension target", async () => {
-  const extensions = await extensionRoot();
-  const outside = await extensionRoot();
+test("extension manager rejects a symbolic-link extension target", async t => {
+  const extensions = await extensionRoot(t);
+  const outside = await extensionRoot(t);
   await symlink(outside, join(extensions, "planning-example-center"), "dir");
   await assert.rejects(
     applyCustomerExtension({
@@ -225,7 +224,7 @@ test("extension manager CLI uses the installed product's adjacent skills directo
   );
 });
 
-test("generated client managers execute from their packaged product roots", async () => {
+test("generated client managers execute from their packaged product roots", async t => {
   for (const [client, clientProductRoot] of [
     ["codex", join(root, "clients", "codex", "plugins", "bos")],
     ["claude", join(root, "clients", "claude", "plugins", "bos")],
@@ -243,7 +242,7 @@ test("generated client managers execute from their packaged product roots", asyn
       "scripts",
       "manage-extension.mjs"
     );
-    const extensions = await extensionRoot();
+    const extensions = await extensionRoot(t);
     const result = spawnSync(
       "node",
       [
@@ -261,8 +260,8 @@ test("generated client managers execute from their packaged product roots", asyn
   }
 });
 
-test("feedback discovery returns only the active customer's sanitized overrides", async () => {
-  const extensions = await extensionRoot();
+test("feedback discovery returns only the active customer's sanitized overrides", async t => {
+  const extensions = await extensionRoot(t);
   const activeTenant = `discovery-${process.pid}`;
   await applyCustomerExtension({
     productRoot,
@@ -302,8 +301,8 @@ test("feedback discovery returns only the active customer's sanitized overrides"
   assert.doesNotMatch(result.stdout, new RegExp(activeTenant));
 });
 
-test('customer-bearing extension files stay private under022 on creation and upgrade', async () => {
-  const extensions=await extensionRoot();const previous=process.umask(0o022);
+test('customer-bearing extension files stay private under022 on creation and upgrade', async t => {
+  const extensions=await extensionRoot(t);const previous=process.umask(0o022);
   try {
     const selectors={productRoot,extensionRoot:extensions,baseSkill:'planning',tenant:'private-example'};
     const first=await applyCustomerExtension({...selectors,policies:{'private-rule':'Use the private Example Desk.'}});

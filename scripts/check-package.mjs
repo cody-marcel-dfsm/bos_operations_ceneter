@@ -49,6 +49,7 @@ const ignoredDirectories = new Set([
   "dist",
   "node_modules",
   "tmp",
+  ".vitr",
   "__pycache__"
 ]);
 const failures = [];

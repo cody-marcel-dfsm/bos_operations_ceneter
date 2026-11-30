@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, stat, writeFile, mkdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, stat, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import {
@@ -10,9 +9,10 @@ import {
   saveProfile,
   validateProfile
 } from "../source/platform/bos-customer-initialization/scripts/customer-profile.mjs";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
-async function tempPath() {
-  return join(await mkdtemp(join(tmpdir(), "bos-profile-")), "BOS", "plugins", "bos", "customer-profile.json");
+async function tempPath(t) {
+  return join(await temporaryDirectory(t, "bos-profile-"), "BOS", "plugins", "bos", "customer-profile.json");
 }
 
 const example = {
@@ -22,14 +22,14 @@ const example = {
   server_sync: { status: "not_available" }
 };
 
-test("missing profile reads as missing", async () => {
-  const path = await tempPath();
+test("missing profile reads as missing", async t => {
+  const path = await tempPath(t);
   assert.equal((await readProfile({ path })).state, "missing");
   assert.equal((await readProfile({ path, organization: "Example Org" })).state, "missing");
 });
 
-test("save writes a private file and merges organizations", async () => {
-  const path = await tempPath();
+test("save writes a private file and merges organizations", async t => {
+  const path = await tempPath(t);
   await saveProfile({ organizations: { "Example Org": example } }, { path });
   await saveProfile({ organizations: { "Second Org": { organization: { display_name: "Second Org" } } } }, { path });
   const saved = JSON.parse(await readFile(path, "utf8"));
@@ -38,8 +38,8 @@ test("save writes a private file and merges organizations", async () => {
   if (process.platform !== "win32") assert.equal((await stat(path)).mode & 0o777, 0o600);
 });
 
-test("organization lookup is case-insensitive and replaces the same label", async () => {
-  const path = await tempPath();
+test("organization lookup is case-insensitive and replaces the same label", async t => {
+  const path = await tempPath(t);
   await saveProfile({ organizations: { "Example Org": example } }, { path });
   await saveProfile({ organizations: { "example org": { ...example, organization: { display_name: "Example Org", timezone: "UTC" } } } }, { path });
   const result = await readProfile({ path, organization: "EXAMPLE ORG" });
@@ -69,8 +69,8 @@ test("website must be public HTTP or HTTPS", () => {
   }
 });
 
-test("invalid input or invalid saved file never overwrites", async () => {
-  const path = await tempPath();
+test("invalid input or invalid saved file never overwrites", async t => {
+  const path = await tempPath(t);
   await assert.rejects(saveProfile({ organizations: { Org: { organization: { display_name: "Org", website_url: "http://192.168.1.1" } } } }, { path }));
   assert.equal((await readProfile({ path })).state, "missing");
   await mkdir(dirname(path), { recursive: true });

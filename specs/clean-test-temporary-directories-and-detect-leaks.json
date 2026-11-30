@@ -1,0 +1,202 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Temporary directories created by the ten repaired test files are recursively removed after successful or failed tests. Register cleanup immediately after creation, including before fixture setup can fail, and preserve existing behavioral assertions.",
+      "id": "A1"
+    },
+    {
+      "criterion": "npm test invokes scripts/run-tests.mjs, which runs the existing test-file selection by default and supports explicit test targets for focused verification. Child tests receive a fresh private temporary directory, and Node compile caching is disabled for their subprocess tree.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The runner returns failure for child-test failure, child startup failure, detected leftovers or cleanup failure. Before removal it names every remaining immediate entry, including dotfiles. Its owned directory is removed on ordinary success and error paths, while pre-existing caller temporary-directory contents remain untouched.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The temporary-directory helper cleans nested contents after both passing and deliberately failing fixture tests. Runner regression fixtures demonstrate clean success, leak rejection, failure without leaks, and preservation of caller-owned sentinel content.",
+      "id": "A4"
+    },
+    {
+      "criterion": "The reviewer host uses the shorter mrh- directory prefix, retains private directory/socket permissions and existing request validation, and removes its directory and closes any started listener when startup fails. A representative longer temporary root succeeds where the previous prefix exceeded the socket limit; an inherently overlong root fails without leftovers.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Record an actual fail-before/pass-after reproduction for the fixture-directory leaks and socket-path failure. The exact eleven affected existing test files pass through the cleanup runner with no remaining entries; validation does not replace or weaken privacy checks.",
+      "id": "A6"
+    }
+  ],
+  "base": "198263577dc772c7bdcf6a3c03294665c184aecc",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "vitr.toml",
+    "package.json",
+    "tools/vitr-node-runner/boc_vitr_node_runner.py",
+    "scripts/marketplace-reviewer-host.mjs",
+    "tests/marketplace-reviewer-host.test.mjs"
+  ],
+  "scope": [
+    "package.json",
+    "scripts/run-tests.mjs",
+    "scripts/marketplace-reviewer-host.mjs",
+    "tests/helpers/temporary-directory.mjs",
+    "tests/test-temp-cleanup.test.mjs",
+    "tests/marketplace-reviewer-host.test.mjs",
+    "tests/installer.test.mjs",
+    "tests/customer-extension.test.mjs",
+    "tests/bos-customer-profile.test.mjs",
+    "tests/release-version.test.mjs",
+    "tests/bosl-authoring.test.mjs",
+    "tests/client-cache-reset.test.mjs",
+    "tests/codex-runtime-verification.test.mjs",
+    "tests/feedback-customization.test.mjs",
+    "tests/codex-login-surface-contract.test.mjs",
+    "tests/codex-clean-install.test.mjs"
+  ],
+  "seal": "c985a64c49e5b3d8f48e4d1fd82e4db62be5af75beed449c60c5ca1cb27716dd",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-11-29T16:35:11Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A6"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise helper cleanup on success and failure, runner target selection and npm wiring, inherited compile-cache suppression, leak diagnostics, child failure/startup failure, and preservation of the caller's temporary root. Run the eleven affected files through the runner and assert no leaks.",
+      "target": "tests/test-temp-cleanup.test.mjs"
+    },
+    {
+      "covers": [
+        "A5",
+        "A6"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify longer-root socket startup, cleanup after startup rejection, normal close cleanup, private permissions and existing reviewer/case/release bindings.",
+      "target": "tests/marketplace-reviewer-host.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Preserve installation assertions with test-owned temporary-home cleanup.",
+      "target": "tests/installer.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Preserve extension behavior and rejection checks with temporary-root cleanup.",
+      "target": "tests/customer-extension.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "Preserve profile persistence and validation assertions with temporary-root cleanup.",
+      "target": "tests/bos-customer-profile.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "Preserve release/version assertions while removing synthetic repositories and subprocess artifacts.",
+      "target": "tests/release-version.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T7",
+      "layer": "unit",
+      "purpose": "Preserve BOSL writer and symlink rejection assertions with directory cleanup.",
+      "target": "tests/bosl-authoring.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T8",
+      "layer": "unit",
+      "purpose": "Preserve cache-reset scope assertions with synthetic-home cleanup.",
+      "target": "tests/client-cache-reset.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T9",
+      "layer": "unit",
+      "purpose": "Preserve runtime-verification assertions with synthetic-home cleanup.",
+      "target": "tests/codex-runtime-verification.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T10",
+      "layer": "unit",
+      "purpose": "Preserve customization discovery assertions with fixture cleanup.",
+      "target": "tests/feedback-customization.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T11",
+      "layer": "unit",
+      "purpose": "Preserve login-evidence assertions with temporary evidence-directory cleanup.",
+      "target": "tests/codex-login-surface-contract.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T12",
+      "layer": "unit",
+      "purpose": "Preserve clean-install assertions with synthetic-home cleanup.",
+      "target": "tests/codex-clean-install.test.mjs"
+    }
+  ],
+  "title": "Clean test temporary directories and detect leaks",
+  "verdict": "APPROVED"
+}

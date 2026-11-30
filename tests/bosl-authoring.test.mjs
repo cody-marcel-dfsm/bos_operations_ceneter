@@ -11,9 +11,9 @@ import {
   validateBoslDocument
 } from "../source/platform/bos-workflow-orchestrator/scripts/bosl-authoring.mjs";
 import {syntheticIdentity} from "../scripts/lib/synthetic-fixtures.mjs";
-import { mkdtemp, readFile, symlink } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, symlink } from "node:fs/promises";
 import { join } from "node:path";
+import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const syntheticAttendee = syntheticIdentity("journey-acceptance");
 
@@ -148,8 +148,8 @@ test("BOSL reader and serializer round-trip one complete document", () => {
   assert.deepEqual(parseBoslDocument(serialized), graph);
 });
 
-test("BOSL writer validates and atomically writes a complete document", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "bosl-authoring-"));
+test("BOSL writer validates and atomically writes a complete document", async t => {
+  const directory = await temporaryDirectory(t, "bosl-authoring-");
   const output = join(directory, "journey.json");
   const result = await writeBoslDocument(output, graph, {
     publishedSchema,
@@ -161,8 +161,8 @@ test("BOSL writer validates and atomically writes a complete document", async ()
   assert.deepEqual(JSON.parse(await readFile(output, "utf8")), graph);
 });
 
-test("BOSL writer rejects invalid documents and symbolic-link destinations", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "bosl-authoring-"));
+test("BOSL writer rejects invalid documents and symbolic-link destinations", async t => {
+  const directory = await temporaryDirectory(t, "bosl-authoring-");
   const target = join(directory, "target.json");
   const link = join(directory, "journey.json");
   await writeBoslDocument(target, graph, { publishedSchema, operationContracts });

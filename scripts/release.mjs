@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const selected = JSON.parse(execFileSync("python3", ["tools/shipment_state.py", "status"],
+const selected = JSON.parse(execFileSync("python3", ["tools/release.py", "status"],
   { cwd: root, encoding: "utf8" }));
 if (["NO_CHANGES", "DELIVER"].includes(selected.state)) {
   console.log(selected.state);
