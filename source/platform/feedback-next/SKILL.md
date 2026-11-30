@@ -2,7 +2,7 @@
 name: feedback-next
 description: Select the next actionable feedback item in a named category or lane through the existing authenticated BOS connection, using deterministic pagination and ordering. Use for next-item requests rather than a complete feedback review.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
   requires: "{\"bos-mcp-client\":\"1.0.16\"}"
 ---
 
@@ -15,9 +15,12 @@ Resolve ambiguous scope or lane before reading. Discover the current native
 when none is specified, use `team` if its live schema supports it.
 
 Run the packaged [scripts/feedback-next.cjs](scripts/feedback-next.cjs) export
-`nextFeedback({category, view, categorySupported, contextHandle, listFeedback, signal?})`
+`nextFeedback({category, view, categorySupported, contextHandle, listFeedback, signal?, query?, status?, supportedFilters?})`
 in the host's executable JavaScript runtime. Set `categorySupported` from the
-current native schema. Supply the selected handle and a callback that invokes
+current native schema. Preserve every requested query and status refinement,
+passing their unchanged values and setting `supportedFilters` to those field
+names only when present in the live schema. Resolve an unsupported refinement
+before execution; never silently omit it. Supply the selected handle and a callback that invokes
 only that actual native callable with the helper's arguments and returns its
 unmodified MCP envelope. The helper sends category when supported; otherwise
 it reads the same queue and filters locally. Keep authentication in the host.

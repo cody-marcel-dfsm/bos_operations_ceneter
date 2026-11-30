@@ -31,14 +31,21 @@ function validateCursor(value) {
 }
 function compareCursor(a,b) {return compareInstant(instant(a.created_at),instant(b.created_at)) || ascii(a.feedback_id,b.feedback_id);}
 function cancelled(signal) {if(signal?.aborted) fail('cancelled');}
-async function nextFeedback({category,view,categorySupported,contextHandle,listFeedback,signal}={}) {
+async function nextFeedback({category,view,categorySupported,contextHandle,listFeedback,signal,query,status,supportedFilters=[]}={}) {
  if(typeof listFeedback!=='function') throw new Error('host_capability_unavailable: authenticated native list callable bridge required');
  if(!categories.has(category) || !['mine','team'].includes(view) || typeof categorySupported!=='boolean' || !text(contextHandle)) fail('select a fresh context, category, view and current schema support');
+ for(const [name,value] of [['query',query],['status',status]]) {
+  if(value===undefined) continue;
+  if(!Array.isArray(supportedFilters) || !supportedFilters.includes(name)) fail('requested filter unsupported by live schema');
+  if(name==='query' ? value!==null && typeof value!=='string' : value!==null && (!statuses.has(value) || value==='received')) fail('invalid requested filter');
+ }
  const ids=new Set(), cursors=new Set();let cursor, best=null, bestTime;
  do {
   cancelled(signal);
   const args={context_handle:contextHandle,view,limit:100};
   if(categorySupported) args.category=category;
+  if(query!==undefined) args.query=query;
+  if(status!==undefined) args.status=status;
   if(cursor) args.cursor=clone(cursor);
   const envelope=await listFeedback(args);
   cancelled(signal);
@@ -50,6 +57,8 @@ async function nextFeedback({category,view,categorySupported,contextHandle,listF
    const time=validateRow(row);
    if(ids.has(row.feedback_id)) fail('duplicate feedback ID');
    ids.add(row.feedback_id);
+   if(status!=null && row.status!==status) fail('server status mismatch');
+   if(query!=null && !row.title.toLowerCase().includes(query.toLowerCase())) fail('server query mismatch');
    if(categorySupported && row.category!==category) fail('server category mismatch');
    if(row.category!==category || !actionable.has(row.status)) continue;
    const order=best ? severity[row.severity]-severity[best.severity] || compareInstant(time,bestTime) || ascii(row.feedback_id,best.feedback_id) : -1;

@@ -95,3 +95,14 @@ test('host runtime executes unmodified helper without structuredClone or AbortCo
  let calls=0;const result=await module.exports.nextFeedback(options(async()=>++calls===1?page([row('B')],cursor(row('B'))):page([row('A')])));
  assert.equal(result.result.feedback.feedback_id,'A');assert.equal(calls,2);
 });
+
+
+test('requested query and status persist across pages and unsupported or violated refinements fail',async()=>{
+ const calls=[];const first=row('B',{status:'in_progress',title:'matching title'}),second=row('A',{status:'in_progress',title:'Matching title'});
+ const filters={query:'matching title',status:'in_progress',supportedFilters:['query','status']};
+ const result=await load()({...options(async args=>{calls.push(args);return calls.length===1?page([first],cursor(first)):page([second]);}),...filters});
+ assert.equal(result.result.feedback.feedback_id,'A');assert.equal(calls.length,2);
+ for(const args of calls){assert.equal(args.query,filters.query);assert.equal(args.status,filters.status);}
+ let count=0;await assert.rejects(load()({...options(async()=>{count++;return page([]);}),query:'refinement'}));assert.equal(count,0);
+ for(const bad of [row('A',{title:'unrelated',status:'in_progress'}),row('A',{title:'matching title',status:'open'})])await assert.rejects(load()({...options(async()=>page([bad])),...filters}));
+});
