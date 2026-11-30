@@ -7,6 +7,7 @@ const severity = {blocking:0,high:1,medium:2,low:3};
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const fail = message => {throw new Error(`feedback_selection_failed: ${message}`);};
+const clone = value => JSON.parse(JSON.stringify(value));
 const ascii = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 function instant(value) {
  if(typeof value !== 'string') fail('invalid creation timestamp');
@@ -38,7 +39,7 @@ async function nextFeedback({category,view,categorySupported,contextHandle,listF
   cancelled(signal);
   const args={context_handle:contextHandle,view,limit:100};
   if(categorySupported) args.category=category;
-  if(cursor) args.cursor=structuredClone(cursor);
+  if(cursor) args.cursor=clone(cursor);
   const envelope=await listFeedback(args);
   cancelled(signal);
   const data=envelope?.structuredContent;
@@ -52,7 +53,7 @@ async function nextFeedback({category,view,categorySupported,contextHandle,listF
    if(categorySupported && row.category!==category) fail('server category mismatch');
    if(row.category!==category || !actionable.has(row.status)) continue;
    const order=best ? severity[row.severity]-severity[best.severity] || compareInstant(time,bestTime) || ascii(row.feedback_id,best.feedback_id) : -1;
-   if(order<0) {best=structuredClone(row);bestTime=time;}
+   if(order<0) {best=clone(row);bestTime=time;}
   }
   const next=result.next_cursor;
   if(next===null || next===undefined) break;
@@ -60,7 +61,7 @@ async function nextFeedback({category,view,categorySupported,contextHandle,listF
   if(!result.feedback.length) fail('empty page with continuation');
   const key=JSON.stringify([instant(next.created_at),next.feedback_id]);
   if(cursors.has(key) || (cursor && compareCursor(next,cursor)>=0)) fail('cursor cycle or nonprogress');
-  cursors.add(key);cursor=structuredClone(next);
+  cursors.add(key);cursor=clone(next);
  } while(true);
  cancelled(signal);
  return {result:{feedback:best}};

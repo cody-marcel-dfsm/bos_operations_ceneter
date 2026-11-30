@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
 import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
 const root = new URL('../', import.meta.url);
@@ -86,4 +87,11 @@ test('generated consumers execute canonical bytes and preserve routing/preflight
   const skill=await readFile(new URL(`${base}feedback-next/SKILL.md`,root),'utf8');assert.match(skill,/bos_get_context/);assert.match(skill,/mutation/i);
   const submit=await readFile(new URL(`${base}submit-feedback/SKILL.md`,root),'utf8');assert.match(submit,/## Next item in a lane/);
  }
+});
+
+test('host runtime executes unmodified helper without structuredClone or AbortController',async()=>{
+ const bytes=await readFile(new URL('source/platform/feedback-next/scripts/feedback-next.cjs',root),'utf8');
+ const module={exports:{}};vm.runInNewContext(bytes,{module,structuredClone:undefined,AbortController:undefined});
+ let calls=0;const result=await module.exports.nextFeedback(options(async()=>++calls===1?page([row('B')],cursor(row('B'))):page([row('A')])));
+ assert.equal(result.result.feedback.feedback_id,'A');assert.equal(calls,2);
 });
