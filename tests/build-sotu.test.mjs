@@ -58,6 +58,12 @@ test('selectContexts resolves each installation by canonical rules, never list o
     [ctx('a', 'O', 'App', 'r1', true), ctx('b', 'O', 'App', 'r1', false)]
   ]) assert.throws(() => selectContexts(group, {organization: 'O'}), /role_selection_required/);
   assert.throws(() => selectContexts(contexts, {organization: 'Example Org A', roleSelections: [{application_name: 'App 1', installation_name: 'Install', role_label: 'missing'}]}), /role_selection_required/);
+  const sole = [ctx('only', 'O', 'Example App', 'Default', true)];
+  for (const wrong of [{application_name: 'Example App', installation_name: 'Typo', role_label: 'Requested'}, {application_name: 'Unknown App', installation_name: 'Install', role_label: 'Default'}, {application_name: 'Example App', role_label: 'Default'}]) {
+    assert.throws(() => selectContexts(sole, {organization: 'O', roleSelections: [wrong]}), /role_selection_required/);
+  }
+  assert.throws(() => selectContexts(sole, {organization: 'O', roleSelections: [{application_name: 'Example App', installation_name: 'Install', role_label: 'Default'}, {application_name: 'Example App', installation_name: 'Install', role_label: 'Default'}]}), /role_selection_required/);
+  assert.deepEqual(selectContexts(sole, {organization: 'O', roleSelections: [{application_name: 'Example App', installation_name: 'Install', role_label: 'Default'}]}), ['only']);
 });
 
 test('collectFeedback reads every page of each installation with its own context and team view', async () => {
@@ -120,7 +126,7 @@ test('newest carrier decides commit state; a blocked build holds the service reg
   assert.match(r.markdown, /compile failed/);
   assert.match(r.markdown, /⏳ in flight · \*\*FB-2\*\*/);
   assert.match(r.markdown, /behind by 3 builds and 3 commits/);
-  assert.match(r.markdown, /Handoff-contract gap: 1 commit name no feedback item/);
+  assert.match(r.markdown, /Handoff-contract gap: 1 commit names no feedback item/);
   assert.match(r.markdown, /Commits with no feedback item[\s\S]*0707070 Synthetic change 7 · ⚠️ published with no build/);
 });
 
@@ -130,6 +136,31 @@ test('carrier ties resolve by instant across offsets then ticket ID ascending', 
   assert.match(r.markdown, /⏳ in flight · \*\*FB-1/);
   const later = [build(4, {state: 'running', commit: h(3), inserted_at: '2099-01-02T05:00:00Z'}), build(5, {state: 'failed', blocker: 'newest', commit: h(3), inserted_at: '2099-01-02T06:30:00+01:00'})];
   assert.match(render([item('FB-1')], {release: release(), builds: later, codeline: codeline([commit(3, ['FB-1'])])}).markdown, /⛔ blocked · \*\*FB-1/);
+});
+
+test('every failed carrier and each pending state are reported for a stream', () => {
+  const builds = [
+    build(2, {state: 'failed', commit: h(2), feedback_ids: [], failed_phase: 'stage1', failed_tests: ['tests/one.test'], blocker: 'first blocker', inserted_at: '2099-01-02T02:00:00Z'}),
+    build(3, {state: 'failed', commit: h(3), feedback_ids: [], failed_phase: 'release', blocker: null, inserted_at: '2099-01-02T03:00:00Z'}),
+    build(4, {state: 'passed', commit: h(4), feedback_ids: [], inserted_at: '2099-01-02T04:00:00Z'}),
+    build(5, {state: 'queued', commit: h(5), inserted_at: '2099-01-02T05:00:00Z'}),
+    build(6, {state: 'running', commit: h(6), inserted_at: '2099-01-02T06:00:00Z'})
+  ];
+  const r = render([item('FB-1')], {release: release(), builds: [...builds, build(7, {state: 'running', commit: h(7), inserted_at: '2099-01-02T07:00:00Z'})], codeline: codeline([2, 3, 4, 5, 6, 8].map(n => commit(n, ['FB-1'])))});
+  assert.match(r.markdown, /commits not on staging: 6 \(⛔ 2 blocked, ⏳ 1 passed, awaiting release, ⏳ 1 queued, ⏳ 1 running, ⚠️ 1 published with no build\)/);
+  assert.match(r.markdown, /blocker: job-feature #3 \(feature\) · phase: release\n  - blocker: job-feature #2 \(feature\) · phase: stage1 · failing tests: tests\/one\.test · first blocker/);
+  assert.deepEqual(r.needs_explanation, ['FB-1']);
+  const passed = render([item('FB-1')], {release: release(), builds: [builds[2]], codeline: codeline([commit(4, ['FB-1'])])});
+  assert.match(passed.markdown, /⏳ in flight · \*\*FB-1[\s\S]*⏳ 1 passed, awaiting release/);
+});
+
+test('non-string identifiers are refused before carrier matching', () => {
+  for (const edit of [{commit: [h(3)]}, {ticket_id: [t(3)]}, {claimed_commits: [[h(4)]]}, {commit: {toString: () => h(3)}}]) {
+    assert.throws(() => render([item('FB-1')], {builds: [build(3, {state: 'failed', feedback_ids: ['FB-1'], ...edit})], codeline: codeline([commit(3, ['FB-1'])])}), /build_sotu_invalid/);
+  }
+  for (const edit of [{source_commit: [h(1)]}, {image_digest: [`sha256:${'a'.repeat(64)}`]}]) assert.throws(() => render([], {release: release(edit)}), /build_sotu_invalid/);
+  for (const edit of [{published_head: [h(9)]}, {serving_commit: [h(1)]}]) assert.throws(() => render([], {codeline: codeline([], edit)}), /build_sotu_invalid/);
+  assert.throws(() => render([], {codeline: codeline([commit(3, [], {commit: [h(3)]})])}), /build_sotu_invalid/);
 });
 
 test('failed unpublished build is never shown as on staging when the code line is empty', () => {
@@ -145,12 +176,23 @@ test('unavailable ledger reads are named and never read as healthy', () => {
   const r = render([item('FB-1')], {});
   assert.match(r.markdown, /^\*\*⚠️ Blocked lanes cannot be determined: builds\.list is not advertised\.\*\*/);
   assert.match(r.markdown, /releases\.current is not advertised/);
-  assert.match(r.markdown, /codeline\.status and builds\.list not advertised/);
+  assert.match(r.markdown, /builds: not reported \(builds\.list not advertised\) and commits: not reported \(codeline\.status not advertised\)/);
   assert.match(r.markdown, /build state not reported · \*\*FB-1/);
   assert.doesNotMatch(r.markdown, /No swim lane is blocked/);
   const partial = render([item('FB-1')], {builds: []});
   assert.match(partial.markdown, /No swim lane is blocked/);
-  assert.match(partial.markdown, /codeline\.status not advertised/);
+  assert.match(partial.markdown, /commits: not reported \(codeline\.status not advertised\)/);
+  assert.match(partial.markdown, /builds: not reported \(no code-line or release record; releases\.current not advertised\)/);
+  const noBaseline = render([item('FB-1')], {release: null, builds: [build(1, {state: 'queued'})], codeline: null});
+  assert.match(noBaseline.markdown, /builds: not reported \(no code-line or release record\) and commits: not reported \(no code-line record\)/);
+  assert.doesNotMatch(noBaseline.markdown, /behind by \d+ build/);
+  const afterDeploy = render([item('FB-1')], {release: release(), builds: [build(1, {state: 'queued', inserted_at: '2099-01-02T11:00:00Z'})], codeline: null});
+  assert.match(afterDeploy.markdown, /behind by 1 build and commits: not reported \(no code-line record\)/);
+  const unknownCarriers = render([item('FB-1')], {release: release(), codeline: codeline([commit(3, ['FB-1']), commit(4, [])])});
+  assert.match(unknownCarriers.markdown, /build state not reported · \*\*FB-1/);
+  assert.match(unknownCarriers.markdown, /builds: not reported \(builds\.list not advertised\) and 2 commits/);
+  assert.match(unknownCarriers.markdown, /0404040 Synthetic change 4 · build state not reported/);
+  assert.doesNotMatch(unknownCarriers.markdown, /published with no build|out of sync ·/);
   const empty = render([item('FB-1')], {release: null, builds: [], codeline: null});
   assert.match(empty.markdown, /Staging release: none recorded\./);
 });

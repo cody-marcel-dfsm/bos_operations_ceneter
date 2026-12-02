@@ -10,6 +10,8 @@ const SHAPE = {blocked: '⛔', flight: '⏳', released: '✅', sync: '⚠️', s
 const hex40 = /^[0-9a-f]{40}$/u;
 const hex32 = /^[0-9a-f]{32}$/u;
 const feedbackId = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/u;
+const isHex40 = value => typeof value === 'string' && hex40.test(value);
+const isHex32 = value => typeof value === 'string' && hex32.test(value);
 
 const fail = message => { throw new Error(`build_sotu_invalid: ${message}`); };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -60,12 +62,12 @@ function validateItem(row) {
 }
 
 function validateBuild(row) {
-  if (!object(row) || !hex32.test(row.ticket_id ?? '') || !buildCategories.has(row.category) || !hex40.test(row.commit ?? '') ||
+  if (!object(row) || !isHex32(row.ticket_id) || !buildCategories.has(row.category) || !isHex40(row.commit) ||
     !buildStates.has(row.state)) fail('malformed build record');
   if (row.job !== null && row.job !== undefined && !text(row.job)) fail('malformed build job');
   if (row.number !== null && row.number !== undefined && !(Number.isInteger(row.number) && row.number >= 0)) fail('malformed build number');
   const claimed = row.claimed_commits ?? [];
-  if (!Array.isArray(claimed) || claimed.length > 200 || claimed.some(c => !hex40.test(c))) fail('malformed claimed_commits');
+  if (!Array.isArray(claimed) || claimed.length > 200 || claimed.some(c => !isHex40(c))) fail('malformed claimed_commits');
   const tests = row.failed_tests ?? [];
   if (!Array.isArray(tests) || tests.length > 8 || tests.some(t => typeof t !== 'string')) fail('malformed failed_tests');
   for (const field of ['failed_phase', 'blocker']) if (row[field] !== null && row[field] !== undefined && typeof row[field] !== 'string') fail(`malformed ${field}`);
@@ -78,18 +80,18 @@ function validateBuild(row) {
 
 function validateRelease(row) {
   if (row === null) return null;
-  if (!object(row) || row.environment !== 'staging' || !text(row.revision) || !hex40.test(row.source_commit ?? '') ||
-    !/^sha256:[0-9a-f]{64}$/u.test(row.image_digest ?? '')) fail('malformed release record');
+  if (!object(row) || row.environment !== 'staging' || !text(row.revision) || !isHex40(row.source_commit) ||
+    typeof row.image_digest !== 'string' || !/^sha256:[0-9a-f]{64}$/u.test(row.image_digest)) fail('malformed release record');
   return {revision: row.revision, commit: row.source_commit, digest: row.image_digest, deployedText: row.deployed_at, deployed: instant(row.deployed_at, 'deployed_at')};
 }
 
 function validateCodeline(row) {
   if (row === null) return null;
-  if (!object(row) || !hex40.test(row.published_head ?? '') || !hex40.test(row.serving_commit ?? '') ||
+  if (!object(row) || !isHex40(row.published_head) || !isHex40(row.serving_commit) ||
     !Array.isArray(row.commits) || row.commits.length > 200) fail('malformed codeline record');
   const seen = new Set();
   const commits = row.commits.map(c => {
-    if (!object(c) || !hex40.test(c.commit ?? '') || typeof c.subject !== 'string') fail('malformed codeline commit');
+    if (!object(c) || !isHex40(c.commit) || typeof c.subject !== 'string') fail('malformed codeline commit');
     if (seen.has(c.commit)) fail('duplicate codeline commit');
     seen.add(c.commit);
     instant(c.published_at, 'published_at');
@@ -111,6 +113,7 @@ function age(from, now) {
 }
 
 function commitState(commit, builds) {
+  if (builds === undefined) return {kind: 'unknown', note: 'build state not reported', build: null};
   const carrier = builds.filter(b => b.commits.has(commit)).sort(newestFirst)[0];
   if (!carrier) return {kind: 'sync', note: 'published with no build', build: null};
   if (carrier.state === 'failed') return {kind: 'blocked', note: 'blocked', build: carrier};
@@ -130,19 +133,25 @@ function blockerLine(build) {
   return parts.join(' · ');
 }
 
+function failedCarriers(pending) {
+  const seen = new Map();
+  for (const p of pending) if (p.state.kind === 'blocked' && !seen.has(p.state.build.ticket)) seen.set(p.state.build.ticket, p.state.build);
+  return [...seen.values()].sort(newestFirst);
+}
+
 function streamState(id, pending, builds) {
-  if (builds === undefined) return {kind: 'unknown'};
+  if (builds === undefined) return {kind: 'unknown', blockers: []};
   if (pending.length) {
-    const blocked = pending.find(p => p.state.kind === 'blocked');
-    if (blocked) return {kind: 'blocked', build: blocked.state.build};
-    if (pending.some(p => p.state.kind === 'sync')) return {kind: 'sync'};
-    return {kind: 'flight'};
+    const blockers = failedCarriers(pending);
+    if (blockers.length) return {kind: 'blocked', blockers};
+    if (pending.some(p => p.state.kind === 'sync')) return {kind: 'sync', blockers: []};
+    return {kind: 'flight', blockers: []};
   }
   // The newest build naming the item decides; only a released build is deployment evidence.
   const newest = builds.filter(b => b.feedback.includes(id)).sort(newestFirst)[0];
-  if (!newest) return {kind: 'none'};
-  if (newest.state === 'failed') return {kind: 'blocked', build: newest};
-  return {kind: newest.state === 'released' ? 'released' : 'flight'};
+  if (!newest) return {kind: 'none', blockers: []};
+  if (newest.state === 'failed') return {kind: 'blocked', blockers: [newest]};
+  return {kind: newest.state === 'released' ? 'released' : 'flight', blockers: []};
 }
 
 const stateText = {
@@ -157,13 +166,20 @@ function waitingText(stream) {
   return 'not reported';
 }
 
+const kindShape = {blocked: SHAPE.blocked, flight: SHAPE.flight, sync: SHAPE.sync, unknown: ''};
+const kindOrder = ['blocked', 'flight', 'sync', 'unknown'];
+
 function pendingSummary(pending) {
-  const counts = {blocked: 0, flight: 0, sync: 0};
-  for (const p of pending) counts[p.state.kind] += 1;
-  const parts = [];
-  if (counts.blocked) parts.push(`${SHAPE.blocked} ${counts.blocked} blocked`);
-  if (counts.flight) parts.push(`${SHAPE.flight} ${counts.flight} in flight`);
-  if (counts.sync) parts.push(`${SHAPE.sync} ${counts.sync} out of sync`);
+  const groups = new Map();
+  for (const p of pending) {
+    const key = JSON.stringify([kindOrder.indexOf(p.state.kind), p.state.note]);
+    groups.set(key, (groups.get(key) || 0) + 1);
+  }
+  const parts = [...groups.entries()].sort((a, b) => ascii(a[0], b[0])).map(([key, count]) => {
+    const [order, note] = JSON.parse(key);
+    const shape = kindShape[kindOrder[order]];
+    return `${shape ? `${shape} ` : ''}${count} ${note}`;
+  });
   return `${pending.length} (${parts.join(', ')})`;
 }
 
@@ -188,7 +204,7 @@ function renderBuildSotu({now, items, ledger, explanations, queueCoverage} = {})
     for (const b of builds) { if (tickets.has(b.ticket)) fail('duplicate ticket_id'); tickets.add(b.ticket); }
   }
   const knownBuilds = builds ?? [];
-  const pendingCommits = (codeline ? codeline.commits : []).map(c => ({...c, state: commitState(c.commit, knownBuilds)}));
+  const pendingCommits = (codeline ? codeline.commits : []).map(c => ({...c, state: commitState(c.commit, builds)}));
   const pendingSet = new Set(pendingCommits.map(c => c.commit));
 
   const streams = [...byId.values()].map(item => {
@@ -214,17 +230,21 @@ function renderBuildSotu({now, items, ledger, explanations, queueCoverage} = {})
   if (release === undefined) out.push(`- ${SHAPE.sync} Staging release: not reported (releases.current is not advertised).`);
   else if (release === null) out.push('- Staging release: none recorded.');
   else out.push(`- Staging last deployed: ${inert(release.deployedText, 40)} (${age(release.deployed, nowInstant)}), revision ${inert(release.revision, 120)}.`);
-  if (codeline === undefined || builds === undefined) {
-    const missing = [codeline === undefined ? 'codeline.status' : null, builds === undefined ? 'builds.list' : null].filter(Boolean);
-    out.push(`- ${SHAPE.sync} Builds and commits behind staging: not reported (${missing.join(' and ')} not advertised).`);
-  }
-  if (builds !== undefined && codeline !== undefined) {
-    let behind;
+  let commitsBehind;
+  if (codeline === undefined) commitsBehind = 'commits: not reported (codeline.status not advertised)';
+  else if (codeline === null) commitsBehind = 'commits: not reported (no code-line record)';
+  else commitsBehind = `${codeline.commits.length}${codeline.commits.length === 200 ? ' or more' : ''} commit${codeline.commits.length === 1 ? '' : 's'}`;
+  let buildsBehind;
+  if (builds === undefined) buildsBehind = 'builds: not reported (builds.list not advertised)';
+  else {
+    let behind = null;
     if (codeline) behind = knownBuilds.filter(b => b.state !== 'released' && [...b.commits].some(c => pendingSet.has(c)));
-    else behind = knownBuilds.filter(b => b.state !== 'released' && (!release || compareInstant(b.inserted, release.deployed) > 0));
-    const commitCount = codeline ? `${codeline.commits.length}${codeline.commits.length === 200 ? ' or more' : ''}` : 'an unreported number of';
-    out.push(`- Staging is behind by ${behind.length} build${behind.length === 1 ? '' : 's'} and ${commitCount} commit${codeline && codeline.commits.length === 1 ? '' : 's'}.`);
+    else if (release) behind = knownBuilds.filter(b => b.state !== 'released' && compareInstant(b.inserted, release.deployed) > 0);
+    if (behind === null) buildsBehind = `builds: not reported (no code-line or release record${release === undefined ? '; releases.current not advertised' : ''})`;
+    else buildsBehind = `${behind.length} build${behind.length === 1 ? '' : 's'}`;
   }
+  const behindKnown = !buildsBehind.includes('not reported') || !commitsBehind.includes('not reported');
+  out.push(`- ${behindKnown ? '' : `${SHAPE.sync} `}Staging is behind by ${buildsBehind} and ${commitsBehind}.`);
   if (builds !== undefined) {
     if (!knownBuilds.length) out.push('- Build window: no builds in the window.');
     else out.push(`- Build window: newest ${knownBuilds.length} build${knownBuilds.length === 1 ? '' : 's'}, oldest inserted ${inert([...knownBuilds].sort(newestFirst)[knownBuilds.length - 1].insertedText, 40)}.`);
@@ -233,7 +253,7 @@ function renderBuildSotu({now, items, ledger, explanations, queueCoverage} = {})
   }
   if (release && codeline && release.commit !== codeline.serving) out.push(`- ${SHAPE.sync} Staging serves ${short(release.commit)} while the code-line record names ${short(codeline.serving)}.`);
   const gap = pendingCommits.filter(c => c.feedback.length === 0);
-  if (gap.length) out.push(`- ${SHAPE.sync} Handoff-contract gap: ${gap.length} commit${gap.length === 1 ? '' : 's'} name no feedback item.`);
+  if (gap.length) out.push(`- ${SHAPE.sync} Handoff-contract gap: ${gap.length} commit${gap.length === 1 ? " names" : "s name"} no feedback item.`);
   const trace = [];
   if (codeline) trace.push(`published head ${short(codeline.head)}`, `code-line serving ${short(codeline.serving)}`);
   if (release) trace.push(`release ${short(release.commit)}`, `image ${release.digest.slice(0, 19)}…`);
@@ -246,14 +266,14 @@ function renderBuildSotu({now, items, ledger, explanations, queueCoverage} = {})
       out.push(`- ${stateText[s.state.kind]} · **${inert(s.item.id, 64)}** ${inert(s.item.title, 160)} · severity: ${s.item.severity} · item status: ${s.item.status} · waiting on: ${waitingText(s)}`);
       if (s.own.length) out.push(`  - builds: ${s.own.slice(0, 3).map(b => `${buildShape(b.state)} ${buildLabel(b)} (${b.category}) ${b.state}`).join(' · ')}`);
       if (s.pending.length) out.push(`  - commits not on staging: ${pendingSummary(s.pending)}`);
-      if (s.state.kind === 'blocked' && s.state.build) out.push(`  - blocker: ${blockerLine(s.state.build)}`);
+      for (const b of s.state.blockers) out.push(`  - blocker: ${blockerLine(b)}`);
       if (s.state.kind === 'blocked' && has(notes, s.item.id)) out.push(`  - explanation: ${inert(notes[s.item.id], 300)}`);
     }
   }
 
   if (gap.length) {
     out.push('', `### ${SHAPE.sync} Commits with no feedback item (handoff-contract gap)`);
-    for (const c of gap) out.push(`- ${short(c.commit)} ${inert(c.subject, 200)} · ${c.state.kind === 'blocked' ? SHAPE.blocked : c.state.kind === 'flight' ? SHAPE.flight : SHAPE.sync} ${c.state.note}`);
+    for (const c of gap) out.push(`- ${short(c.commit)} ${inert(c.subject, 200)} · ${kindShape[c.state.kind] ? `${kindShape[c.state.kind]} ` : ''}${c.state.note}`);
   }
 
   const outside = new Set();
@@ -263,11 +283,11 @@ function renderBuildSotu({now, items, ledger, explanations, queueCoverage} = {})
     out.push('', '### Items outside the active queue');
     for (const id of [...outside].sort(ascii)) {
       const state = streamState(id, pendingCommits.filter(c => c.feedback.includes(id)), builds);
-      out.push(`- ${stateText[state.kind]} · **${id}**${state.kind === 'blocked' && state.build ? ` · blocker: ${blockerLine(state.build)}` : ''}`);
+      out.push(`- ${stateText[state.kind]} · **${id}**${state.blockers.length ? ` · blocker: ${state.blockers.map(blockerLine).join(' / ')}` : ''}`);
     }
   }
 
-  const needsExplanation = streams.filter(s => s.state.kind === 'blocked' && s.state.build && !s.state.build.blocker).map(s => s.item.id).sort(ascii);
+  const needsExplanation = streams.filter(s => s.state.blockers.some(b => !b.blocker)).map(s => s.item.id).sort(ascii);
   return {markdown: `${out.join('\n')}\n`, blocked_lanes: blockedLanes, needs_explanation: needsExplanation};
 }
 
@@ -292,6 +312,11 @@ function selectContexts(contexts, {organization, roleSelections = []} = {}) {
     const key = JSON.stringify([c.application_name, c.installation_name ?? null]);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
+  }
+  for (const r of roleSelections) {
+    const key = JSON.stringify([r.application_name, r.installation_name ?? null]);
+    const matching = roleSelections.filter(o => JSON.stringify([o.application_name, o.installation_name ?? null]) === key);
+    if (!groups.has(key) || matching.length !== 1) throw new Error(`role_selection_required: the selection for ${r.application_name} matches no single installation of the organization`);
   }
   const handles = [];
   for (const [key, group] of [...groups.entries()].sort((x, y) => ascii(x[0], y[0]))) {

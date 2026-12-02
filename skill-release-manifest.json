@@ -595,23 +595,23 @@
       }
     },
     "build-sotu": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "requires": {
         "bos-mcp-client": "1.0.16"
       },
       "path": "source/platform/build-sotu",
       "files": {
         "SKILL.md": {
-          "sha256": "c6e8e5577f1e6cd553c7214d635e8959809a3b2bd9ed4782ad47f2c7e08faad5",
+          "sha256": "0ecc63ef61529f835fdc50d2fc046b216cb361b1d03033c77cbf04b1344ed8ad",
           "mode": 420
         },
         "scripts/build-sotu.cjs": {
-          "sha256": "3d4e36cbad718475c0f31fb55ab15e6dcf5acddbad855614f214fe64d5baf1ce",
+          "sha256": "430b63a55e000a0b3a7f0cbb28e8dbbcdd9563dcd7168cd5460cce44ed7265a5",
           "mode": 420
         }
       },
       "effective": {
-        "bos": "eb13a3c67b5ecae7ccc5506d904b99f82bd0317bad3061375fe8dd384d6db257"
+        "bos": "271ae4448b35fd5d4ada21ef40a6dbfce56fae85ffd0daaa7dea8f4191b188dd"
       }
     },
     "camp-capacity-planning": {
