@@ -45,6 +45,7 @@
     "platform/review",
     "platform/po-go-boundary-enforcement",
     "platform/authentication-context-integrity",
+    "platform/build-sotu",
     "platform/feedback-next",
     "platform/submit-feedback",
     "platform/manage-customer-extension",
