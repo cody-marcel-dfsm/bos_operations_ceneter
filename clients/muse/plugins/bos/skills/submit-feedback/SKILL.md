@@ -2,7 +2,7 @@
 name: submit-feedback
 description: Submit or draft private BOS product feedback with sanitized media, track its lifecycle, and discuss or complete an existing report through currently supported operations. Use for reviewing or reading feedback and comments, including staging feedback API questions and agent reports, product feedback, report session, feedback tracking, replies, and reporter completion.
 metadata:
-  version: "1.0.33"
+  version: "1.0.34"
   requires: "{\"bos-mcp-client\":\"1.0.16\",\"bos-workflow-orchestrator\":\"1.0.22\",\"feedback-next\":\"1.0.2\"}"
 ---
 
@@ -388,6 +388,12 @@ only the exact service-returned state action; never blindly replay either write.
 Honor Retry-After. If a required capability is unavailable or authority is denied,
 preserve a sanitized draft and state the exact missing step; do not switch scope,
 change the original lifecycle, or claim the evidence was linked.
+
+## Feedback lifecycle: the creator owns it to resolution (Cody, Dec 2, 2026)
+
+- The opener creates the request. The service implements it and marks it implemented and released. The creator then tests it against the item's acceptance criteria. If it works, the creator resolves it through the canonical reporter completion (`feedback.resolve`). If it does not work, the loop repeats.
+- Resolution and closure are the same thing for the client. Once an item is resolved, forget it. `verified` and `closed` are service-side states after the creator's resolution, when the service consolidates the item's knowledge and cleans it up.
+- The service never resolves or closes an item on the creator's behalf. Never leave an item "for the service to confirm and close" — that abdicates the creator's responsibility.
 
 ## Track and discuss feedback
 

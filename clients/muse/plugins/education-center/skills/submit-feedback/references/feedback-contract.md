@@ -171,6 +171,10 @@ proof; an explicitly requested reporter completion is still valid from closed.
 The service owns idempotent replay of an already reporter-completed closure,
 including a previously valid expected_status, without another completion event.
 
+### The creator owns the item to resolution
+
+The opener creates the request, the service implements it and marks it implemented and released, then the creator tests it against the item's acceptance criteria. If it works, the creator resolves it; if it does not work, the loop repeats. Resolution and closure are the same thing for the client: once resolved, forget the item. `verified` and `closed` are service-side states after the creator's resolution, when the service consolidates the item's knowledge and cleans it up. The service never resolves or closes an item on the creator's behalf. Never leave an item "for the service to confirm and close" — that abdicates the creator's responsibility.
+
 HTTPS success wraps detail at `result`, with `result.feedback_id`,
 `result.status`, history, comments and existing metadata; full bytes appear once
 at top-level `media[{attachment_id,mime_type,data_base64}]`. There is no current
