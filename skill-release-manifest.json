@@ -1,6 +1,6 @@
 {
   "package": "bos-operations-center",
-  "release": "0.0.239",
+  "release": "0.0.240",
   "skills": {
     "ada": {
       "version": "0.0.17",
@@ -592,6 +592,26 @@
       },
       "effective": {
         "bos": "cd7a9262bf80baa5b274002200a921e1aa1ddbe19136c6d55eb2ead0d2839c2b"
+      }
+    },
+    "build-sotu": {
+      "version": "1.0.0",
+      "requires": {
+        "bos-mcp-client": "1.0.16"
+      },
+      "path": "source/platform/build-sotu",
+      "files": {
+        "SKILL.md": {
+          "sha256": "c6e8e5577f1e6cd553c7214d635e8959809a3b2bd9ed4782ad47f2c7e08faad5",
+          "mode": 420
+        },
+        "scripts/build-sotu.cjs": {
+          "sha256": "3d4e36cbad718475c0f31fb55ab15e6dcf5acddbad855614f214fe64d5baf1ce",
+          "mode": 420
+        }
+      },
+      "effective": {
+        "bos": "eb13a3c67b5ecae7ccc5506d904b99f82bd0317bad3061375fe8dd384d6db257"
       }
     },
     "camp-capacity-planning": {
