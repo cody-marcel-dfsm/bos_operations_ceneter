@@ -32,7 +32,11 @@ test('skill is packaged in BOS, read-only and free of fixed tenants or host deta
   }
   assert.match(skill, /bos_get_context/);
   assert.match(skill, /changes nothing/);
-  assert.match(skill, /releases\.current/);
+  assert.match(skill, /`releases\.current` with `\{\}`/);
+  assert.match(skill, /`builds\.list`\s+with `\{"limit": 100\}`/);
+  assert.match(skill, /`codeline\.status` with `\{"project": "bos"\}`/);
+  assert.match(skill, /host_capability_unavailable/);
+  assert.doesNotMatch(skill, /bos_add_feedback_comment|feedback\.update|triage\.update/);
   assert.match(skill, /never render[\s\S]*page, file/i);
   assert.doesNotMatch(script, /require\(|fetch\(|process\.|XMLHttpRequest/);
 });
@@ -82,6 +86,12 @@ test('collectFeedback fails with no partial result on denial, malformed pages or
   const a = item('FB-1');
   await assert.rejects(collectFeedback(opts(async () => page([a], {created_at: a.created_at, feedback_id: 'FB-1'}))), /cursor/);
   await assert.rejects(collectFeedback({...opts(null)}), /host_capability_unavailable/);
+  const controller = new AbortController(); let calls = 0;
+  await assert.rejects(collectFeedback({...opts(async () => { calls++; controller.abort(); return page([item('FB-1')]); }), signal: controller.signal}), /cancel/);
+  assert.equal(calls, 1);
+  const b = item('FB-2');
+  calls = 0;
+  await assert.rejects(collectFeedback(opts(async () => ++calls === 1 ? page([a], {created_at: a.created_at, feedback_id: 'FB-1'}) : page([b], {created_at: '2099-01-02T00:00:00Z', feedback_id: 'FB-9'}))), /nonprogress/);
 });
 
 test('healthy report: headline, deploy age, behind counts, labeled fields and released shape', () => {
@@ -112,6 +122,14 @@ test('newest carrier decides commit state; a blocked build holds the service reg
   assert.match(r.markdown, /behind by 3 builds and 3 commits/);
   assert.match(r.markdown, /Handoff-contract gap: 1 commit name no feedback item/);
   assert.match(r.markdown, /Commits with no feedback item[\s\S]*0707070 Synthetic change 7 · ⚠️ published with no build/);
+});
+
+test('carrier ties resolve by instant across offsets then ticket ID ascending', () => {
+  const same = [build(5, {state: 'failed', blocker: 'later ticket', commit: h(3), inserted_at: '2099-01-02T05:00:00Z'}), build(4, {state: 'running', commit: h(3), inserted_at: '2099-01-02T07:00:00+02:00'})];
+  const r = render([item('FB-1')], {release: release(), builds: same, codeline: codeline([commit(3, ['FB-1'])])});
+  assert.match(r.markdown, /⏳ in flight · \*\*FB-1/);
+  const later = [build(4, {state: 'running', commit: h(3), inserted_at: '2099-01-02T05:00:00Z'}), build(5, {state: 'failed', blocker: 'newest', commit: h(3), inserted_at: '2099-01-02T06:30:00+01:00'})];
+  assert.match(render([item('FB-1')], {release: release(), builds: later, codeline: codeline([commit(3, ['FB-1'])])}).markdown, /⛔ blocked · \*\*FB-1/);
 });
 
 test('failed unpublished build is never shown as on staging when the code line is empty', () => {

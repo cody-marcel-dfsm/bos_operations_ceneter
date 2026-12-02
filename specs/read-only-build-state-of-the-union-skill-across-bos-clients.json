@@ -1,0 +1,134 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The BOS product includes build-sotu for every declared client, including Muse. The skill performs only report-related reads through the existing BOS connection, creates no alternate credential or transport lifecycle, performs no mutations, and reports missing host execution capabilities explicitly.",
+      "id": "A1"
+    },
+    {
+      "criterion": "selectContexts selects only the requested organization, permits implicit organization selection only when exactly one is authorized, and refuses an unauthorized organization. Each application-installation group resolves by an exact explicit role selection, its sole context, or its sole server default with distinct role labels. Ambiguous or invalid selections fail with role_selection_required identifying the group before feedback reads.",
+      "id": "A2"
+    },
+    {
+      "criterion": "collectFeedback reads every selected installation's active queue through the actual native bos_list_feedback callable, using limit 100 and team view only when supported. It preserves context and view across pages, follows next_cursor, keeps the first occurrence of each feedback_id, and refuses malformed pages, cursor cycles, non-progress, cancellation and denied reads without returning partial results.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The skill discovers ledger contracts from the advertised feedback resource and invokes only the exact advertised HTTPS operations through the existing BOS adapter: releases.current with {}, builds.list with {limit:100}, and codeline.status with {project:\"bos\"}. Each is read once for the selected organization. Unadvertised operations remain explicitly unavailable; failed or denied reads stop the report without partial output.",
+      "id": "A4"
+    },
+    {
+      "criterion": "The renderer is dependency-free and performs no I/O. It validates consumed records against the stated contract, including enums, hashes, RFC 3339 timestamps and declared bounds, and rejects duplicate ticket IDs or malformed input with an explicit error before returning Markdown.",
+      "id": "A5"
+    },
+    {
+      "criterion": "One feedback item defines one stream and its category defines its lane. Pending commits belong to every feedback_id they name; unnamed commits appear as a handoff-contract gap. A commit's newest carrier by inserted_at instant, with ticket_id ascending as tie-breaker, determines blocked, in-flight, awaiting-release or out-of-sync state exactly as proposed.",
+      "id": "A6"
+    },
+    {
+      "criterion": "Streams with pending commits prioritize blocked over out-of-sync over in-flight. Without pending commits, the newest build naming the item determines state; only released is positive deployment evidence. Empty windows and unavailable build reads are distinguished. Failed builds preserve blockers even with an empty code-line record, and blocked streams always say the service holds the work regardless of waiting_on.",
+      "id": "A7"
+    },
+    {
+      "criterion": "Lanes sort blocked first, then most severe item, then lane name by code point. Streams sort blocked first, then severity, oldest creation instant and feedback ID. All ordering uses data, not fixed lane names or input order.",
+      "id": "A8"
+    },
+    {
+      "criterion": "The report includes the prescribed bold headline, staging deployment time and age against supplied now, revision, build-window size and oldest insertion time, behind counts using the stated carrier or deployment-time rules, queued-with-none-running warning, serving-commit mismatch warning and short-hash trace. Missing reads identify the information left unreported; unavailable values are never presented as zero or successful deployment.",
+      "id": "A9"
+    },
+    {
+      "criterion": "Each stream includes labeled severity, item status and waiting-on fields, its newest three builds with state shapes, pending commit states and applicable blocker details. Builds referencing items outside the active queue are reported by feedback ID and state. Shapes and text convey meaning without requiring color.",
+      "id": "A10"
+    },
+    {
+      "criterion": "Organization queue coverage is asserted only from a live contract guaranteeing installation-wide member coverage or supporting team view. Otherwise the headline prominently says Incomplete and never claims that no swim lane is blocked. A missing builds.list never produces the healthy headline.",
+      "id": "A11"
+    },
+    {
+      "criterion": "Every server-supplied displayed string is bounded and rendered inert by removing control and format characters, collapsing whitespace and escaping Markdown and HTML metacharacters. Titles, subjects, categories and blockers remain data. bos_get_feedback is used only for blocked streams lacking build blocker text, with at most one sanitized explanatory sentence per item.",
+      "id": "A12"
+    },
+    {
+      "criterion": "Canonical skill and script generate equivalent packages for Codex, Claude, Copilot, Gemini and Muse, preserving existing generated preflights and connection ownership. Release and skill manifests remain consistent. Tests use only synthetic identities; packages contain no private design material, customer data or maintainer tooling. Source validation does not claim published native-host acceptance.",
+      "id": "A13"
+    }
+  ],
+  "base": "a93b062c9703ea269a026e00a1f078a729735f65",
+  "change_class": "feature",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "BOC-owned build report input containing supplied time, feedback summaries, optional ledger reads, queue coverage and optional sanitized explanations",
+    "Organization and per-application-installation role-selection intent",
+    "Read-only feedback pagination callback and cursor state",
+    "Consumed staging-release, bounded build-window and code-line projections",
+    "Derived lane, stream, commit-carrier and report-rendering results"
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/decisions/2026-08-11-canonical-codex-marketplace-layout.md",
+    "Vault/decisions/2026-08-29-codex-package-owned-mcp.md",
+    "Vault/decisions/2026-09-08-product-owned-mcp-connections.md",
+    "Vault/decisions/2026-09-23-claude-package-owned-mcp-parity.md",
+    "Vault/docs/issues/conclusions/2026-09-24-bos-client-dependency-seams.md",
+    "Vault/docs/issues/conclusions/2026-09-25-cross-client-product-description-parity.md",
+    "source/platform/bos-mcp-client/references/identity-context.md",
+    "source/platform/submit-feedback/references/feedback-contract.md",
+    "source/platform/feedback-next/SKILL.md",
+    "products/bos/product.json",
+    "package-manifest.json",
+    "tools/vitr-node-runner/boc_vitr_node_runner.py"
+  ],
+  "scope": [
+    "source/platform/build-sotu/SKILL.md",
+    "source/platform/build-sotu/scripts/build-sotu.cjs",
+    "tests/build-sotu.test.mjs",
+    "products/*/product.json",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "clients/**",
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json"
+  ],
+  "seal": "7ab3282217e20d660833a2920d0bfed406b1dec6db185eb4bdb3cdf1a04c7eaf",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-02T23:03:30Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8",
+        "A9",
+        "A10",
+        "A11",
+        "A12",
+        "A13"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Use focused synthetic fixtures and mocked native reads to prove organization and role selection, complete pagination and failure behavior, read-only discovery guidance and exact ledger payloads, complete consumed-field validation, carrier selection including timestamp offsets and ties, stream precedence, deterministic ordering, deployment and backlog reporting, missing-read and caller-coverage combinations, hostile-text handling, bounded explanations and outside-queue items. Verify canonical script bytes, effective skill guidance, manifest inclusion and executable renderer behavior in every declared generated client. Run through node-complete with no skipped, cancelled, TODO or empty results.",
+      "target": "tests/build-sotu.test.mjs"
+    }
+  ],
+  "title": "Read-only build state-of-the-union skill across BOS clients",
+  "verdict": "APPROVED"
+}
