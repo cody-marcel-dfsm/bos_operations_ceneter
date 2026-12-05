@@ -1,0 +1,122 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Reviewer guidance adds a positively worded protected-effects scrutiny section requiring assessment of every affected enforcement path and focused tests for applicable denial cases, cross-tenant access, permission boundaries, credential lifecycle and existing-caller compatibility.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Guidance requires missing applicable coverage and broken enforcement to be reported as findings with evidence and honest risk ratings. Approval follows demonstrated coverage and correct enforcement, subject to the existing rule that only high-risk findings block.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The protected-effects bullet and release section consistently connect proposal-time classification with technical scrutiny during proposal and completed review. Preserve deterministic release gates, release independence from specification contents and owner records, the explicit public API version request gate, and Vitr's existing identity and continuity model.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Focused regression assertions verify the section, enforcement tracing, risk-specific testing, missing-coverage findings, approval behavior and the supplied owner direction. Record an actual failure against the parent reviewer instructions and success against the repaired instructions; wording assertions establish instruction coverage without claiming demonstrated future model behavior.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Advance canonical and generated release metadata consistently from 0.0.241 to 0.0.242 using version:next and build:packages. Generated content retains canonical skill behavior, connection contracts and package isolation; reviewer instructions and tooling remain outside customer packages.",
+      "id": "A5"
+    }
+  ],
+  "base": "6753efafb9cdbc96301e5639de013919e0446e09",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "Generate the 0.0.242 packages with npm run build:packages.",
+        "Run the selected tests and mandatory package, privacy, publication and history checks before release."
+      ],
+      "affected_paths": [
+        "package.json",
+        "README.md"
+      ],
+      "id": "F001",
+      "origin": "initial",
+      "reproduction": "Inspect package.json scripts: build:clients is absent; build:packages invokes the maintained package generator. README.md documents build:packages.",
+      "required_behavior": "Use npm run build:packages after npm run version:next; adding a command alias is unnecessary.",
+      "risk": "low",
+      "state": "open",
+      "summary": "The proposal names a package-generation command that this checkout does not provide."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "specs/remove-specification-based-release-holds-while-preserving-vi.json",
+    "tools/vitr-reviewer.md",
+    "vitr.toml",
+    "tests/vitr-adoption.test.mjs",
+    "tests/release-version.test.mjs",
+    "tests/helpers/vitr-fixture.mjs",
+    "scripts/bump-release-version.mjs",
+    "scripts/build-packages.mjs",
+    "package.json",
+    "package-manifest.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "README.md"
+  ],
+  "scope": [
+    "tools/vitr-reviewer.md",
+    "tests/vitr-adoption.test.mjs",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "README.md",
+    "clients/**",
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json",
+    "contracts/product-mcp-connections.v2.json",
+    "contracts/codex-login-surface.v1.json",
+    "skill-release-manifest.json",
+    "products/bos/openai/bos-skills.zip",
+    "products/education-center/openai/education-center-skills.zip"
+  ],
+  "seal": "95c28c9d7311b6ff157ff9a66fed30c98d6d364e85599b9934c2449d8d6304c9",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-05T23:32:05Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Add focused assertions for the scrutiny instructions and owner direction, demonstrate fail-before/pass-after against the parent and repaired instructions, and retain existing workflow, deterministic-build and customer-package isolation checks.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify canonical active-product version consistency, release documentation markers and the existing patch-version workflow. Generated parity remains subject to the mandatory package and publication checks.",
+      "target": "tests/release-version.test.mjs"
+    }
+  ],
+  "title": "Require focused scrutiny and tests for protected effects",
+  "verdict": "APPROVED"
+}

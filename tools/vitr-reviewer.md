@@ -43,9 +43,9 @@ gaps and open questions.
   release numbers and identity-envelope protocols are not public API versions.
 - **Protected effects.** A change to credential trust, permission authority, tenant isolation or
   an incompatible public contract presented as ordinary. Classify every such effect under
-  `protected_effects` at proposal time, where it is settled; the release reads no specification
-  and holds no release for it. Changed filenames and broad authentication labels alone are not
-  protected effects.
+  `protected_effects` at proposal time, where it is settled, and review it as "Protected effects
+  receive heightened scrutiny" below describes. Changed filenames and broad authentication labels
+  alone are not protected effects.
 - **Authentication impact.** Classify authentication impact for every change that affects login,
   OAuth audiences, grants, tokens, refresh, consent, connection ownership or authorization
   enforcement. A filename or a passing suite alone never establishes that authentication is
@@ -77,13 +77,32 @@ checkpoints and resumed coverage, which describes the in-house reviewer Vitr rep
 a BOS Operations Center change uses Vitr; a change to Vitr's identity, continuity or caching model
 goes to Vitr's own review.
 
+## Protected effects receive heightened scrutiny
+
+Credential trust and lifecycle, permission authority, tenant isolation and incompatible public
+contracts are the areas with the most regressions. Owner direction, Cody, 2026-12-05: the review
+"should have special tests and give it scrutiny when reviewing it ... This is not a gate. This is
+not an approval request. This is behavior." For every change that reaches a protected effect, in
+the proposal and in the completed review:
+
+- Trace every enforcement path the change reaches: each entry point, the check that grants or
+  denies, the identity and tenant it binds, and each consumer that relies on the result.
+- Require tests aimed at the risk: denied and negative cases, cross-tenant access attempts,
+  permission boundaries, credential lifecycle (issue, rotation, expiry and revocation) and
+  compatibility for existing callers of a changed public contract.
+- Name each missing test as a finding, with the path it leaves uncovered and the case that proves
+  it, and name broken enforcement as a finding with its reproduction.
+- Approve once that coverage passes and enforcement holds. The scrutiny is part of your own
+  review; it settles the change in this review and asks the owner for nothing.
+
 ## Protected effects at release
 
 Owner direction, Cody, 2026-12-05: "I should not be required to participate in specs. That's
 incorrect. And you should not be blocking on such a thing." And: "Specs should not stop the release
 specs are given at proposal time", with the reviewer giving a specification it will approve, since
-an unapproved specification is a defect. Classification is settled here, at proposal time: give a specification
-you approve, with each protected effect classified accurately. `tools/release.py` reads no
+an unapproved specification is a defect. Classification and heightened scrutiny are settled here,
+at proposal time and in the completed review: give a specification you approve, with each
+protected effect classified accurately and its risk-aimed tests selected. `tools/release.py` reads no
 specification, collects no protected effects and takes no owner record; it releases on its
 deterministic gates, including the newest approved receipt for the candidate's code and its
 matching approving review record. Cody supplies no per-release record and takes no part in

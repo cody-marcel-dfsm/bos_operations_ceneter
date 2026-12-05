@@ -199,6 +199,15 @@ test("skills and instructions describe one Vitr flow and keep the owner's standi
   for (const rule of ["Architecture and family boundaries", "Repository execution boundary", "Vault privacy",
     "Customer package isolation", "Release-only client delivery", "Public API version request gate", "Protected effects",
     "## The reviewer itself", "decisions 0002", "0003"]) assert.ok(reviewer.includes(rule), rule);
+  // Owner direction, Cody, 2026-12-05: protected effects receive heightened scrutiny, as behavior.
+  const flat = reviewer.replace(/\s+/g, " ");
+  for (const rule of ["## Protected effects receive heightened scrutiny", "## Protected effects at release",
+    "This is not a gate. This is not an approval request. This is behavior.",
+    "Trace every enforcement path the change reaches", "Require tests aimed at the risk",
+    "denied and negative cases", "cross-tenant access attempts", "permission boundaries", "credential lifecycle",
+    "compatibility for existing callers", "Name each missing test as a finding",
+    "Approve once that coverage passes and enforcement holds"]) assert.ok(flat.includes(rule), rule);
+  assert.ok(flat.indexOf("## Protected effects receive heightened scrutiny") < flat.indexOf("## Protected effects at release"));
 });
 
 test("Vitr and its records stay out of customer packages and carry no private material", async () => {
