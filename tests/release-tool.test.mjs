@@ -72,7 +72,7 @@ async function releaseRepository(t) {
   };
   let runs = 0;
   // A completed Vitr review of `spec` for the candidate's code, as Vitr records it.
-  const approve = async (spec, commit, { effects = [], approving = true, classifications = true, overrides = {} } = {}) => {
+  const approve = async (spec, commit, { effects = [], approving = true, classifications = true, overrides = {}, time } = {}) => {
     const id = `r${++runs}`;
     await mkdir(join(fixture.repo, ".vitr/receipts"), { recursive: true });
     await mkdir(join(fixture.repo, ".vitr/runs", id), { recursive: true });
@@ -82,7 +82,8 @@ async function releaseRepository(t) {
       ...overrides };
     await writeFile(join(fixture.repo, ".vitr/runs", id, "run.json"), JSON.stringify(record));
     await writeFile(join(fixture.repo, ".vitr/receipts", `${id}.json`), JSON.stringify({ kind: "vitr-receipt/1", spec: spec.seal,
-      commit, code_sha256: digest(commit), request_sha256: approving ? `request-${id}` : "request-unrecorded" }));
+      commit, code_sha256: digest(commit), request_sha256: approving ? `request-${id}` : "request-unrecorded",
+      ...(time ? { time } : {}) }));
     return record;
   };
   // A releasable candidate: a code change, its spec, the advanced version.
@@ -124,7 +125,8 @@ test("prepare checks versions, the receipt and the safety checks, then pushes th
   assert.equal(result.record.code_sha256, r.digest(commit));
   assert.deepEqual(result.record.safety_checks, ["check", "check:privacy", "check:publication", "check:history"]);
   assert.deepEqual(result.record.destination, { url: SSH_URL, repository: REPOSITORY });
-  assert.deepEqual(result.record.protected_effects, {});
+  assert.equal("protected_effects" in result.record, false, "the release records no protected effects");
+  assert.equal("owner_instruction" in result.record, false, "the release takes no owner record");
   assert.equal(r.remoteRef("refs/heads/release/1.0.1"), commit);
   assert.equal(r.remoteMain(), baseline, "prepare never moves main");
   assert.match(await readFile(join(r.repo, ".vitr/checks.log"), "utf8"), new RegExp(`history ${baseline} ${commit}`));
@@ -264,62 +266,76 @@ test("Vitr's receipt binds the candidate's code and needs its approving review r
     assert.notEqual(result.code, 0, JSON.stringify(overrides));
     assert.match(result.output, /approving review's run record or classifications are missing or do not match/);
   }
-  const unrelated = await r.seal("specs/unrelated.json", { title: "Unrelated" });
-  await run("rm", ["-rf", join(r.repo, ".vitr/receipts"), join(r.repo, ".vitr/runs"), join(r.repo, "specs/unrelated.json")]);
-  await r.approve(unrelated, commit);
-  result = await r.release(["prepare", "--candidate", commit]);
-  assert.match(result.output, /receipt's specification is not one the release range carries/);
   assert.equal(r.remoteRef("refs/heads/release/1.0.1"), null);
 });
 
-test("protected effects accumulate over the range and reach main only with the owner's matching instruction", { timeout: 240_000 }, async t => {
+test("the newest approved receipt for the code admits it whatever specification it names", { timeout: 180_000 }, async t => {
+  const r = await releaseRepository(t);
+  const { spec, commit } = await r.candidate();
+  // A receipt whose specification is not a file in the range: the release reads no specification.
+  const unrelated = await r.seal("specs/unrelated.json", { title: "Unrelated" });
+  await run("rm", ["-f", join(r.repo, "specs/unrelated.json")]);
+  await r.approve(spec, commit, { time: "2026-12-05T10:00:00Z" });
+  const newest = await r.approve(unrelated, commit, { time: "2026-12-05T11:00:00Z" });
+  let result = await r.release(["prepare", "--candidate", commit]);
+  assert.equal(result.code, 0, result.output);
+  assert.equal(result.record.receipt, newest.request_sha256, "the newest receipt is selected");
+  // The newest receipt still needs its own approving review record; an older one never stands in.
+  await r.approve(spec, commit, { time: "2026-12-05T12:00:00Z", approving: false });
+  result = await r.release(["prepare", "--candidate", commit]);
+  assert.notEqual(result.code, 0);
+  assert.match(result.output, /approving review's run record or classifications are missing/);
+});
+
+const publishWith = async (t, r, commit) => {
+  const api = await statusServer(t, () => ({ workflow_runs: [workflowRun(commit, "release/1.0.1")] }));
+  return r.release(["publish", "--candidate", commit, "--deadline", "5", "--interval", "0.05"], { RELEASE_GITHUB_API: api });
+};
+
+test("a range whose specifications classify protected effects prepares and publishes with no owner record", { timeout: 240_000 }, async t => {
   const r = await releaseRepository(t);
   const baseline = r.remoteMain();
-  // The first spec lists an effect; a later revision drops it. Both versions are in range.
+  // The first spec version lists an effect; a revision lists another; the review classifies a third.
   await r.write("source.mjs", "export default 'protected';\n");
   await r.seal("specs/change.json", { base: baseline, classifications: { api_version: "none", protected_effects: ["credential-trust"], authentication: "authentication" } });
   r.commit("protected change");
-  const spec = await r.seal("specs/change.json", { base: baseline, title: "Revised" });
+  const spec = await r.seal("specs/change.json", { base: baseline, title: "Revised",
+    classifications: { api_version: "none", protected_effects: ["permission-authority"], authentication: "none" } });
   await writeVersions(r, "1.0.1");
   const commit = r.commit("revise the spec and release 1.0.1");
   await r.approve(spec, commit, { effects: ["tenant-isolation"] });
-  // Preparation and the release branch need no authority.
   let result = await r.release(["prepare", "--candidate", commit]);
   assert.equal(result.code, 0, result.output);
   assert.equal(r.remoteRef("refs/heads/release/1.0.1"), commit);
-  assert.deepEqual(Object.values(result.record.protected_effects).flat().sort(), ["credential-trust", "tenant-isolation"]);
-  const api = await statusServer(t, () => ({ workflow_runs: [workflowRun(commit, "release/1.0.1")] }));
-  const publish = (...extra) => r.release(["publish", "--candidate", commit, "--deadline", "5", "--interval", "0.05", ...extra], { RELEASE_GITHUB_API: api });
-  result = await publish();
-  assert.notEqual(result.code, 0);
-  assert.match(result.output, /Protected effects need --owner-instruction/);
-  assert.match(result.output, /credential-trust/);
-  assert.match(result.output, /tenant-isolation/);
-  const destination = `${REPOSITORY}:refs/heads/main`;
-  const instruction = async fields => {
-    const path = join(r.repo, ".vitr", `instruction-${Math.random().toString(16).slice(2)}.json`);
-    await writeFile(path, JSON.stringify({ kind: "boc-owner-instruction/1", instruction: "ship it", candidate: commit,
-      destination, effects: ["credential-trust", "tenant-isolation"], ...fields }));
-    return path;
-  };
-  for (const [fields, pattern] of [
-    [{ candidate: r.published }, /different candidate/],
-    [{ destination: "other/repository:refs/heads/main" }, /different destination/],
-    [{ effects: ["credential-trust"] }, /does not cover: tenant-isolation/],
-    [{ instruction: " " }, /no verbatim instruction/],
-    [{ kind: "note" }, /boc-owner-instruction\/1/],
-  ]) {
-    result = await publish("--owner-instruction", await instruction(fields));
-    assert.notEqual(result.code, 0, result.output);
-    assert.match(result.output, pattern);
-    assert.equal(r.remoteMain(), baseline, "main never moved");
-  }
-  result = await publish("--owner-instruction", await instruction({}));
+  assert.equal("protected_effects" in result.record, false);
+  assert.equal("owner_instruction" in result.record, false);
+  result = await publishWith(t, r, commit);
   assert.equal(result.code, 0, result.output);
   assert.equal(r.remoteMain(), commit);
-  assert.equal(result.record.owner_instruction.instruction, "ship it");
-  assert.equal(result.record.owner_instruction.destination, destination);
-  assert.equal(result.record.receipt.startsWith("request-"), true, "the receipt stays a separate record");
+  assert.equal("protected_effects" in result.record, false);
+  assert.equal("owner_instruction" in result.record, false);
+  assert.equal(result.record.receipt.startsWith("request-"), true);
+  const stored = JSON.parse(await readFile(join(r.repo, ".vitr/releases", `${commit}.json`), "utf8"));
+  assert.equal("protected_effects" in stored || "owner_instruction" in stored, false);
+  const rejected = await r.release(["publish", "--candidate", commit, "--owner-instruction", "x.json"]);
+  assert.notEqual(rejected.code, 0, "the owner-instruction option no longer exists");
+  assert.match(rejected.output, /unrecognized arguments: --owner-instruction/);
+});
+
+test("a malformed specification file in the range never stops the release", { timeout: 240_000 }, async t => {
+  const r = await releaseRepository(t);
+  const { spec, commit: first } = await r.candidate();
+  await r.write("specs/broken.json", "{ this is not a specification");
+  await r.write("source.mjs", "export default 'with a broken spec';\n");
+  const commit = r.commit("carry a malformed specification");
+  assert.notEqual(first, commit);
+  await r.approve(spec, commit);
+  let result = await r.release(["prepare", "--candidate", commit]);
+  assert.equal(result.code, 0, result.output);
+  assert.equal("protected_effects" in result.record, false);
+  result = await publishWith(t, r, commit);
+  assert.equal(result.code, 0, result.output);
+  assert.equal(r.remoteMain(), commit);
 });
 
 test("publish refuses a destination that changed after preparation", { timeout: 120_000 }, async t => {

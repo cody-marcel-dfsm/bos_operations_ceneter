@@ -175,7 +175,9 @@ test("skills and instructions describe one Vitr flow and keep the owner's standi
   assert.match(agents, /## Public API version request gate/);
   assert.match(agents, /`Vault\/` is private maintainer material/);
   assert.match(agents, /Builds run deterministic steps only/);
-  assert.match(agents, /boc-owner-instruction\/1/);
+  assert.doesNotMatch(agents, /boc-owner-instruction|--owner-instruction/);
+  assert.match(agents, /settles them in the\s+sealed specification at proposal time/);
+  assert.match(agents, /The release tool reads no specification/);
   assert.match(agents, /spending-approval questions/);
   assert.match(agents, /never IDE- or\s+client-specific/);
   for (const name of ["operations-center-implementation", "operations-center-planning", "operations-center-review", "ship-it"]) {
@@ -188,6 +190,12 @@ test("skills and instructions describe one Vitr flow and keep the owner's standi
     assert.equal(await read(path), await read(path.replace(/^\.claude\//, ".agents/")), `${path} mirrors .agents`);
   }
   const reviewer = await read("tools/vitr-reviewer.md");
+  const shipIt = await read(".agents/skills/ship-it/SKILL.md");
+  for (const [name, text] of [["AGENTS.md", agents], ["ship-it", shipIt], ["tools/vitr-reviewer.md", reviewer]]) {
+    assert.doesNotMatch(text, /boc-owner-instruction|--owner-instruction|records the protected effects/, name);
+    assert.match(text, /reads no\s+specification/, name);
+    assert.match(text, /proposal time/, name);
+  }
   for (const rule of ["Architecture and family boundaries", "Repository execution boundary", "Vault privacy",
     "Customer package isolation", "Release-only client delivery", "Public API version request gate", "Protected effects",
     "## The reviewer itself", "decisions 0002", "0003"]) assert.ok(reviewer.includes(rule), rule);

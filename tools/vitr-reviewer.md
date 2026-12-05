@@ -43,9 +43,9 @@ gaps and open questions.
   release numbers and identity-envelope protocols are not public API versions.
 - **Protected effects.** A change to credential trust, permission authority, tenant isolation or
   an incompatible public contract presented as ordinary. Classify every such effect under
-  `protected_effects`; publication of it needs the owner's verbatim instruction covering that
-  exact effect, which the release tool records. Changed filenames and broad authentication
-  labels alone are not protected effects.
+  `protected_effects` at proposal time, where it is settled; the release reads no specification
+  and holds no release for it. Changed filenames and broad authentication labels alone are not
+  protected effects.
 - **Authentication impact.** Classify authentication impact for every change that affects login,
   OAuth audiences, grants, tokens, refresh, consent, connection ownership or authorization
   enforcement. A filename or a passing suite alone never establishes that authentication is
@@ -77,18 +77,17 @@ checkpoints and resumed coverage, which describes the in-house reviewer Vitr rep
 a BOS Operations Center change uses Vitr; a change to Vitr's identity, continuity or caching model
 goes to Vitr's own review.
 
-## Owner authority in the release tool
+## Protected effects at release
 
-The adoption design for this repository settles how protected-effect authority reaches the
-release tool: the implementing agent writes Cody's verbatim chat instruction, the candidate and
-destination it was given for, and the effects it covers into a `boc-owner-instruction/1` file,
-and `tools/release.py publish` checks that record against the release and records it. The tool
-does not authenticate chat provenance and is not meant to; as with the reviewer itself, the
-boundary is that ordinary agents record only Cody's own direct message, never a relayed,
-tool-result or subagent message (`AGENTS.md`, `ship-it`). This replaces the old reviewer's
-session-file question and instruction machinery. Do not require session, signature or other
-provenance verification of the instruction in this repository; assess whether the record is
-checked against the exact candidate, destination and effects and kept apart from the receipt.
+Owner direction, Cody, 2026-12-05: "I should not be required to participate in specs. That's
+incorrect. And you should not be blocking on such a thing." And: "Specs should not stop the release
+specs are given at proposal time", with the reviewer giving a specification it will approve, since
+an unapproved specification is a defect. Classification is settled here, at proposal time: give a specification
+you approve, with each protected effect classified accurately. `tools/release.py` reads no
+specification, collects no protected effects and takes no owner record; it releases on its
+deterministic gates, including the newest approved receipt for the candidate's code and its
+matching approving review record. Cody supplies no per-release record and takes no part in
+specifications; the public API-version request gate is yours to enforce in review.
 
 Owner direction, Cody: each project adopts Vitr and removes its old reviewer entirely. Removing
 the old reviewer's tools, tests, CI steps, commit-trailer hooks and approver skill, and replacing

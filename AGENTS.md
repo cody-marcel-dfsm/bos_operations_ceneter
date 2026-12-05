@@ -279,9 +279,11 @@ specific protected-publication authority remains independent.
   reject technical defects and unrequested public API versions. Authentication
   labels, filenames and ordinary compatible corrections create no human gate.
 - Vitr's reviewer classifies concrete credential-trust, permission-authority,
-  tenant-isolation or incompatible-public-contract effects. Missing authority for
-  such an effect leaves review, commits and the release branch available; only the
-  fast-forward of main checks it.
+  tenant-isolation or incompatible-public-contract effects and settles them in the
+  sealed specification at proposal time. The release reads no specification and
+  holds no release for protected effects or an owner record (owner direction, Cody,
+  2026-12-05: "Specs should not stop the release specs are given at proposal
+  time").
 - Every implementation, fix, refactor, test, documentation, generated-package and
   release change uses the `operations-center-implementation` workflow. A code change
   is complete when `tools/vitr review` returns `APPROVED` for the committed
@@ -297,27 +299,24 @@ specific protected-publication authority remains independent.
   `origin/main`; a release version greater than published main's, or an exact
   release-line transition that published main's `package-manifest.json` already
   declares, carried by every canonical and generated version and host manifest; an
-  approved receipt in `.vitr/receipts/` for the candidate's code whose approving
-  review record matches its specification, code and request (a range whose code is
-  unchanged needs none); and passing `check`, `check:privacy`, `check:publication`
+  the newest approved receipt in `.vitr/receipts/` for the candidate's code whose
+  approving review record matches its specification seal, code, commit and request
+  (a range whose code is unchanged needs none; no specification file is read); and passing `check`, `check:privacy`, `check:publication`
   and `check:history` over the range. It then pushes the exact candidate to
-  `release/<version>` and records the baseline, the destination repository and the
-  range's protected effects; release refs are version-named, never IDE- or
+  `release/<version>` and records the baseline and the destination repository;
+  release refs are version-named, never IDE- or
   client-specific, and an existing release ref at another commit needs a new version.
 - `npm run release:publish -- --candidate <sha>` waits, with a deadline, for the
   `publication-safety.yml` push run of that commit on that release branch to
   succeed, read over GitHub's unauthenticated public REST API, then fast-forwards
   main with `--force-with-lease` on the prepared baseline and reads it back. It
   refuses when origin's URL changed since preparation.
-- Protected effects are collected over the whole release range: every version of
-  every specification the range added or changed, and every completed review of
-  them. They never retire within a range. Such a range is prepared and its release
-  branch tested like any other, and `release:publish` fast-forwards main only with
-  `--owner-instruction <file>`, a `boc-owner-instruction/1` JSON record holding
-  Cody's verbatim chat instruction, the exact candidate it was given for, its
-  destination (`<owner>/<repository>:refs/heads/main`) and the effects it covers;
-  publish records it with the release, apart from the Vitr receipt. Cody's own "approved", "ship it" or "send it" covering the prepared
-  release and its described effects is that instruction.
+- Protected effects are settled by Vitr at proposal time, in the sealed
+  specification. The release tool reads no specification, collects no protected
+  effects and takes no owner record: a range whose specifications classify
+  protected effects prepares and publishes on the gates above like any other
+  (owner direction, Cody, 2026-12-05: "I should not be required to participate in
+  specs. That's incorrect. And you should not be blocking on such a thing.").
 - Application repositories own their own reviewers, reviewer instructions,
   architecture and approval services.
 

@@ -10,21 +10,21 @@ prepare       the candidate is clean canonical main, fast-forwards the fetched
               code and passes the package, privacy, public-path and publication-history
               checks over the range; the exact candidate is then pushed to
               refs/heads/release/<package.json version>, and the prepared record binds
-              the baseline, the destination repository and the range's protected effects.
+              the baseline and the destination repository.
 publish       once the publication-safety.yml push run for that commit on that
               release branch completes with success, main is fast-forwarded to the
               candidate with a lease on the prepared baseline and read back.
 
-A range with protected effects (listed by any version of any specification in
-the range, or classified by any completed review of one) is prepared like any
-other; publishing it needs --owner-instruction with the owner's verbatim
-instruction covering those effects, which publish records apart from the receipt.
+The release reads no specification. Vitr settles protected effects in the sealed
+specification at proposal time (owner direction, Cody, 2026-12-05: "Specs should not
+stop the release specs are given at proposal time and the oracle should give a spec
+it will approved. Unapproved specs are a huge defect"), so no range specification,
+protected effect or owner record holds a release.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -58,7 +58,6 @@ DIGEST = (
 )
 PROTECTED = ("import json,sys\nfrom pathlib import Path\nfrom vitr import config\n"
              "print(json.dumps(config.load(Path(sys.argv[1])).protected_effects))\n")
-SPECS = "import sys\nfrom pathlib import Path\nfrom vitr import config\nprint(config.load(Path(sys.argv[1])).specs)\n"
 
 
 class ReleaseError(Exception):
@@ -229,8 +228,9 @@ def read_records(paths) -> list[dict]:
     return records
 
 
-def approved_receipt(root: Path, digest: str, seals) -> dict:
-    """The approved Vitr receipt for this code, preferring one of the range's specifications."""
+def approved_receipt(root: Path, digest: str) -> dict:
+    """The newest approved Vitr receipt for this code (by its recorded time), with its matching
+    approving review record. The release reads no specification."""
     found = []
     for receipt in read_records(sorted((root / ".vitr" / "receipts").glob("*.json"))):
         if receipt.get("kind") == "vitr-receipt/1" and receipt.get("code_sha256") == digest:
@@ -239,8 +239,18 @@ def approved_receipt(root: Path, digest: str, seals) -> dict:
             found.append(receipt)
     if not found:
         raise ReleaseError(f"No approved Vitr receipt covers this candidate's code ({digest}); run tools/vitr review")
-    in_range = [receipt for receipt in found if receipt["spec"] in seals]
-    return (in_range or found)[-1]
+    receipt = max(enumerate(found), key=lambda item: (str(item[1].get("time") or ""), item[0]))[1]
+    protected = tuple(json.loads(vitr_python(root, PROTECTED)))
+    runs = read_records(sorted((root / ".vitr" / "runs").glob("*/run.json")))
+    approving = [r for r in runs if r.get("step") == "review" and r.get("status") == "COMPLETE"
+                 and r.get("verdict") == "APPROVED" and r.get("request_sha256") == receipt["request_sha256"]
+                 and r.get("spec") == receipt["spec"] and r.get("code_sha256") == receipt["code_sha256"]
+                 and r.get("commit") == receipt["commit"]
+                 and valid_classifications(r.get("classifications"), protected)]
+    if not approving:
+        raise ReleaseError("The approving review's run record or classifications are missing or do not "
+                           "match the receipt's specification, code and request")
+    return receipt
 
 
 def valid_classifications(value, protected: tuple[str, ...]) -> bool:
@@ -249,77 +259,6 @@ def valid_classifications(value, protected: tuple[str, ...]) -> bool:
     effects = value.get("protected_effects")
     return (all(value.get(key) in allowed for key, allowed in CLASSIFICATION_VALUES.items())
             and isinstance(effects, list) and all(effect in protected for effect in effects))
-
-
-def range_specs(root: Path, baseline: str, candidate: str) -> dict[str, dict]:
-    """Every version of every specification any commit in the range added or changed,
-    including versions later revised or deleted, keyed by seal."""
-    directory = vitr_python(root, SPECS).rstrip("/") + "/"
-    found: dict[str, dict] = {}
-    for commit in git(root, "rev-list", "--reverse", f"{baseline}..{candidate}").splitlines():
-        changed = git(root, "diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "-m",
-                      "--diff-filter=AM", commit, "--", directory).splitlines()
-        for path in dict.fromkeys(changed):
-            if path.endswith(".json"):
-                spec = show_json(root, commit, path)
-                found[str(spec.get("seal"))] = {"path": path, "commit": commit, "spec": spec}
-    return found
-
-
-def protected_effects(root: Path, specs: dict[str, dict], receipt: dict | None) -> dict[str, list[str]]:
-    """Every protected effect in the range: those any range specification version lists and
-    those any completed review of one classified. Effects never retire within a range."""
-    protected = tuple(json.loads(vitr_python(root, PROTECTED)))
-    effects: dict[str, set[str]] = {}
-    for seal, entry in specs.items():
-        listed = (entry["spec"].get("classifications") or {}).get("protected_effects") or []
-        if listed:
-            effects.setdefault(f"{entry['path']} at {entry['commit'][:12]}", set()).update(listed)
-    runs = [record for record in read_records(sorted((root / ".vitr" / "runs").glob("*/run.json")))
-            if record.get("step") == "review" and record.get("status") == "COMPLETE"]
-    if receipt is not None:
-        if receipt.get("spec") not in specs:
-            raise ReleaseError("The receipt's specification is not one the release range carries")
-        approving = [r for r in runs if r.get("request_sha256") == receipt["request_sha256"]
-                     and r.get("verdict") == "APPROVED" and r.get("spec") == receipt["spec"]
-                     and r.get("code_sha256") == receipt["code_sha256"] and r.get("commit") == receipt["commit"]
-                     and valid_classifications(r.get("classifications"), protected)]
-        if not approving:
-            raise ReleaseError("The approving review's run record or classifications are missing or do not "
-                               "match the receipt's specification, code and request")
-    for record in runs:
-        if record.get("spec") in specs:
-            classifications = record.get("classifications")
-            if not valid_classifications(classifications, protected):
-                raise ReleaseError(f"Review {record.get('run')} has no valid classifications")
-            listed = classifications.get("protected_effects") or []
-            if listed:
-                effects.setdefault(f"review {record.get('run')}", set()).update(listed)
-    return {source: sorted(names) for source, names in effects.items()}
-
-
-def owner_instruction_record(path: Path, candidate: str, destination: str, effects: dict[str, list[str]]) -> dict:
-    """The owner's verbatim instruction, given for this candidate and destination, covering every effect."""
-    try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
-        raise ReleaseError(f"The owner instruction file is not readable JSON: {error}") from None
-    if not isinstance(document, dict) or document.get("kind") != "boc-owner-instruction/1":
-        raise ReleaseError("The owner instruction must be a boc-owner-instruction/1 record")
-    text = document.get("instruction")
-    if not isinstance(text, str) or not text.strip():
-        raise ReleaseError("The owner instruction record has no verbatim instruction")
-    if document.get("candidate") != candidate:
-        raise ReleaseError("The owner instruction was given for a different candidate")
-    if document.get("destination") != destination:
-        raise ReleaseError(f"The owner instruction names a different destination than {destination}")
-    required = {name for names in effects.values() for name in names}
-    covered = document.get("effects")
-    if not isinstance(covered, list) or not required <= set(covered):
-        raise ReleaseError("The owner instruction does not cover: "
-                           + ", ".join(sorted(required - set(covered if isinstance(covered, list) else []))))
-    return {"instruction": text, "effects": sorted(set(covered)), "candidate": candidate, "destination": destination,
-            "sha256": hashlib.sha256(text.encode()).hexdigest(), "source": str(path)}
 
 
 # Safety checks -------------------------------------------------------------
@@ -418,24 +357,20 @@ def prepare(root: Path, candidate: str) -> dict:
         raise ReleaseError(f"{branch} already exists at {existing[0]}; release a new version")
     digest = code_digest(root, candidate)
     # Non-code changes leave the reviewed code, and so its receipt, unaffected.
-    specs = range_specs(root, baseline, candidate)
-    receipt = None if digest == code_digest(root, baseline) else approved_receipt(root, digest, specs)
-    effects = protected_effects(root, specs, receipt)
+    receipt = None if digest == code_digest(root, baseline) else approved_receipt(root, digest)
     checks = safety_checks(root, baseline, candidate)
     if not existing:
         git(root, "push", "--quiet", REMOTE, f"{candidate}:refs/heads/{branch}")
     record = {"kind": "boc-release/1", "candidate": candidate, "baseline": baseline, "branch": branch,
               **versions, "code_sha256": digest, "receipt": receipt and receipt.get("request_sha256"),
-              "safety_checks": checks, "destination": target,
-              "protected_effects": effects, "owner_instruction": None, "prepared": utc_now()}
+              "safety_checks": checks, "destination": target, "prepared": utc_now()}
     path = record_path(root, candidate)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return record
 
 
-def publish(root: Path, candidate: str, deadline_seconds: int, interval: float,
-            owner_instruction: Path | None = None) -> dict:
+def publish(root: Path, candidate: str, deadline_seconds: int, interval: float) -> dict:
     path = record_path(root, candidate)
     if not HEX40.match(candidate) or not path.is_file():
         raise ReleaseError("No prepared release for this candidate; run release:prepare first")
@@ -443,14 +378,6 @@ def publish(root: Path, candidate: str, deadline_seconds: int, interval: float,
     if record.get("candidate") != candidate or destination(root) != record.get("destination"):
         raise ReleaseError("The release destination changed since preparation; prepare again")
     repository = record["destination"]["repository"]
-    effects = record.get("protected_effects") or {}
-    instruction = None
-    if effects:
-        if owner_instruction is None:
-            listed = "; ".join(f"{source}: {', '.join(names)}" for source, names in effects.items())
-            raise ReleaseError("Protected effects need --owner-instruction with the owner's verbatim "
-                               f"instruction covering them: {listed}")
-        instruction = owner_instruction_record(owner_instruction, candidate, f"{repository}:refs/heads/main", effects)
     deadline = time.monotonic() + deadline_seconds
     while True:
         try:
@@ -476,7 +403,7 @@ def publish(root: Path, candidate: str, deadline_seconds: int, interval: float,
     if not remote or remote[0] != candidate:
         raise ReleaseError(f"Remote main reads back {remote[:1]}, not {candidate}")
     git(root, "fetch", "--quiet", REMOTE, f"+refs/heads/main:{BASELINE}")
-    record.update(published=utc_now(), run=latest.get("html_url"), main=remote[0], owner_instruction=instruction)
+    record.update(published=utc_now(), run=latest.get("html_url"), main=remote[0])
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return record
 
@@ -492,7 +419,6 @@ def main(argv: list[str] | None = None) -> int:
     first.add_argument("--candidate", required=True)
     second = commands.add_parser("publish", help="wait for CI, then fast-forward main")
     second.add_argument("--candidate", required=True)
-    second.add_argument("--owner-instruction", type=Path)
     second.add_argument("--deadline", type=int, default=1800, help="seconds to wait for CI")
     second.add_argument("--interval", type=float, default=15.0, help="seconds between status reads")
     args = parser.parse_args(argv)
@@ -505,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "prepare":
             result = prepare(root, args.candidate)
         else:
-            result = publish(root, args.candidate, args.deadline, args.interval, args.owner_instruction)
+            result = publish(root, args.candidate, args.deadline, args.interval)
     except (ReleaseError, OSError, ValueError, KeyError) as error:
         print(f"release: {error}", file=sys.stderr)
         return 1

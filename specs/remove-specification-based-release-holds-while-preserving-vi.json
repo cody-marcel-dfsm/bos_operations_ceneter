@@ -1,0 +1,101 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Release preparation and publication do not enumerate or parse specification files or accumulate protected effects from specifications or review history. Synthetic ranges containing protected classifications, revised specifications or malformed specification JSON can prepare and publish when all remaining gates pass.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Remove the owner-instruction CLI option, validation and recording machinery. Newly prepared and published release records contain neither protected_effects nor owner_instruction, and publication requires no owner record.",
+      "id": "A2"
+    },
+    {
+      "criterion": "For changed code, select the newest matching Vitr receipt without preference for specifications in the release range. Require its corresponding COMPLETE, APPROVED review record with matching specification seal, code digest, commit and request, retaining valid-classification checks. Missing, malformed or mismatched required evidence fails closed. An opaque receipt specification seal need not identify a file in the release range.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Preserve clean canonical-main checks, exact candidate binding, fetched-baseline ancestry, version consistency and declared transitions, release-ref collision refusal, destination binding and all four safety checks before pushing. Unchanged code continues to require no new receipt.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Preserve exact repository, candidate, branch and push-event CI matching, newest-run selection, failure and timeout refusal, prepared-baseline lease, remote readback and tracking-ref refresh.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Release documentation and maintainer instructions consistently state that Vitr settles protected-effect classifications at proposal time and the release tool reads no specification or requires an owner record. Preserve proposal, test and completed-review requirements, deterministic build specification checks, public API version consent, privacy, repository boundaries and release-only delivery.",
+      "id": "A6"
+    }
+  ],
+  "base": "93fadf1dcb3a0be03d8373070f52a8dfde522229",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "boc-release/1 internal prepared and published records: remove protected_effects and owner_instruction fields",
+    "Retire boc-owner-instruction/1 release input"
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
+    "specs/replace-the-in-house-reviewer-with-pinned-vitr-and-preserve-.json",
+    "tools/release.py",
+    "tools/vitr-reviewer.md",
+    ".agents/skills/ship-it/SKILL.md",
+    "tests/release-tool.test.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "tests/helpers/vitr-fixture.mjs",
+    ".github/workflows/publication-safety.yml",
+    "vitr.toml",
+    "package.json"
+  ],
+  "scope": [
+    "tools/release.py",
+    "AGENTS.md",
+    ".agents/skills/ship-it/SKILL.md",
+    "tools/vitr-reviewer.md",
+    "tests/release-tool.test.mjs",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "seal": "c3a5115b04b50d33653f0a9daf0b854dd2ced09769af19a00fcf81973d28426d",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-05T19:28:07Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Use synthetic repositories and the local CI-status server to reproduce the protected-effect hold and malformed-spec failure before repair, then prove successful preparation and publication without owner records or removed fields. Cover newest receipt selection across different seals, receipt/run binding failures, unchanged-code applicability and all retained release refusals; replace the obsolete range-membership refusal with successful digest-bound receipt admission.",
+      "target": "tests/release-tool.test.mjs"
+    },
+    {
+      "covers": [
+        "A6"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify consistent revised instructions across AGENTS.md, ship-it and reviewer guidance while retaining Vitr workflow, deterministic build policy, standing safeguards and customer-package isolation assertions.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Remove specification-based release holds while preserving Vitr receipt verification",
+  "verdict": "APPROVED"
+}
