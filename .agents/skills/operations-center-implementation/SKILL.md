@@ -184,6 +184,10 @@ The private reviewer configuration names the model its isolated reviewer runs in
    publication. Keep the version-matched screenshot and its review receipt that
    binds its SHA-256 to the observed native action and surface; file presence alone
    is never acceptance.
+   Fix every broken test, check or tool you discover during the work, whoever introduced it,
+   and commit and validate the repair with the change (owner direction, Cody,
+   2026-12-09: "who touchs a file is irrlevent. If you discover something broken it
+   should be fixed.").
 9. Update issue history with root cause, resolution, evidence, and prevention
    guidance when the work fixes or materially reclassifies an issue.
 10. Commit, run `tools/vitr review <spec>` and repair until `APPROVED`.

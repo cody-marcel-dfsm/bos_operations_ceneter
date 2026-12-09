@@ -1,0 +1,66 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Working steps, step 8, quotes the dated 2026-12-09 owner direction and positively requires fixing every broken test, check or tool discovered during the work, regardless of who introduced it, and committing and validating the repair with the change.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The Claude implementation skill remains byte-for-byte identical to the canonical agents implementation skill.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The existing standing-rules test asserts the new validation rule, fails against the original skill, and passes with the corrected skills; every test in the selected file runs and passes.",
+      "id": "A3"
+    }
+  ],
+  "base": "cb031db5281cf92860fae9a5c633e51d0d173623",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    ".agents/skills/operations-center-implementation/SKILL.md",
+    ".claude/skills/operations-center-implementation/SKILL.md",
+    "tests/vitr-adoption.test.mjs",
+    "tools/vitr-reviewer.md",
+    "vitr.toml"
+  ],
+  "scope": [
+    ".agents/skills/operations-center-implementation/SKILL.md",
+    ".claude/skills/operations-center-implementation/SKILL.md",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "seal": "0ddbd65f1d8dbead2c42f3e8d2bcb3c7c65424ee7714d37e128ae980bc539f75",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-09T23:15:10Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Extend the existing standing-rules assertion to cover the dated quote and repair obligation, retain mirror equality coverage, demonstrate fail-before/pass-after, and run the complete selected file through node-complete.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Require repair of breakage discovered during validation",
+  "verdict": "APPROVED"
+}

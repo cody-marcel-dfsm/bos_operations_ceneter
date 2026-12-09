@@ -185,6 +185,11 @@ test("skills and instructions describe one Vitr flow and keep the owner's standi
     assert.match(skill, /## Validation delivery limits/, name);
     assert.match(skill, /## Release-only client delivery/, name);
   }
+  const implementation = await read(".agents/skills/operations-center-implementation/SKILL.md");
+  const validationStep = implementation.slice(implementation.indexOf("8. Run the specification's tests"), implementation.indexOf("9. Update issue history"));
+  assert.match(validationStep, /Fix every broken test, check or tool you discover during the work, whoever introduced it/);
+  assert.match(validationStep, /commit and validate the repair with the change/);
+  assert.match(validationStep, /2026-12-09: "who touchs a file is irrlevent\. If you discover something broken it\s+should be fixed\."/);
   for (const path of execFileSync("git", ["ls-files", ".claude/skills"], { cwd: line, encoding: "utf8" }).split("\n").filter(Boolean)) {
     assert.equal(await read(path), await read(path.replace(/^\.claude\//, ".agents/")), `${path} mirrors .agents`);
   }
