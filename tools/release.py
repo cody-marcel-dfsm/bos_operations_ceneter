@@ -15,8 +15,8 @@ publish       once the publication-safety.yml push run for that commit on that
 
 The release reads no specification. Vitr settles protected effects in the sealed
 specification at proposal time (owner direction, Cody, 2026-12-05: "Specs should not
-stop the release specs are given at proposal time and the oracle should give a spec
-it will approved. Unapproved specs are a huge defect"), so no range specification,
+stop the release specs are given at proposal time"); Vitr issues a specification it
+will approve, and an unapproved specification is a defect, so no range specification,
 protected effect or owner record holds a release.
 """
 

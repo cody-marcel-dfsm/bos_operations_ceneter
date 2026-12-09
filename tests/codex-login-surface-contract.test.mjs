@@ -38,6 +38,7 @@ test("generated contracts require durable product-owned OAuth resources", async 
   assert.equal(login.package_binding_acceptance.authenticated_business_execution_required, true);
   assert.equal(login.package_binding_acceptance.rejected_refresh_token_behavior, "HOST_REAUTHENTICATION_ACTION");
   assert.equal(login.package_binding_acceptance.startup_timeout_sec, 180);
+  assert.equal(login.visual_acceptance.review_required_fields.reviewer, "VITR");
   assert.equal(connection.connection_policy, "EACH_PRODUCT_OWNS_ONE_SCOPED_MCP");
   assert.ok(connection.products.every(({ codex_mcp_startup_timeout_sec }) =>
     codex_mcp_startup_timeout_sec === 180
@@ -69,7 +70,7 @@ test("Codex login evidence remains pending without native UI evidence", async ()
   assert.equal(/openai|chatgpt/i.test(JSON.stringify(report.package_binding)), false);
   assert.match(report.failure, /screenshot is missing/);
 });
-test("Codex login evidence accepts a matching screenshot and Oracle receipt", async t => {
+test("Codex login evidence accepts a matching screenshot and Vitr receipt", async t => {
   const directory = await temporaryDirectory(t, "bos-codex-login-");
   const screenshot = join(directory, `${product.version}-connect-button.png`);
   const review = join(directory, `${product.version}-connect-button.review.json`);
@@ -86,13 +87,19 @@ test("Codex login evidence accepts a matching screenshot and Oracle receipt", as
     surface: "GPT_PLUGIN_DETAIL",
     visible_action: "Connect",
     observed_authorization_target: "https://dfsm.ai/api/v1/mcp/oauth/authorize",
-    reviewer: "ORACLE",
+    reviewer: "VITR",
     verdict: "APPROVED"
   }));
   const report = await verifyCodexLoginEvidence({ screenshot, review });
   assert.equal(report.ok, true);
   assert.equal(report.visible_action, "Connect");
   assert.equal(report.observed_authorization_target, "https://dfsm.ai/api/v1/mcp/oauth/authorize");
+  // The retired reviewer name is refused on an otherwise identical receipt.
+  const receipt = JSON.parse(await readFile(review, "utf8"));
+  await writeFile(review, JSON.stringify({ ...receipt, reviewer: "ORACLE" }));
+  const retired = await verifyCodexLoginEvidence({ screenshot, review });
+  assert.equal(retired.ok, false);
+  assert.match(retired.failure, /Vitr visual review receipt does not match/);
 });
 test("Codex login evidence rejects an OpenAI authorization target", async t => {
   const directory = await temporaryDirectory(t, "bos-codex-login-wrong-target-");
@@ -111,7 +118,7 @@ test("Codex login evidence rejects an OpenAI authorization target", async t => {
     surface: "GPT_PLUGIN_DETAIL",
     visible_action: "Connect",
     observed_authorization_target: "https://auth.openai.com/about-you",
-    reviewer: "ORACLE",
+    reviewer: "VITR",
     verdict: "APPROVED"
   }));
   const report = await verifyCodexLoginEvidence({ screenshot, review });

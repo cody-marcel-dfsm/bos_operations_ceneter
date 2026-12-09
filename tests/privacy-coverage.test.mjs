@@ -16,7 +16,7 @@ async function fixture(t) {
   await mkdir(join(projectRoot,"Vault/tmp"),{recursive:true});
   const root = await mkdtemp(join(projectRoot,"Vault/tmp/pc-"));
   t.after(() => rm(root, {recursive: true, force: true}));
-  const directory = join(root, ".git", "oracle", "privacy-coverage");
+  const directory = join(root, ".git", "privacy-coverage");
   const paths = [join(root, "a.txt"), join(root, "b.txt"), join(root, "c.txt")];
   for (const path of paths) await writeFile(path, "synthetic safe bytes");
   let calls = [];
@@ -335,13 +335,13 @@ test("canonical FIFO retains exact findings and input identities against the ret
   assert.notEqual(referenceSource,source);const reference=await import("data:text/javascript;base64,"+Buffer.from(referenceSource).toString("base64"));
   const scan=async(path,body)=>{await new Promise(resolve=>setTimeout(resolve,body.length*20));return path.endsWith("b.txt")?["synthetic retained failure"]:[];};
   const contextFor=async path=>({snapshot:path.slice(-5)}),policy={rules:"exact-dispatch-equivalence"};
-  const before=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,".git/oracle/reference"),candidates:paths,policy,contextFor,scan,concurrency:2});
+  const before=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,".git/privacy-reference"),candidates:paths,policy,contextFor,scan,concurrency:2});
   const after=await f.run({candidates:[...paths].reverse(),policy,contextFor,scan,concurrency:2});
   assert.deepEqual(after.findings,before.findings);
   const observations=result=>result.report.files.map(({path,sha256,mode,outcome})=>({path,sha256,mode,outcome}));assert.deepEqual(observations(after),observations(before));
   const inputs=async directory=>(await Promise.all((await readdir(join(directory,"records"))).map(async name=>JSON.parse(await readFile(join(directory,"records",name))).input)))
     .map(({path,sha256,mode,policy_sha256,context_sha256})=>({path,sha256,mode,policy_sha256,context_sha256})).sort((a,b)=>a.path.localeCompare(b.path));
-  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,".git/oracle/reference")));assert(after.report.max_input_reads<=2);assert.equal(after.report.scanned,6);assert.equal(after.report.bridged,0);
+  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,".git/privacy-reference")));assert(after.report.max_input_reads<=2);assert.equal(after.report.scanned,6);assert.equal(after.report.bridged,0);
 });
 
 test("owned duration display rounds precision without changing evidence, integers, strings or other numeric data",()=>{
@@ -403,12 +403,12 @@ test("queued parent records retain large findings and exact coupled input/contex
   const referenceSource=source.replace("await persist(ordinal,path,async()=>{","await (async()=>{").replace("},Buffer.byteLength(raw)>64*1024);","})();");
   assert.notEqual(referenceSource,source);const reference=await import("data:text/javascript;base64,"+Buffer.from(referenceSource).toString("base64"));
   const finding="synthetic finding "+"x".repeat(70000),scan=async path=>path.endsWith("b.txt")?[finding]:[],contextFor=async path=>({exact:path.slice(-5)}),policy={rules:"exact-coupled-equivalence"};
-  const prior=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,".git/oracle/prior"),candidates:f.paths,policy,scan,contextFor,concurrency:2});
+  const prior=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,".git/privacy-prior"),candidates:f.paths,policy,scan,contextFor,concurrency:2});
   const result=await f.run({policy,scan,contextFor,concurrency:2});assert.deepEqual(result.findings,prior.findings);
   assert.deepEqual(result.report.files.map(({path,sha256,mode,outcome})=>({path,sha256,mode,outcome})),prior.report.files.map(({path,sha256,mode,outcome})=>({path,sha256,mode,outcome})));
   const inputs=async directory=>(await Promise.all((await readdir(join(directory,"records"))).map(async name=>JSON.parse(await readFile(join(directory,"records",name))).input)))
     .map(({path,sha256,mode,policy_sha256,context_sha256})=>({path,sha256,mode,policy_sha256,context_sha256})).sort((a,b)=>a.path.localeCompare(b.path));
-  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,".git/oracle/prior")));
+  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,".git/privacy-prior")));
   assert.equal(result.report.outcome,"FAILED");assert(result.report.max_active_persistence<=2);assert(result.report.max_awaiting_persistence<=2);
 });
 
@@ -455,4 +455,11 @@ test("worker source/rule mismatch and tampered input/context reply fail before o
     try{await assert.rejects(pool.run("sample.txt",Buffer.from("synthetic bytes"),{}),/identity mismatch/);}finally{await pool.close();}
   }
   await assert.rejects(createPrivacyScanPool({...options,count:9}),/Bounded/);
+});
+
+test("production privacy coverage caches under .git/privacy-coverage", async () => {
+  const {privacyCoverageDirectory} = await import("../scripts/check-customer-data.mjs");
+  assert.equal(privacyCoverageDirectory("/synthetic/root"), join("/synthetic/root", ".git", "privacy-coverage"));
+  const source = await readFile(new URL("../scripts/check-customer-data.mjs", import.meta.url), "utf8");
+  assert.match(source, /const directory = privacyCoverageDirectory\(root\);/);
 });

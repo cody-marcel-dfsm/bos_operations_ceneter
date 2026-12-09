@@ -224,7 +224,7 @@ export function codexLoginSurfaceContract(product) {
         surface: "GPT_PLUGIN_DETAIL",
         visible_action: "<allowed action label>",
         observed_authorization_target: product.oauth.authorization_endpoint,
-        reviewer: "ORACLE",
+        reviewer: "VITR",
         verdict: "APPROVED"
       },
       must_show: ["BOS authentication action", "dfsm.ai authorization target"]

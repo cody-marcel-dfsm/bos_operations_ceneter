@@ -224,6 +224,11 @@ export async function ownSourceFixtureIdentity(path, registry) {
   } catch { return null; }
 }
 
+// Privacy coverage results for this checkout, kept in Git's private directory.
+export function privacyCoverageDirectory(root) {
+  return join(root, ".git", "privacy-coverage");
+}
+
 export function normalizeSensitiveText(value) {
   return (value.toLowerCase().match(/[a-z0-9]+/gu) ?? []).join(" ");
 }
@@ -594,7 +599,7 @@ async function scanPrivacyCandidates(candidates, {describeOnly = false, assessTr
   const [commit, tree] = source.stdout.trim().split("\n");
   policy.context.scan = scanPrivacyFile.toString();
   if (describeOnly) return {kind: "boc-privacy-policy-description-v1", policy_sha256: privacyPolicyDigest(policy)};
-  const directory = join(root, ".git", "oracle", "privacy-coverage");
+  const directory = privacyCoverageDirectory(root);
   const currentCandidates = [...candidates].filter(path => !path.includes(`${join(root, "Vault", "index")}/`));
   const contextFor = async path => ({nativeProbe: await ownNativeProbeIdentity(path, nativeProbeIdentities),
     sourceFixture: await ownSourceFixtureIdentity(path, nativeProbeIdentities)});

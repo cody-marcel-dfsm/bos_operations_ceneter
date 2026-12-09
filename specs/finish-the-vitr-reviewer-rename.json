@@ -1,0 +1,100 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The canonical contract generator, generated login contract and evidence verifier consistently require reviewer VITR. A matching synthetic receipt passes; an otherwise identical ORACLE receipt fails. Existing screenshot, version, digest, surface, action, verdict and exact authorization-target checks remain effective.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Production privacy coverage uses .git/privacy-coverage; comparison fixtures use .git/privacy-reference and .git/privacy-prior. Cold scans and subsequent exact-result reuse preserve findings and existing custody protections without requiring migration of the old cache.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Tracked files outside specs contain no active references naming the reviewer Oracle. Scan exceptions are limited to the existing pinned historical fixture kind, published-history path references and explicit absence or rejection guards; broad file exemptions cannot conceal active references.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The release docstring describes Vitr without altering an attributed quotation to misrepresent its original wording. Current private authorities name Vitr and no longer direct use of the removed reviewer skill; historical records remain intact and private authorities remain untracked.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Focused regression evidence demonstrates fail-before/pass-after for the retired-name defect. The rename changes no public API version, authentication behavior, authorization boundary, customer package content or release admission behavior.",
+      "id": "A5"
+    }
+  ],
+  "base": "b1c5bf8463ad12dadf2465831466ddcda8b50227",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Codex login visual-review receipt: reviewer literal changes from ORACLE to VITR; schema_version remains 1."
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/conclusions/ISSUE_0001_CONCLUSION.md",
+    "Vault/docs/issues/conclusions/2026-09-16-bos-platform-native-auth-button.md",
+    "Vault/decisions/2026-08-29-codex-package-owned-mcp.md",
+    "Vault/decisions/2026-09-01-codex-registered-app-login-surface.md"
+  ],
+  "scope": [
+    "contracts/codex-login-surface.v1.json",
+    "scripts/lib/product-contracts.mjs",
+    "scripts/verify-codex-login-evidence.mjs",
+    "scripts/check-customer-data.mjs",
+    "tools/release.py",
+    "tests/codex-login-surface-contract.test.mjs",
+    "tests/privacy-coverage.test.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md"
+  ],
+  "seal": "7410c6fdaffdc93df154516fa3dac9396765dacf04894975108035f4032f2eea",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-09T23:29:13Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A5"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Prove canonical/generated contract agreement, acceptance of VITR, rejection of ORACLE and preservation of existing login-evidence validation.",
+      "target": "tests/codex-login-surface-contract.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Exercise production privacy coverage at its renamed location, cold/warm reuse, equivalent findings and existing protection against unsafe cached evidence.",
+      "target": "tests/privacy-coverage.test.mjs"
+    },
+    {
+      "covers": [
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Scan tracked content with narrowly bounded historical and guard exceptions; verify current authority naming through assertions that do not require private corpus files in CI, and preserve existing Vitr adoption gates.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Finish the Vitr reviewer rename",
+  "verdict": "APPROVED"
+}

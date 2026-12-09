@@ -247,6 +247,32 @@ test("instructions, skills and reviewer guidance state deterministic versioning 
   }
 });
 
+// The reviewer is Vitr. Only these exact historical identifiers and absence guards keep the retired name.
+const RETIRED_NAME_EXCEPTIONS = [
+  ["scripts/check-customer-data.mjs", /native\.kind !== "oracle-validation-record-v1"/g],
+  ["scripts/check-publication-history.mjs", /"tests\/oracle_spec_test\.py"/g],
+  ["tests/publication-history.test.mjs", /"tests\/oracle_spec_test\.py"/g],
+  ["tests/package-model.test.mjs", /\/oracle\|vitr\/i|\.agents\/skills\/oracle`|source\/platform\/oracle\/SKILL\.md`|\["oracle", "vitr"/g],
+  ["tests/codex-login-surface-contract.test.mjs", /reviewer: "ORACLE" \}/g],
+  // This file's own guard lines: absence assertions, the RETIRED list, these rows and the scan.
+  ["tests/vitr-adoption.test.mjs", /^.*(assert\.doesNotMatch\(|const RETIRED = |tracked\.some\(|^ {2}\["[^"]+", \/|names the reviewer Oracle|\/oracle\/i\.test\(text\)).*$/gm]
+];
+
+test("no tracked file outside specs names the reviewer Oracle", async () => {
+  const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: line, encoding: "utf8" }).split("\0")
+    .filter(path => path && !path.startsWith("specs/") && !/\.(png|jpe?g|gif|zip|ico|woff2?)$/i.test(path));
+  const offenders = [];
+  for (const path of tracked) {
+    let text = await read(path);
+    for (const [file, pattern] of RETIRED_NAME_EXCEPTIONS) if (file === path) text = text.replace(pattern, "");
+    if (/oracle/i.test(text)) offenders.push(path);
+  }
+  assert.deepEqual(offenders, []);
+  // The exceptions stay narrow: each still matches what it excuses.
+  for (const [file, pattern] of RETIRED_NAME_EXCEPTIONS) assert.match(await read(file), new RegExp(pattern.source, pattern.flags.replace("g", "")), file);
+  assert.match(await read("tools/release.py"), /Vitr settles protected effects/);
+});
+
 test("Vitr and its records stay out of customer packages and carry no private material", async () => {
   const tracked = execFileSync("git", ["ls-files", "clients", "products"], { cwd: line, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.equal(tracked.some(path => /vitr|oracle/i.test(path)), false);

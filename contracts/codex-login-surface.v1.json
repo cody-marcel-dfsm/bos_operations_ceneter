@@ -53,7 +53,7 @@
       "surface": "GPT_PLUGIN_DETAIL",
       "visible_action": "<allowed action label>",
       "observed_authorization_target": "https://dfsm.ai/api/v1/mcp/oauth/authorize",
-      "reviewer": "ORACLE",
+      "reviewer": "VITR",
       "verdict": "APPROVED"
     },
     "must_show": [

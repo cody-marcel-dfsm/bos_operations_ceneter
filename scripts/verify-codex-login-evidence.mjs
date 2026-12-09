@@ -113,7 +113,7 @@ export async function verifyCodexLoginEvidence(options = {}) {
       oauth_authorization_endpoint: product.oauth.authorization_endpoint,
       screenshot,
       review,
-      failure: "version-matched Oracle visual review receipt is missing or invalid"
+      failure: "version-matched Vitr visual review receipt is missing or invalid"
     };
   }
   const screenshotSha256 = createHash("sha256").update(image).digest("hex");
@@ -125,7 +125,7 @@ export async function verifyCodexLoginEvidence(options = {}) {
     receipt.surface === "GPT_PLUGIN_DETAIL" &&
     allowedActions.has(receipt.visible_action) &&
     receipt.observed_authorization_target === product.oauth.authorization_endpoint &&
-    receipt.reviewer === "ORACLE" &&
+    receipt.reviewer === "VITR" &&
     receipt.verdict === "APPROVED";
   return {
     schema_version: "1",
@@ -140,7 +140,7 @@ export async function verifyCodexLoginEvidence(options = {}) {
     observed_authorization_target: receiptValid ? receipt.observed_authorization_target : null,
     failure: receiptValid
       ? null
-      : "Oracle visual review receipt does not match the screenshot, BOS authentication action, and exact BOS authorization target"
+      : "Vitr visual review receipt does not match the screenshot, BOS authentication action, and exact BOS authorization target"
   };
 }
 
