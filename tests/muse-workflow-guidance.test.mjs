@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {readdir, readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {root} from '../scripts/lib/package-model.mjs';
+import {readSkillMetadata} from '../scripts/lib/skill-metadata.mjs';
 const read = path => readFile(`${root}/${path}`, 'utf8');
 const section = (text, title) => text.split(title)[1]?.split('\n## ')[0];
 const workflow = text => {
@@ -45,6 +47,8 @@ test('all five generated host packages retain exact workflow and scoped-feedback
       assert.equal(f, feedback); routing(f);
     }
   }
+  const aggregate = section(await read('clients/copilot/skills/submit-feedback/SKILL.md'), '### File in the scope that owns the broken surface');
+  assert.equal(aggregate, feedback); routing(aggregate);
 });
 test('canonical and generated skill files carry no organization name', async () => {
   const files = [];
@@ -63,4 +67,30 @@ test('canonical and generated skill files carry no organization name', async () 
   assert.deepEqual(offenders, []);
   const video = await read('source/capabilities/video-ad-generation/SKILL.md');
   assert.match(video, /the exact Lead Director scope from the authenticated skill-group/);
+});
+test('edited skills carry patched versions consistent across sources, generated copies and the release manifest', async () => {
+  const manifest = JSON.parse(await read('skill-release-manifest.json')).skills;
+  const canonical = {
+    'submit-feedback': readSkillMetadata(await read('source/platform/submit-feedback/SKILL.md')),
+    'video-ad-generation': readSkillMetadata(await read('source/capabilities/video-ad-generation/SKILL.md'))
+  };
+  assert.equal(canonical['submit-feedback'].version, '1.0.34');
+  assert.equal(canonical['video-ad-generation'].version, '1.0.17');
+  for (const [name, meta] of Object.entries(canonical)) {
+    assert.equal(manifest[name].version, meta.version);
+    assert.deepEqual(manifest[name].requires, meta.requires);
+    for (const [dependency, version] of Object.entries(meta.requires)) assert.equal(manifest[dependency].version, version);
+  }
+  const copies = ['clients/copilot/skills'];
+  for (const prefix of ['clients/claude/plugins', 'clients/codex/plugins', 'clients/copilot/products', 'clients/gemini/extensions', 'clients/muse/plugins']) for (const product of ['bos', 'education-center']) copies.push(`${prefix}/${product}/skills`);
+  for (const dir of copies) {
+    const generated = readSkillMetadata(await read(`${dir}/submit-feedback/SKILL.md`));
+    assert.equal(generated.version, canonical['submit-feedback'].version);
+    for (const [dependency, version] of Object.entries(generated.requires)) {
+      if (dependency in canonical['submit-feedback'].requires) assert.equal(version, canonical['submit-feedback'].requires[dependency]);
+      assert.equal(manifest[dependency].version, version);
+      if (existsSync(`${root}/${dir}/${dependency}/SKILL.md`)) assert.equal(readSkillMetadata(await read(`${dir}/${dependency}/SKILL.md`)).version, version);
+    }
+    for (const dependency of Object.keys(canonical['submit-feedback'].requires)) assert.ok(dependency in generated.requires);
+  }
 });
