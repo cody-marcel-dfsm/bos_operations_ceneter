@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readdir, readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {root} from '../scripts/lib/package-model.mjs';
 const read = path => readFile(`${root}/${path}`, 'utf8');
@@ -10,11 +10,11 @@ const workflow = text => {
 const routing = text => {
   assert.match(text, /Verify the current identity/);
   assert.match(text, /customer's configured feedback routing/);
-  assert.match(text, /ISM maintainer.*demo/is);
-  assert.match(text, /only when current\s+authenticated discovery or verified customer configuration/is);
+  assert.match(text, /only when current\s+authenticated discovery or verified\s+customer configuration/is);
   assert.match(text, /preserve a draft/i);
-  assert.match(text, /Never infer target authority/);
-  assert.doesNotMatch(text, /All feedback.*ISM queue/is);
+  assert.match(text, /Never infer target authority from a deployment URL/);
+  assert.doesNotMatch(text, /\bISM\b/);
+  assert.doesNotMatch(text, /maintainer working the demo/i);
 };
 test('workflow guidance exposes evidence, host limits, and honest financial execution states', async () => {
   workflow(section(await read('source/platform/bos-visual-output/SKILL.md'), '## Workflow execution display'));
@@ -45,4 +45,22 @@ test('all five generated host packages retain exact workflow and scoped-feedback
       assert.equal(f, feedback); routing(f);
     }
   }
+});
+test('canonical and generated skill files carry no organization name', async () => {
+  const files = [];
+  const walk = async dir => {
+    for (const entry of await readdir(`${root}/${dir}`, {withFileTypes: true})) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) await walk(path);
+      else if (/\.(md|mjs|cjs|js|json|ya?ml|toml)$/.test(entry.name) && (dir.startsWith('source') || /\/skills\//.test(path))) files.push(path);
+    }
+  };
+  for (const dir of ['source', 'clients', '.agents']) await walk(dir);
+  assert.ok(files.includes('source/capabilities/video-ad-generation/SKILL.md'));
+  assert.ok(files.includes('clients/copilot/skills/submit-feedback/SKILL.md'));
+  const offenders = [];
+  for (const path of files) if (/\bISM\b/.test(await read(path))) offenders.push(path);
+  assert.deepEqual(offenders, []);
+  const video = await read('source/capabilities/video-ad-generation/SKILL.md');
+  assert.match(video, /the exact Lead Director scope from the authenticated skill-group/);
 });

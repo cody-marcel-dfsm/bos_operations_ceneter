@@ -2,7 +2,7 @@
 name: submit-feedback
 description: Submit or draft private BOS product feedback with sanitized media, track its lifecycle, and discuss or complete an existing report through currently supported operations. Use for reviewing or reading feedback and comments, including staging feedback API questions and agent reports, product feedback, report session, feedback tracking, replies, and reporter completion.
 metadata:
-  version: "1.0.33"
+  version: "1.0.34"
   requires: "{\"bos-mcp-client\":\"1.0.16\",\"bos-workflow-orchestrator\":\"1.0.22\",\"feedback-next\":\"1.0.2\"}"
 ---
 
@@ -208,11 +208,10 @@ installation scope. Verify the current identity and the exact discovered target
 before filing. Follow the customer's configured feedback routing; never copy
 another customer's organization or connection into that route.
 
-For an ISM maintainer working the demo, use the staging queue only when current
-authenticated discovery or verified customer configuration identifies that queue
-as the authorized target. Preserve the affected demo context in sanitized evidence.
-If the target is unavailable or ambiguous, preserve a draft and report the missing
-routing evidence. Never infer target authority from a demo URL or this instruction.
+Use a feedback queue only when current authenticated discovery or verified
+customer configuration identifies it as the authorized target. If the target is
+unavailable or ambiguous, preserve a draft and report the missing routing
+evidence. Never infer target authority from a deployment URL or this instruction.
 
 Keep each new defect in its own item in the verified target scope. Link related
 items only through authorized operations. Report the filing target and any

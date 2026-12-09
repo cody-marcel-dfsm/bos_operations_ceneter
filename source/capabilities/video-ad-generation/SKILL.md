@@ -2,7 +2,7 @@
 name: video-ad-generation
 description: Generate and monitor a video advertisement from an approved brief through an authorized tenant-scoped BOS video capability.
 metadata:
-  version: "1.0.16"
+  version: "1.0.17"
   requires: "{\"bos-mcp-client\":\"1.0.16\"}"
 ---
 
@@ -20,7 +20,7 @@ BOS resolves the Video Ads subservice and authorized tool set per request.
 1. Require an approved brief revision and identify its intended aspect ratio,
    duration, language, and source assets.
 2. Call `video_ads_get_readiness` without execution-scope arguments. BOS derives
-   the exact ISM Lead Director scope from the authenticated skill-group
+   the exact Lead Director scope from the authenticated skill-group
    connection. Stop when Arcads, Drive delivery, or policy readiness is unavailable.
 3. Call `video_ads_list_options` and select only server-returned generation
    families, actors, situations, models, and output constraints.

@@ -1,0 +1,80 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Remove organization-specific demo routing from submit-feedback while preserving verified identity and target selection, customer-configured routing, draft preservation for unavailable or ambiguous targets, and prohibition on inferring authority from a deployment URL.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Remove the organization qualifier from video-ad-generation's Lead Director scope description without changing its execution, readiness, approval or recovery requirements.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Canonical skill source and generated skill copies contain no whole-word ISM. All five hosts and Copilot's aggregate submit-feedback copy retain equivalent generic routing guidance.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Patch-version both edited skills and propagate required dependent skill versions using the existing versioning tool. Regenerate clients, skill-release metadata and submission archives from canonical sources; publisher and legal notices remain unchanged.",
+      "id": "A4"
+    }
+  ],
+  "base": "41afe5eb48ad0e02775f276a409d3db7770c3545",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/conclusions/2026-09-25-cross-client-product-description-parity.md",
+    "source/platform/submit-feedback/SKILL.md",
+    "source/capabilities/video-ad-generation/SKILL.md",
+    "source/platform/bos-plugin-settings/SKILL.md",
+    "tests/muse-workflow-guidance.test.mjs",
+    "scripts/bump-skill-version.mjs",
+    "scripts/build-packages.mjs",
+    "scripts/lib/skill-release.mjs",
+    "products/bos/product.json",
+    "package-manifest.json",
+    "vitr.toml"
+  ],
+  "scope": [
+    "source/platform/submit-feedback/SKILL.md",
+    "source/capabilities/video-ad-generation/SKILL.md",
+    "source/**/SKILL.md (only dependency versions and propagated patch versions required by skill:version)",
+    "tests/muse-workflow-guidance.test.mjs",
+    "clients/** (deterministically regenerated outputs only)",
+    "skill-release-manifest.json",
+    "products/bos/openai/bos-skills.zip",
+    "products/education-center/openai/education-center-skills.zip"
+  ],
+  "seal": "dd74741d443574c5e5c1eea901c0aa3a16a9a9b44971b9b79485d5ec17e29b43",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-09T22:55:14Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Replace assertions requiring organization-specific routing with generic authority and draft-preservation assertions; reject whole-word matches across canonical skills and generated copies, including the video skill and Copilot aggregate; verify affected generated guidance and version/dependency metadata match canonical sources and the regenerated skill manifest. Demonstrate failure against the original source and success after regeneration.",
+      "target": "tests/muse-workflow-guidance.test.mjs"
+    }
+  ],
+  "title": "Remove organization-specific mentions from operating-system skills",
+  "verdict": "APPROVED"
+}
