@@ -1,0 +1,66 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Remove the two duplicated protected-effects sections from the repository reviewer instructions, retaining explicit protected-effect classification, authentication-impact classification and the public API version request gate.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Remove the duplicated protected-effect release-hold prose, associated December 5 quotations and specification-reading statements from AGENTS.md and ship-it. Retain the factual release gates, Vitr workflow, repository boundaries and release-only delivery rules.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Update the focused adoption tests to verify the removal and retained project rules. Demonstrate that the removal assertions fail against the base instructions and pass against the corrected instructions; retain unrelated adoption coverage.",
+      "id": "A3"
+    }
+  ],
+  "base": "e93b7bf785236bbd0a4378c89ef52035afc8f4ba",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
+    "tools/vitr-reviewer.md",
+    ".agents/skills/ship-it/SKILL.md",
+    "tests/vitr-adoption.test.mjs",
+    "vitr.toml",
+    "tools/release.py"
+  ],
+  "scope": [
+    "AGENTS.md",
+    ".agents/skills/ship-it/SKILL.md",
+    "tools/vitr-reviewer.md",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "seal": "51269a488dd55b07a964cb9c75ffef0140c7a5e2f6d50b27d73a5ec4031f91c0",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-09T22:42:15Z",
+    "vitr": "0.1.0.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify the scoped prose cleanup and retained classification, review and release instructions, with fail-before/pass-after regression evidence and all existing unrelated adoption checks passing.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Remove duplicated protected-effect and release policy prose",
+  "verdict": "APPROVED"
+}

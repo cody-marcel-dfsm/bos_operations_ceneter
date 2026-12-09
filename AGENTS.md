@@ -279,11 +279,8 @@ specific protected-publication authority remains independent.
   reject technical defects and unrequested public API versions. Authentication
   labels, filenames and ordinary compatible corrections create no human gate.
 - Vitr's reviewer classifies concrete credential-trust, permission-authority,
-  tenant-isolation or incompatible-public-contract effects and settles them in the
-  sealed specification at proposal time. The release reads no specification and
-  holds no release for protected effects or an owner record (owner direction, Cody,
-  2026-12-05: "Specs should not stop the release specs are given at proposal
-  time").
+  tenant-isolation or incompatible-public-contract effects in the sealed
+  specification.
 - Every implementation, fix, refactor, test, documentation, generated-package and
   release change uses the `operations-center-implementation` workflow. A code change
   is complete when `tools/vitr review` returns `APPROVED` for the committed
@@ -298,11 +295,11 @@ specific protected-publication authority remains independent.
   requires clean canonical `main` at the candidate and a fast-forward of the fetched
   `origin/main`; a release version greater than published main's, or an exact
   release-line transition that published main's `package-manifest.json` already
-  declares, carried by every canonical and generated version and host manifest; an
-  the newest approved receipt in `.vitr/receipts/` for the candidate's code whose
+  declares, carried by every canonical and generated version and host manifest; the
+  newest approved receipt in `.vitr/receipts/` for the candidate's code whose
   approving review record matches its specification seal, code, commit and request
-  (a range whose code is unchanged needs none; no specification file is read); and passing `check`, `check:privacy`, `check:publication`
-  and `check:history` over the range. It then pushes the exact candidate to
+  (a range whose code is unchanged needs none); and passing `check`, `check:privacy`,
+  `check:publication` and `check:history` over the range. It then pushes the exact candidate to
   `release/<version>` and records the baseline and the destination repository;
   release refs are version-named, never IDE- or
   client-specific, and an existing release ref at another commit needs a new version.
@@ -311,12 +308,6 @@ specific protected-publication authority remains independent.
   succeed, read over GitHub's unauthenticated public REST API, then fast-forwards
   main with `--force-with-lease` on the prepared baseline and reads it back. It
   refuses when origin's URL changed since preparation.
-- Protected effects are settled by Vitr at proposal time, in the sealed
-  specification. The release tool reads no specification, collects no protected
-  effects and takes no owner record: a range whose specifications classify
-  protected effects prepares and publishes on the gates above like any other
-  (owner direction, Cody, 2026-12-05: "I should not be required to participate in
-  specs. That's incorrect. And you should not be blocking on such a thing.").
 - Application repositories own their own reviewers, reviewer instructions,
   architecture and approval services.
 
