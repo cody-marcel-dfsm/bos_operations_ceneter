@@ -306,7 +306,7 @@ test("canonical FIFO persists later observations while the first input remains b
     try{records=await Promise.all((await readdir(join(f.directory,"records"))).filter(name=>/^[a-f0-9]{64}-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.json$/u.test(name)).map(async name=>JSON.parse(await readFile(join(f.directory,"records",name)))));}catch(error){if(error.code!=="ENOENT")throw error;}
     if(records.length!==3)await new Promise(resolve=>setImmediate(resolve));
   }
-  if(t.signal.aborted)throw new Error("the FIFO records were not published before the hang guard");
+  if(t.signal.aborted){release();await resultPromise.catch(()=>{});throw new Error("the FIFO records were not published before the hang guard");}
   assert.deepEqual([...started.slice(0,2)].sort(),[paths[0],paths[1]].sort());
   assert(started.indexOf(paths[1])<started.indexOf(paths[2]));assert.equal(records.length,3);assert(records.every(row=>row.input.path!=="a.txt"));
   release();const result=await resultPromise;
