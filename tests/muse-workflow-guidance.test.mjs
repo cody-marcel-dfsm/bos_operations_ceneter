@@ -74,8 +74,12 @@ test('edited skills carry patched versions consistent across sources, generated 
     'submit-feedback': readSkillMetadata(await read('source/platform/submit-feedback/SKILL.md')),
     'video-ad-generation': readSkillMetadata(await read('source/capabilities/video-ad-generation/SKILL.md'))
   };
-  assert.equal(canonical['submit-feedback'].version, '1.0.34');
-  assert.equal(canonical['video-ad-generation'].version, '1.0.17');
+  // Skill versions advance only their last component, so later edits keep each line and a floor.
+  for (const [name, floor] of [['submit-feedback', 34], ['video-ad-generation', 17]]) {
+    const [major, minor, patch] = canonical[name].version.split('.').map(Number);
+    assert.deepEqual([major, minor], [1, 0], name);
+    assert.ok(patch >= floor, `${name} ${canonical[name].version}`);
+  }
   for (const [name, meta] of Object.entries(canonical)) {
     assert.equal(manifest[name].version, meta.version);
     assert.deepEqual(manifest[name].requires, meta.requires);

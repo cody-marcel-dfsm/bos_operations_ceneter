@@ -1,0 +1,88 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The Muse guidance test accepts submit-feedback versions on the 1.0 line at patch 34 or later and video-ad-generation versions on the 1.0 line at patch 17 or later, while retaining all canonical/generated version, dependency and release-manifest consistency assertions.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The FIFO test waits for exactly three canonical published records while the first input remains held, yielding with setImmediate rather than using a fixed polling-attempt budget. It retains temporary-file exclusion, FIFO ordering, captured-input identity, findings, sorted results and bounded-read assertions.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The FIFO wait has a finite hang guard that fails the test and terminates polling, releases the held scan and settles owned asynchronous work. A timeout must not leave an active polling loop.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The cohort test requires the exact failing-job set to contain only job 7, retains its exit-code-3 assertion and all existing ordering, isolation and concurrency checks, and reports unexpected failing jobs with their names, codes, errors and stderr.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Retain fail-before/pass-after evidence for the stale version assertion and controlled evidence for delayed FIFO publication, FIFO hang termination and unexpected cohort diagnostics. Original aggregate failures remain failures; diagnostics alone do not establish repair of the unexplained cohort exit.",
+      "id": "A5"
+    }
+  ],
+  "base": "2a96b6a7688198ef13c6e407bd2ab4aeacff0097",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md"
+  ],
+  "scope": [
+    "tests/muse-workflow-guidance.test.mjs",
+    "tests/privacy-coverage.test.mjs",
+    "tests/isolated-test-cohort.test.mjs"
+  ],
+  "seal": "bf2eb5d89362fef4447867197962015b936031cb1e3e6e32a913f90033f2284d",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-09T23:42:57Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A5"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Run the complete file; demonstrate the former exact-pin failure and acceptance of legitimate later patches without weakening generated-package consistency.",
+      "target": "tests/muse-workflow-guidance.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A3",
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Run the complete file; verify delayed publication remains evidence-driven, a missing terminal condition terminates under the guard, and existing privacy/FIFO assertions remain enforced.",
+      "target": "tests/privacy-coverage.test.mjs"
+    },
+    {
+      "covers": [
+        "A4",
+        "A5"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Run the complete file; verify exact expected failure identity and demonstrate that an injected unexpected job failure remains failing with actionable diagnostics.",
+      "target": "tests/isolated-test-cohort.test.mjs"
+    }
+  ],
+  "title": "Repair brittle validation assertions and expose unexpected cohort failures",
+  "verdict": "APPROVED"
+}

@@ -59,7 +59,10 @@ test("isolated cohort runs all 152 targets with four workers, ordered outcomes a
     process.exitCode=${index === 7 ? 3 : 0}},${index % 3 + 10});`));
   const results = await isolatedTestCohort(jobs).completion;
   assert.deepEqual(results.map(item => item.name), jobs.map(item => item.name));
-  assert.equal(results.filter(item => item.code !== 0).length, 1);
+  // Name every unexpected exit with its cause so a failure under host load is diagnosable.
+  const failed = results.filter(item => item.code !== 0)
+    .map(item => ({ name: item.name, code: item.code, error: item.error, stderr: String(item.stderr ?? "").slice(0, 500) }));
+  assert.deepEqual(failed.map(item => item.name), [jobs[7].name], JSON.stringify(failed));
   assert.equal(results[7].code, 3);
   const runs = results.map((item, index) => {
     assert.equal(item.error, null);

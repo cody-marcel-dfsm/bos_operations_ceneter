@@ -288,7 +288,8 @@ test("bounded independent file observations preserve sorted merge, exact snapsho
   await assert.rejects(f.run({concurrency:9}),/Bounded/);
 });
 
-test("canonical FIFO persists later observations while the first input remains blocked",async t=>{
+// Waits on the published records themselves; the test timeout only guards against a hang.
+test("canonical FIFO persists later observations while the first input remains blocked",{timeout:120_000},async t=>{
   const f=await fixture(t),last=join(f.root,"z.txt"),paths=[...f.paths,last];
   for(const [index,path]of paths.entries())await writeFile(path,"x".repeat([256,64,64,1][index]));
   let release;const held=new Promise(resolve=>release=resolve);t.after(()=>release());const started=[];
@@ -301,10 +302,11 @@ test("canonical FIFO persists later observations while the first input remains b
   await mkdir(join(f.directory,"records"),{recursive:true});
   await writeFile(join(f.directory,"records",".publish-held-fixture"),"{");
   let records=[];
-  for(let attempt=0;attempt<200;attempt++){
+  while(records.length!==3&&!t.signal.aborted){
     try{records=await Promise.all((await readdir(join(f.directory,"records"))).filter(name=>/^[a-f0-9]{64}-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.json$/u.test(name)).map(async name=>JSON.parse(await readFile(join(f.directory,"records",name)))));}catch(error){if(error.code!=="ENOENT")throw error;}
-    if(records.length===3)break;await new Promise(resolve=>setTimeout(resolve,5));
+    if(records.length!==3)await new Promise(resolve=>setImmediate(resolve));
   }
+  if(t.signal.aborted)throw new Error("the FIFO records were not published before the hang guard");
   assert.deepEqual([...started.slice(0,2)].sort(),[paths[0],paths[1]].sort());
   assert(started.indexOf(paths[1])<started.indexOf(paths[2]));assert.equal(records.length,3);assert(records.every(row=>row.input.path!=="a.txt"));
   release();const result=await resultPromise;
