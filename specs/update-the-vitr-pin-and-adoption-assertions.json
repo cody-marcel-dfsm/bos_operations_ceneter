@@ -1,0 +1,79 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The wrapper and adoption test use Vitr commit b722edfbd8ad5b1baf0c91e89725737f09146d37.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The adoption test reads Config.indexes and Config.required_fields and asserts both are empty maps; it no longer accesses Config.index.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Retain all existing adoption checks and demonstrate the stale assertions failing against the new Vitr before correction, followed by the entire adoption test file passing without skipped, cancelled, TODO or empty runs.",
+      "id": "A3"
+    }
+  ],
+  "base": "9ab8ee1ec8926bf4e8fb847b3d60204e95856259",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The private proposal identifies the governing documents and sections and explains how the recommended change follows them."
+      ],
+      "affected_paths": [],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal's Problem, Cause and Recommended change sections cite no governing document or section.",
+      "required_behavior": "Add citations to AGENTS.md, 'Review with Vitr — owner direction' and 'Change classes and test selection', and tools/vitr-reviewer.md, 'The reviewer itself', connecting the bounded dependency update and focused validation to those rules.",
+      "risk": "low",
+      "state": "open",
+      "summary": "The proposal omits governing-design citations."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "tools/vitr-reviewer.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "vitr.toml",
+    "tools/vitr",
+    "tools/vitr.pin",
+    "tests/vitr-adoption.test.mjs",
+    "tests/helpers/vitr-fixture.mjs"
+  ],
+  "scope": [
+    "tools/vitr.pin",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "seal": "468c6aae58dcffa02d25d3560432886caf2e43b88a31329774d2a02ce5016df5",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-09T23:03:42Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Reproduce and correct the pin/configuration compatibility failures while preserving wrapper, runner, deterministic-build and customer-package isolation checks.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Update the Vitr pin and adoption assertions",
+  "verdict": "APPROVED"
+}

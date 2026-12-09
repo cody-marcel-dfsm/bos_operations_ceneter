@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "482d432c176150654e5e9b1d56b7c33f36b797d2";
+const PIN = "b722edfbd8ad5b1baf0c91e89725737f09146d37";
 const read = path => readFile(join(line, path), "utf8");
 const python = (program, ...args) => execFileSync(vitrPython, ["-I", "-c", program, ...args], { encoding: "utf8" });
 
@@ -48,7 +48,7 @@ test("vitr.toml names the private corpus without an index, the code, the runner 
   ensureVitr();
   const config = JSON.parse(python("import json,sys\nfrom pathlib import Path\nfrom vitr import config\n" +
     "c=config.load(Path(sys.argv[1]))\nprint(json.dumps({'name':c.name,'specs':c.specs,'authorities':c.authorities," +
-    "'decisions':c.decisions,'history':c.history,'index':c.index,'instructions':c.instructions,'engines':c.engines," +
+    "'decisions':c.decisions,'history':c.history,'indexes':c.indexes,'required_fields':c.required_fields,'instructions':c.instructions,'engines':c.engines," +
     "'models':c.models,'classes':{k:v.tests for k,v in c.change_classes.items()},'include':c.code_include," +
     "'exclude':c.code_exclude,'runner':c.runner,'layers':c.layers,'effects':c.protected_effects," +
     "'policies':{k:[v.allow,v.gate] for k,v in c.policies.items()}}))", line));
@@ -57,7 +57,8 @@ test("vitr.toml names the private corpus without an index, the code, the runner 
   assert.deepEqual(config.authorities, ["Vault/docs/CONSTITUTION.md", "Vault/docs/architecture.md"]);
   assert.equal(config.decisions, "Vault/decisions/");
   assert.equal(config.history, "Vault/docs/issues/");
-  assert.equal(config.index, null);
+  assert.deepEqual(config.indexes, {});
+  assert.deepEqual(config.required_fields, {});
   assert.equal(config.instructions, "tools/vitr-reviewer.md");
   assert.deepEqual(config.engines, ["codex", "claude"]);
   assert.deepEqual(config.models, { codex: "gpt-6.1-sol" });
