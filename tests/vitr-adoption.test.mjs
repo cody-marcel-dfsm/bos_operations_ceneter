@@ -254,8 +254,8 @@ const RETIRED_NAME_EXCEPTIONS = [
   ["tests/publication-history.test.mjs", /"tests\/oracle_spec_test\.py"/g],
   ["tests/package-model.test.mjs", /\/oracle\|vitr\/i|\.agents\/skills\/oracle`|source\/platform\/oracle\/SKILL\.md`|\["oracle", "vitr"/g],
   ["tests/codex-login-surface-contract.test.mjs", /reviewer: "ORACLE" \}/g],
-  // This file's own guard lines: absence assertions, the RETIRED list, these rows and the scan.
-  ["tests/vitr-adoption.test.mjs", /^.*(assert\.doesNotMatch\(|const RETIRED = |tracked\.some\(|^ {2}\["[^"]+", \/|names the reviewer Oracle|\/oracle\/i\.test\(text\)).*$/gm]
+  // This file's own absence guards, as exact expressions, and rows of exactly this table's shape.
+  ["tests/vitr-adoption.test.mjs", /\/\^oracle\/|\/oracle\|deterministic_|\/\^\(\\\.agents\|\\\.claude\)\\\/skills\\\/oracle\\\/\/|\/vitr\|oracle\/i|names the reviewer Oracle|\/oracle\/i\.test\(text\)|^ {2}\["[\w./-]+", \/[^\n]*\/gm?\],?$/gm]
 ];
 
 test("no tracked file outside specs names the reviewer Oracle", async () => {
@@ -271,6 +271,15 @@ test("no tracked file outside specs names the reviewer Oracle", async () => {
   // The exceptions stay narrow: each still matches what it excuses.
   for (const [file, pattern] of RETIRED_NAME_EXCEPTIONS) assert.match(await read(file), new RegExp(pattern.source, pattern.flags.replace("g", "")), file);
   assert.match(await read("tools/release.py"), /Vitr settles protected effects/);
+  // An active reference on a guard line stays visible.
+  const [, self] = RETIRED_NAME_EXCEPTIONS.find(([file]) => file === "tests/vitr-adoption.test.mjs");
+  // The samples assemble the retired name so this fixture is not itself an active reference.
+  const retired = ["Or", "acle"].join("");
+  for (const sample of [`const reviewer = "${retired.toUpperCase()}"; assert.doesNotMatch("safe", /removed/);`,
+    `assert.doesNotMatch(name, /^${retired.toLowerCase()}/, name); const reviewer = "${retired}";`]) {
+    const text = sample.replace(self, "");
+    assert.ok(/oracle/i.test(text), sample);
+  }
 });
 
 test("Vitr and its records stay out of customer packages and carry no private material", async () => {
