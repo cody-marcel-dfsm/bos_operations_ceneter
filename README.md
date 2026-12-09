@@ -291,13 +291,8 @@ the service reports its own actual release/build, and skill component versions
 retain their independent compatibility floors. This change creates no new
 public API, MCP protocol or schema version.
 
-Maintainers prepare this single transition with
-`npm run version:next -- --release-line client-zero-minor-line`, then generate
-packages and complete the normal reviewed publication workflow. The declaration
-in `package-manifest.json` binds both native preparation and committed release
-admission to predecessor commit
-`0b6a53982a8250b96d2de6da67dc8e7b64d5ab63`, version `0.4.211`, and target
-`0.0.212`. Ordinary later releases advance numerically within `0.0.x`.
+That transition was published as `0.0.212`. Every later release advances only
+the last component within `0.0.x` through `npm run version:next`.
 
 After publication, confirm that the selected host catalog or source actually
 offers the target before replacing an installation. Preserve customer settings
@@ -620,12 +615,12 @@ The five native clients continue to install through their published packages.
 To change a skill, bump it before rebuilding:
 
 ```bash
-npm run skill:version -- bos-cache-maintenance patch
+npm run skill:version -- bos-cache-maintenance
 npm run build:packages
 npm run check
 ```
 
-The version command also bumps affected reverse dependents and updates their
+The version command advances only the last version component. It also bumps affected reverse dependents and updates their
 exact pins, including generated preflight dependencies. Build/check compare all
 earlier committed skill identities even when CI is checking an already
 committed candidate. Removal and reintroduction preserve version floors and

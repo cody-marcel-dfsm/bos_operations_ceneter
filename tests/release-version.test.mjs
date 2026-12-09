@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { bumpReleaseVersion, nextVersion } from "../scripts/bump-release-version.mjs";
+import { advancesLastComponent, bumpReleaseVersion, nextVersion } from "../scripts/bump-release-version.mjs";
 import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,12 +23,50 @@ async function writeJson(path, value) {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-test("release versions default to a patch increment", () => {
+test("release versions advance only the last component, with no increment choice", () => {
+  assert.equal(nextVersion.length, 1);
+  assert.equal(nextVersion("0.0.245"), "0.0.246");
   assert.equal(nextVersion("0.4.27"), "0.4.28");
-  assert.equal(nextVersion("0.4.27", "minor"), "0.5.0");
-  assert.equal(nextVersion("0.4.27", "major"), "1.0.0");
-  assert.equal(nextVersion("0.4.27", "0.6.0"), "0.6.0");
-  assert.throws(() => nextVersion("0.4.27", "0.4.27"), /must be greater/);
+  assert.equal(nextVersion("1.0.9"), "1.0.10");
+  for (const choice of ["patch", "minor", "major", "0.6.0", "1.0.0"]) assert.equal(nextVersion("0.0.245", choice), "0.0.246");
+  for (const invalid of ["0.0", "v0.0.1", "0.0.01", "", undefined]) assert.throws(() => nextVersion(invalid), /Invalid current release version/);
+  assert.equal(advancesLastComponent("0.0.245", "0.0.246"), true);
+  assert.equal(advancesLastComponent("0.0.245", "0.0.250"), true);
+  for (const candidate of ["0.0.245", "0.0.244", "0.1.0", "1.0.0", "0.1.246", "x"]) {
+    assert.equal(advancesLastComponent("0.0.245", candidate), false, candidate);
+  }
+});
+
+test("the release bump CLI takes no arguments and refuses every increment choice before any change", async t => {
+  const root = await temporaryDirectory(t, "bos-release-arguments-");
+  await mkdir(join(root, "scripts"));
+  await writeFile(join(root, "scripts/bump-release-version.mjs"), await readFile(join(repositoryRoot, "scripts/bump-release-version.mjs")));
+  await writeJson(join(root, "package.json"), { type: "module", version: "0.0.245" });
+  const original = await readFile(join(root, "package.json"), "utf8");
+  for (const args of [["patch"], ["minor"], ["major"], ["0.1.0"], ["1.0.0"], ["--release-line", "client-zero-minor-line"]]) {
+    assert.throws(() => execFileSync(process.execPath, ["scripts/bump-release-version.mjs", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }),
+      /takes no arguments; it advances only the last version component/, args.join(" "));
+  }
+  assert.equal(await readFile(join(root, "package.json"), "utf8"), original);
+});
+
+test("no executable script or tool increments a public API contract version", async () => {
+  const files = execFileSync("git", ["ls-files", "scripts", "tools"], { cwd: repositoryRoot, encoding: "utf8" })
+    .split("\n").filter(path => /\.(mjs|js|cjs|py|sh)$/.test(path));
+  assert.ok(files.includes("scripts/bump-release-version.mjs") && files.includes("tools/release.py"));
+  for (const path of files) {
+    const text = await readFile(join(repositoryRoot, path), "utf8");
+    assert.doesNotMatch(text, /(api|schema|contract)[_-]?version\s*(\+\+|\+=|=[^\n;]*version\)?\s*\+\s*1\b)/i, path);
+    assert.doesNotMatch(text, /\/api\/v\$\{|\/v\$\{[^}]*\+/, path);
+  }
+  // The pattern catches a version increment and leaves argument parsing alone.
+  const increments = /(api|schema|contract)[_-]?version\s*(\+\+|\+=|=[^\n;]*version\)?\s*\+\s*1\b)/i;
+  for (const sample of ["apiVersion++", "contract_version += 1", "schemaVersion = Number(schemaVersion) + 1"]) assert.match(sample, increments, sample);
+  assert.doesNotMatch("externalContractVersion = args[++index];", increments);
+  // The discovery contract keeps its declared API version.
+  const contract = await readFile(join(repositoryRoot, "source/platform/bos-app-discovery/references/discovery-contract.md"), "utf8");
+  assert.match(contract, /`lead-director-journey-registration\/v1` API/);
+  assert.match(contract, /exact `\/api\/v1\/` registration route/);
 });
 
 test("unchanged delivered checkout runs no release build and creates no version", async t => {
@@ -178,9 +216,9 @@ test("release bump updates canonical active versions and current-release documen
   );
 });
 
-test("explicit package-line transition uses the release tool's version plan and preserves historical component identities", async t => {
-  const root = await temporaryDirectory(t, "bos-release-line-");
-  for (const name of ["scripts", "tools", "products/bos", "products/education-center", "Vault/docs", "source/component"]) {
+test("an already-prepared release must advance only the last component of published main", async t => {
+  const root = await temporaryDirectory(t, "bos-release-prepared-");
+  for (const name of ["scripts", "tools", "products/bos", "products/education-center", "source/component"]) {
     await mkdir(join(root, name), { recursive: true });
   }
   for (const name of (await readdir(join(repositoryRoot, "tools"))).filter(name => name.endsWith(".py"))) {
@@ -188,15 +226,16 @@ test("explicit package-line transition uses the release tool's version plan and 
   }
   await writeFile(join(root, "scripts/bump-release-version.mjs"), await readFile(join(repositoryRoot, "scripts/bump-release-version.mjs")));
   await writeFile(join(root, ".gitignore"), "__pycache__/\n");
-  await writeJson(join(root, "package.json"), { name: "bos-operations-center", version: "0.4.211" });
-  await writeJson(join(root, "package-lock.json"), { version: "0.4.211", packages: { "": { version: "0.4.211" } } });
-  await writeJson(join(root, "package-manifest.json"), { package: "bos-operations-center", version: "0.4.211" });
-  for (const name of ["bos", "education-center"]) {
-    await writeJson(join(root, "products", name, "product.json"), { name, version: "0.4.211", release_status: "active" });
-  }
-  await writeFile(join(root, "README.md"), "Current source package release: `0.4.211`. If `0.4.210` is installed,\nupgrade.\n");
-  await writeFile(join(root, "Vault/docs/bos-product-licensing-user-experience.md"), "Current BOS Operations Center release: `0.4.211`.\n");
-  await writeFile(join(root, "Vault/docs/marketplace-submission-assets.md"), "Current BOS marketplace package release: `0.4.211`.\n");
+  const setVersion = async version => {
+    await writeJson(join(root, "package.json"), { name: "bos-operations-center", version });
+    await writeJson(join(root, "package-lock.json"), { version, packages: { "": { version } } });
+    await writeJson(join(root, "package-manifest.json"), { package: "bos-operations-center", version });
+    for (const name of ["bos", "education-center"]) {
+      await writeJson(join(root, "products", name, "product.json"), { name, version, release_status: "active" });
+    }
+  };
+  await setVersion("0.0.211");
+  await writeFile(join(root, "README.md"), "Current source package release: `0.0.211`. If `0.0.210` is installed,\nupgrade.\n");
   const component = '---\nname: component\ndescription: Synthetic independently versioned component.\nmetadata:\n  version: "1.0.9"\n  requires: "{}"\n---\n';
   await writeFile(join(root, "source/component/SKILL.md"), component);
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
@@ -204,34 +243,25 @@ test("explicit package-line transition uses the release tool's version plan and 
   git("config", "user.name", "Synthetic Release");
   git("config", "user.email", "release@example.invalid");
   git("add", ".");
-  git("commit", "-qm", "published predecessor");
-  const baseline = git("rev-parse", "HEAD");
-  git("update-ref", "refs/remotes/origin/main", baseline);
-  const transition = { id: "client-zero-minor-line", from_commit: baseline, from_version: "0.4.211", to_version: "0.0.212" };
-  // A transition the working tree declares is not yet published, so it admits nothing.
-  await writeJson(join(root, "package-manifest.json"), { package: "bos-operations-center", version: "0.4.211", release_line_transitions: [transition] });
-  await assert.rejects(bumpReleaseVersion({ root, transitionId: transition.id }), /Unknown declared/);
-  git("add", ".");
-  git("commit", "-qm", "declare the package-line transition");
+  git("commit", "-qm", "published");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
-  await assert.rejects(bumpReleaseVersion({ root, requested: "0.0.212" }), /must be greater/);
-  await assert.rejects(bumpReleaseVersion({ root, transitionId: "unknown" }), /Unknown declared/);
-  const result = await bumpReleaseVersion({ root, transitionId: transition.id });
-  assert.equal(result.version, "0.0.212");
-  assert.deepEqual(result.releaseLineTransition, transition);
-  assert.match(await readFile(join(root, "README.md"), "utf8"), /release: `0\.0\.212`\. If `0\.4\.211`/);
-  assert.equal(await readFile(join(root, "source/component/SKILL.md"), "utf8"), component);
-  assert.equal(JSON.parse(git("show", `${baseline}:package.json`)).version, "0.4.211");
-  const before = await readFile(join(root, "README.md"), "utf8");
-  await bumpReleaseVersion({ root, transitionId: transition.id });
-  assert.equal(await readFile(join(root, "README.md"), "utf8"), before);
-  assert.match(execFileSync(process.execPath, ["scripts/bump-release-version.mjs"], { cwd: root, encoding: "utf8" }), /Release 0\.0\.212 is already prepared/);
-  git("add", ".");
-  git("commit", "-qm", "published package-line transition");
-  git("update-ref", "refs/remotes/origin/main", "HEAD");
-  const next = await bumpReleaseVersion({ root });
-  assert.equal(next.version, "0.0.213");
-  assert.equal(await readFile(join(root, "source/component/SKILL.md"), "utf8"), component);
+  await writeFile(join(root, "source/component/SKILL.md"), component + "Changed.\n");
+  git("commit", "-qam", "unpublished change");
+  const bump = () => execFileSync(process.execPath, ["scripts/bump-release-version.mjs"], { cwd: root, encoding: "utf8", stdio: "pipe" });
+  assert.match(bump(), /Bumped release 0\.0\.211 -> 0\.0\.212/);
+  assert.match(await readFile(join(root, "README.md"), "utf8"), /release: `0\.0\.212`\. If `0\.0\.211`/);
+  assert.match(bump(), /Release 0\.0\.212 is already prepared/);
+  assert.equal(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version, "0.0.212");
+  for (const args of [["patch"], ["minor"], ["--release-line", "any"]]) {
+    assert.throws(() => execFileSync(process.execPath, ["scripts/bump-release-version.mjs", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }), /takes no arguments/);
+  }
+  assert.equal(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version, "0.0.212");
+  // A prepared version that changes another component cannot pass as prepared.
+  for (const version of ["0.1.0", "1.0.0", "0.1.212"]) {
+    await setVersion(version);
+    assert.throws(bump, /must advance only the last component of published 0\.0\.211/, version);
+  }
+  assert.equal(await readFile(join(root, "source/component/SKILL.md"), "utf8"), component + "Changed.\n");
 });
 
 for (const present of [[], ["licensing"], ["marketplace"]]) {

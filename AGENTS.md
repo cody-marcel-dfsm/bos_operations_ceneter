@@ -253,20 +253,20 @@ identity-context reference and `scripts/native-bosl-execution.mjs`.
 - Vitr reads the private constitution, architecture, decision records and issue
   history directly from `Vault/` as `vitr.toml` names them; no index is built.
 
-## Public API version request gate
+## Versioning rules
 
-Creating, bumping, replacing, or splitting a public API version requires the
-human user's explicit request for that exact version change. Owner approval,
-general fix or release authorization, reviewer guidance, inferred compatibility,
-and pre-existing implementation never substitute for that request. The reviewer
-rejects an unrequested API version change. Correct behavior and preserve
-authorized improvements within the current API version; behavior corrections
-never imply a new API version or a feature rollback. Package and build release
-numbers and identity-envelope protocols are distinct from public API versions.
-An explicit request authorizes its exact scope through ordinary independent
-proposal and completed-tree review, with automatic continuation after approval.
-This request gate takes precedence over generic protected-change approval rules;
-specific protected-publication authority remains independent.
+Versioning is deterministic code that follows these rules (owner direction, Cody,
+2026-12-09: "That should be deterministic code that follow versioning rules."):
+
+- `npm run version:next` advances only the last component of the 0.0.x release
+  line, and `npm run skill:version -- <skill>` advances only the last component of
+  a skill and its reverse dependents. Both take no increment choice.
+- `npm run release:prepare` admits a release version that keeps published main's
+  first two components and advances the last one.
+- Public API contract versions, routes and schema identifiers stay as declared; no
+  code increments them. Correct behavior and keep improvements within the current
+  API version. Package, skill and build release numbers and identity-envelope
+  protocols are separate from public API versions.
 
 ## Review and release process
 
@@ -276,7 +276,7 @@ specific protected-publication authority remains independent.
   purchases and persistent billable costs retain explicit spending approval;
   unavailable included allowance authorizes no automatic paid fallback.
 - Proposal and completed reviews finish without human deployment permission. They
-  reject technical defects and unrequested public API versions. Authentication
+  reject technical defects. Authentication
   labels, filenames and ordinary compatible corrections create no human gate.
 - Vitr's reviewer classifies concrete credential-trust, permission-authority,
   tenant-isolation or incompatible-public-contract effects in the sealed
@@ -293,9 +293,8 @@ specific protected-publication authority remains independent.
   plugins and generated client packages never distribute them.
 - `npm run release:prepare -- --candidate <sha>` (`tools/release.py prepare`)
   requires clean canonical `main` at the candidate and a fast-forward of the fetched
-  `origin/main`; a release version greater than published main's, or an exact
-  release-line transition that published main's `package-manifest.json` already
-  declares, carried by every canonical and generated version and host manifest; the
+  `origin/main`; a release version that advances only the last component of
+  published main's, carried by every canonical and generated version and host manifest; the
   newest approved receipt in `.vitr/receipts/` for the candidate's code whose
   approving review record matches its specification seal, code, commit and request
   (a range whose code is unchanged needs none); and passing `check`, `check:privacy`,

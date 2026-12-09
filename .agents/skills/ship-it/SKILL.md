@@ -203,9 +203,8 @@ requested outcome.
 ## Create the release version
 
 1. Increment the release version before generating packages: `npm run version:next`
-   for the default patch release. Use a minor, major, exact version or
-   `--release-line <declared-transition-id>` only when the user or release policy
-   specifies it.
+   advances only the last component of the 0.0.x release line and takes no
+   arguments.
 2. The bump updates canonical package metadata, every active product manifest, and
    current-release documentation. Disabled products keep their independent versions.
 3. Run `npm run build:packages`. Generated client manifests, marketplaces and

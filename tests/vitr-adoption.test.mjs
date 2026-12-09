@@ -173,7 +173,9 @@ test("skills and instructions describe one Vitr flow and keep the owner's standi
   assert.ok(agents.indexOf("tools/vitr propose") < agents.indexOf("tools/vitr test"));
   assert.ok(agents.indexOf("tools/vitr test") < agents.indexOf("tools/vitr review"));
   assert.match(agents, /docs_only120s, bug_fix180s,\ndeep_bug_fix300s and feature300s/);
-  assert.match(agents, /## Public API version request gate/);
+  assert.match(agents, /## Versioning rules/);
+  assert.match(agents, /`npm run version:next` advances only the last component of the 0\.0\.x release\s+line/);
+  assert.match(agents, /no\s+code increments them/);
   assert.match(agents, /`Vault\/` is private maintainer material/);
   assert.match(agents, /Builds run deterministic steps only/);
   assert.doesNotMatch(agents, /boc-owner-instruction|--owner-instruction/);
@@ -202,8 +204,47 @@ test("skills and instructions describe one Vitr flow and keep the owner's standi
   assert.doesNotMatch(reviewer, /## Protected effects receive heightened scrutiny|## Protected effects at release/);
   assert.match(reviewer, /Classify every such effect under\s+`protected_effects`/);
   for (const rule of ["Architecture and family boundaries", "Repository execution boundary", "Vault privacy",
-    "Customer package isolation", "Release-only client delivery", "Public API version request gate", "Protected effects",
+    "Customer package isolation", "Release-only client delivery", "Versioning rules", "Protected effects",
     "Authentication impact", "## The reviewer itself", "decisions 0002", "0003"]) assert.ok(reviewer.includes(rule), rule);
+});
+
+// Whitespace-tolerant, so a rule wrapped across Markdown lines is still found.
+const VERSION_REQUEST = /version\s+request|request\s+gate|unrequested\s+(public\s+)?API|explicit\s+request\s+for\s+that\s+exact\s+version|(API|version)[^.]{0,80}?require[s]?\s+the\s+human\s+user's\s+explicit\s+request/i;
+
+test("the version-request scan finds a rule wrapped across Markdown lines", () => {
+  assert.match("Capability\navailability is independent of API version, and API version changes require the\nhuman user's explicit request.", VERSION_REQUEST);
+  assert.match("Public API version changes require the human user's explicit request.", VERSION_REQUEST);
+  assert.doesNotMatch("the declared API version stays as\nadvertised and no client code increments it.", VERSION_REQUEST);
+});
+
+test("instructions, skills and reviewer guidance state deterministic versioning and carry no version request requirement", async () => {
+  const tracked = execFileSync("git", ["ls-files", "AGENTS.md", "CLAUDE.md", "README.md", "tools/vitr-reviewer.md", ".agents", ".claude", "source"],
+    { cwd: line, encoding: "utf8" }).split("\n").filter(path => /\.md$/.test(path));
+  for (const path of tracked) {
+    const text = await read(path);
+    assert.doesNotMatch(text, VERSION_REQUEST, path);
+    assert.doesNotMatch(text, /--release-line|version:next -- (patch|minor|major)|skill:version -- \S+ (patch|minor|major)/, path);
+  }
+  const reviewer = await read("tools/vitr-reviewer.md");
+  assert.match(reviewer, /\*\*Versioning rules\.\*\* Versioning is deterministic code\./);
+  assert.match(reviewer, /increments a public API contract version/);
+  for (const name of ["operations-center-implementation", "operations-center-planning"]) {
+    assert.match(await read(`.agents/skills/${name}/SKILL.md`), /deterministic versioning rules in `AGENTS\.md`|Versioning is deterministic code: follow the versioning rules in `AGENTS\.md`/, name);
+  }
+  assert.match(await read(".agents/skills/ship-it/SKILL.md"), /`npm run version:next`\s+advances only the last component of the 0\.0\.x release line and takes no\s+arguments/);
+  const manifest = JSON.parse(await read("package-manifest.json"));
+  assert.equal("release_line_transitions" in manifest, false);
+  assert.match(manifest.version, /^0\.0\.\d+$/);
+  const clients = execFileSync("git", ["ls-files", "clients"], { cwd: line, encoding: "utf8" }).split("\n");
+  for (const reference of ["bos-app-discovery/references/discovery-contract.md", "bos-workflow-orchestrator/references/bosl-authoring.md"]) {
+    const copies = clients.filter(path => path.endsWith(`/skills/${reference}`));
+    assert.ok(copies.length > 0, reference);
+    for (const client of copies) assert.equal(await read(client), await read(`source/platform/${reference}`), client);
+  }
+  for (const client of clients.filter(path => path.endsWith("/skills/bos-workflow-orchestrator/SKILL.md"))) {
+    assert.doesNotMatch(await read(client), VERSION_REQUEST, client);
+    assert.match(await read(client), /declared API version stays as\s+advertised and no client code increments it/, client);
+  }
 });
 
 test("Vitr and its records stay out of customer packages and carry no private material", async () => {

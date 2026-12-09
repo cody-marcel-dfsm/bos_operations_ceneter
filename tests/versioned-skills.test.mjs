@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,11 +49,27 @@ test("manifest binds supporting file modes and hashes; changed source and effect
   assert.throws(() => assertSkillVersionTransition(changed, original), /strictly newer/);
   const effective = structuredClone(original); effective.skills.alpha.effective.fixture = "a".repeat(64);
   assert.throws(() => assertSkillVersionTransition(effective, original), /guidance/);
-  const versions = await bumpSkillVersion("alpha", "patch", base);
+  assert.equal(bumpSkillVersion.length, 1);
+  const versions = await bumpSkillVersion("alpha", base);
   assert.deepEqual(versions, { alpha: "1.0.1", beta: "1.0.1" });
   const bumped = await buildSkillManifest(base);
   assert.equal(bumped.skills.beta.requires.alpha, "1.0.1");
   assert.doesNotThrow(() => assertSkillVersionTransition(bumped, original));
+});
+
+test("the skill bump CLI takes exactly one skill name and advances only the last component", async t => {
+  const base = await fixture(t);
+  const script = join(root, "scripts/bump-skill-version.mjs");
+  const before = await readFile(join(base, "source/platform/alpha/SKILL.md"), "utf8");
+  for (const args of [[], ["alpha", "patch"], ["alpha", "minor"], ["alpha", "major"], ["alpha", "2.0.0"], ["alpha", "--release-line", "x"]]) {
+    assert.throws(() => execFileSync(process.execPath, [script, ...args], { cwd: base, encoding: "utf8", stdio: "pipe" }),
+      /takes exactly one skill name; it advances only the last version component/, args.join(" "));
+  }
+  assert.equal(await readFile(join(base, "source/platform/alpha/SKILL.md"), "utf8"), before);
+  await writeFile(join(base, "source/platform/alpha/SKILL.md"), guidance("alpha", "1.4.9", { beta: "1.0.0" }));
+  await writeFile(join(base, "source/platform/beta/SKILL.md"), guidance("beta", "0.0.6", { alpha: "1.4.9" }));
+  assert.deepEqual(await bumpSkillVersion("alpha", base), { alpha: "1.4.10", beta: "0.0.7" });
+  assert.deepEqual(readSkillMetadata(await readFile(join(base, "source/platform/beta/SKILL.md"), "utf8")).requires, { alpha: "1.4.10" });
 });
 
 test("Ada restarts at 0.0.6 below its retired 1.0.x labels and must increase again afterwards", () => {

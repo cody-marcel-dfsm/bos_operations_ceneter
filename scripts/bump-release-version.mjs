@@ -6,29 +6,20 @@ import { fileURLToPath } from "node:url";
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
-export function nextVersion(current, requested = "patch") {
-  const match = current.match(semverPattern);
+// Versioning is deterministic code: a release advances only the last component.
+export function nextVersion(current) {
+  const match = typeof current === "string" ? current.match(semverPattern) : null;
   if (!match) throw new Error(`Invalid current release version: ${current}`);
+  const [, major, minor, patch] = match;
+  return `${major}.${minor}.${Number(patch) + 1}`;
+}
 
-  const [, majorText, minorText, patchText] = match;
-  const major = Number(majorText);
-  const minor = Number(minorText);
-  const patch = Number(patchText);
-  if (requested === "patch") return `${major}.${minor}.${patch + 1}`;
-  if (requested === "minor") return `${major}.${minor + 1}.0`;
-  if (requested === "major") return `${major + 1}.0.0`;
-  if (!semverPattern.test(requested)) {
-    throw new Error(`Version must be patch, minor, major, or an exact x.y.z value: ${requested}`);
-  }
-
-  const requestedParts = requested.split(".").map(Number);
-  const currentParts = [major, minor, patch];
-  const isGreater = requestedParts.some(
-    (part, index) => part > currentParts[index] &&
-      requestedParts.slice(0, index).every((value, prior) => value === currentParts[prior])
-  );
-  if (!isGreater) throw new Error(`Requested version must be greater than ${current}: ${requested}`);
-  return requested;
+// True when candidate keeps published's first two components and has a greater last one.
+export function advancesLastComponent(published, candidate) {
+  const before = typeof published === "string" ? published.match(semverPattern) : null;
+  const after = typeof candidate === "string" ? candidate.match(semverPattern) : null;
+  if (!before || !after) return false;
+  return before[1] === after[1] && before[2] === after[2] && Number(after[3]) > Number(before[3]);
 }
 
 async function readJson(path) {
@@ -55,26 +46,13 @@ function replacePatternExactly(content, pattern, replacement, path) {
   return content.replace(pattern, replacement);
 }
 
-function nativeVersionPlan(root, { transitionId, targetVersion } = {}) {
-  const arguments_ = [join(root, "tools/release.py"), "version-plan"];
-  if (transitionId !== undefined) arguments_.push("--transition", transitionId);
-  if (targetVersion !== undefined) arguments_.push("--target-version", targetVersion);
-  const result = JSON.parse(execFileSync("python3", arguments_, { cwd: root, encoding: "utf8" }));
-  if (!semverPattern.test(result.version) || !semverPattern.test(result.current_version)) {
-    throw new Error("Native release version plan is invalid");
-  }
-  return result;
-}
-
-export async function bumpReleaseVersion({ root = scriptRoot, requested = "patch", transitionId } = {}) {
+export async function bumpReleaseVersion({ root = scriptRoot } = {}) {
   const packagePath = join(root, "package.json");
   const packageManifestPath = join(root, "package-manifest.json");
   const repositoryPackage = await readJson(packagePath);
   const packageManifest = await readJson(packageManifestPath);
   const current = repositoryPackage.version;
-  const plan = transitionId === undefined ? null : nativeVersionPlan(root, { transitionId });
-  if (plan && plan.current_version !== current) throw new Error("Native release plan source version changed");
-  const next = plan ? plan.version : nextVersion(current, requested);
+  const next = nextVersion(current);
 
   if (packageManifest.version !== current) {
     throw new Error(`package-manifest.json version ${packageManifest.version} does not match ${current}`);
@@ -96,10 +74,6 @@ export async function bumpReleaseVersion({ root = scriptRoot, requested = "patch
     activeProducts.push({ path, product });
   }
   if (!activeProducts.length) throw new Error("No active products found");
-  if (plan && current === next) {
-    return { previous: current, version: next, activeProducts: activeProducts.map(({ product }) => product.name),
-      releaseLineTransition: plan.release_line_transition };
-  }
 
   const readmePath = join(root, "README.md");
   const licensingPath = join(root, "Vault", "docs", "bos-product-licensing-user-experience.md");
@@ -127,7 +101,7 @@ export async function bumpReleaseVersion({ root = scriptRoot, requested = "patch
         "`\\. If `[^`]+` is installed,",
       "g"
     ),
-    `Current source package release: \`${next}\`. If \`${plan ? plan.published_version : current}\` is installed,`,
+    `Current source package release: \`${next}\`. If \`${current}\` is installed,`,
     readmePath
   );
   const lockPath = join(root, "package-lock.json");
@@ -155,25 +129,17 @@ export async function bumpReleaseVersion({ root = scriptRoot, requested = "patch
     ...privateEdits.map(([path, content]) => writeFile(path, content))
   ]);
 
-  return { previous: current, version: next, activeProducts: activeProducts.map(({ product }) => product.name),
-    ...(plan ? { releaseLineTransition: plan.release_line_transition } : {}) };
+  return { previous: current, version: next, activeProducts: activeProducts.map(({ product }) => product.name) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const arguments_ = process.argv.slice(2);
-  const transitionId = arguments_[0] === "--release-line" ? arguments_[1] : undefined;
-  if ((arguments_[0] === "--release-line" && (arguments_.length !== 2 || !transitionId)) ||
-      (arguments_[0] !== "--release-line" && arguments_.length > 1)) {
-    throw new Error("Use a version increment or --release-line <declared-transition-id>");
+  if (process.argv.length > 2) {
+    console.error("npm run version:next takes no arguments; it advances only the last version component.");
+    process.exit(1);
   }
   const selected = JSON.parse(execFileSync("python3", ["tools/release.py", "status"],
     { cwd: scriptRoot, encoding: "utf8" }));
   if (["INTEGRATE", "BASELINE_UNAVAILABLE"].includes(selected.state)) throw new Error(selected.reason);
-  if (transitionId !== undefined) {
-    const result = await bumpReleaseVersion({ transitionId });
-    console.log(`Prepared declared release-line transition ${transitionId}: ${result.previous} -> ${result.version}.`);
-    process.exit(0);
-  }
   if (["NO_CHANGES", "DELIVER"].includes(selected.state)) {
     console.log(selected.state);
     process.exit(0);
@@ -182,9 +148,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     { cwd: scriptRoot, encoding: "utf8" }));
   const current = await readJson(join(scriptRoot, "package.json"));
   if (published.version !== current.version) {
-    // Ordinary ordering stays strict; the native gate owns exact line transitions.
-    try { nextVersion(published.version, current.version); }
-    catch { nativeVersionPlan(scriptRoot, { targetVersion: current.version }); }
+    if (!advancesLastComponent(published.version, current.version)) {
+      throw new Error(`Prepared release ${current.version} must advance only the last component of published ${published.version}`);
+    }
     const canonical = await readJson(join(scriptRoot, "package-manifest.json"));
     if (canonical.version !== current.version) throw new Error("Prepared canonical release versions are inconsistent");
     const names = await readdir(join(scriptRoot, "products"));
@@ -197,6 +163,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`Release ${current.version} is already prepared.`);
     process.exit(0);
   }
-  const result = await bumpReleaseVersion({ requested: arguments_[0] ?? "patch" });
+  const result = await bumpReleaseVersion();
   console.log(`Bumped release ${result.previous} -> ${result.version} for ${result.activeProducts.join(", ")}.`);
 }

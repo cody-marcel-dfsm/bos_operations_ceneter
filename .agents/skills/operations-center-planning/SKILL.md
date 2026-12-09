@@ -33,8 +33,8 @@ Ground each material proposal in current evidence and format it as **Problem**,
 under each heading. Submit it through `tools/vitr propose <file>` before persistence
 or implementation, and continue automatically after `APPROVED`. Review completes
 without human deployment permission. Classify concrete protected effects separately;
-missing scoped authority matters only at the fast-forward of main. Preserve the exact
-public API version request requirement. Use `tools/vitr ask "<question>"` for
+missing scoped authority matters only at the fast-forward of main. Plan versions by the
+deterministic versioning rules in `AGENTS.md`. Use `tools/vitr ask "<question>"` for
 architecture questions.
 
 A proposal approval is scope approval, not a review of the finished change. A material

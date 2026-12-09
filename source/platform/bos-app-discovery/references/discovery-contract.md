@@ -111,7 +111,7 @@ start. Bind it to the freshly discovered exact `/api/v1/` registration route
 and complete closed response schema. All implemented registration, start,
 lifecycle, limits, recovery, and transport improvements belong to API v1.
 Capability availability is reported separately and never selects an API version.
-Public API version changes require the human user's explicit request.
+The declared API version stays as advertised; no client code increments it.
 Validate that application-owned
 registration subtype through `api-contract`, preserving its raw BOSL schemas,
 limits, guarantees, execution contact, public errors, and private freshness.

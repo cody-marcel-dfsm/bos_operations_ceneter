@@ -41,7 +41,7 @@ Reviews covered by the owner's normal plan run automatically, without spending
 questions. Protected effects (credential trust, permission authority, tenant
 isolation, an incompatible public contract) never block review; they need Cody's
 verbatim instruction only at the fast-forward of main, as `AGENTS.md` describes.
-Keep the explicit public API version request rule.
+Versioning is deterministic code: follow the versioning rules in `AGENTS.md`.
 
 For a Projects-level relationship or shared public-contract question, obtain the
 Projects-level review first and this repository's review second. Neither substitutes

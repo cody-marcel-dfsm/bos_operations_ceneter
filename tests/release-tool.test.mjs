@@ -22,7 +22,7 @@ const DIGEST = "import sys\nfrom pathlib import Path\nfrom vitr import config, g
 const HOST_MANIFESTS = { codex: ".codex-plugin/plugin.json", claude: ".claude-plugin/plugin.json",
   gemini: "gemini-extension.json", muse: ".muse-plugin/plugin.json" };
 
-async function writeVersions(fixture, version, { generated = version, host = version, lock = version, transitions } = {}) {
+async function writeVersions(fixture, version, { generated = version, host = version, lock = version, extra = {} } = {}) {
   await fixture.write("package-lock.json", JSON.stringify({ version: lock, packages: { "": { version: lock } } }));
   await fixture.write("package.json", JSON.stringify({ name: "bos-operations-center", version, scripts: {
     "check": "node -e \"process.exit(process.env.FAIL_CHECK==='check'?1:0)\"",
@@ -30,8 +30,7 @@ async function writeVersions(fixture, version, { generated = version, host = ver
     "check:publication": "node -e \"process.exit(process.env.FAIL_CHECK==='publication'?1:0)\"",
     "check:history": "node -e \"require('fs').appendFileSync('.vitr/checks.log','history '+process.env.BOC_PUBLICATION_BASE+' '+process.env.BOC_PUBLICATION_SOURCE+'\\n');process.exit(process.env.FAIL_CHECK==='history'?1:0)\""
   } }, null, 2));
-  await fixture.write("package-manifest.json", JSON.stringify({ package: "bos-operations-center", version,
-    ...(transitions ? { release_line_transitions: transitions } : {}) }));
+  await fixture.write("package-manifest.json", JSON.stringify({ package: "bos-operations-center", version, ...extra }));
   await fixture.write("skill-release-manifest.json", JSON.stringify({ release: version }));
   await fixture.write("products/bos/product.json", JSON.stringify({ name: "bos", version, release_status: "active" }));
   await fixture.write("products/retired/product.json", JSON.stringify({ name: "retired", version: "0.0.1", release_status: "disabled" }));
@@ -181,17 +180,18 @@ test("prepare refuses an already published or diverged candidate", { timeout: 12
   assert.match(result.output, /does not fast-forward origin\/main/);
 });
 
-test("prepare enforces an advancing, consistent release version and never reuses a release branch", { timeout: 180_000 }, async t => {
+test("prepare enforces a last-component advance, consistent release versions and never reuses a release branch", { timeout: 180_000 }, async t => {
   const r = await releaseRepository(t);
-  let { spec, commit } = await r.candidate({ version: "1.0.0" });
-  await r.approve(spec, commit);
-  let result = await r.release(["prepare", "--candidate", commit]);
-  assert.notEqual(result.code, 0);
-  assert.match(result.output, /must be greater than published 1\.0\.0/);
-  ({ spec, commit } = await r.candidate({ version: "0.9.0" }));
-  await r.approve(spec, commit);
-  result = await r.release(["prepare", "--candidate", commit]);
-  assert.match(result.output, /must be greater than published 1\.0\.0 or be its exact declared release-line transition/);
+  let spec, commit, result;
+  // Equal, lower and other-component versions are refused and push nothing.
+  for (const version of ["1.0.0", "0.9.0", "1.1.0", "2.0.0", "1.1.1", "0.0.5"]) {
+    ({ spec, commit } = await r.candidate({ version }));
+    await r.approve(spec, commit);
+    result = await r.release(["prepare", "--candidate", commit]);
+    assert.notEqual(result.code, 0, version);
+    assert.match(result.output, new RegExp(`Release ${version.replaceAll(".", "\\.")} must advance only the last component of published 1\\.0\\.0`), version);
+    assert.equal(r.remoteRef(`refs/heads/release/${version}`), null, version);
+  }
   ({ spec, commit } = await r.candidate({ version: "1.0.2", generated: "1.0.1" }));
   await r.approve(spec, commit);
   result = await r.release(["prepare", "--candidate", commit]);
@@ -211,37 +211,35 @@ test("prepare enforces an advancing, consistent release version and never reuses
   assert.equal(r.remoteRef("refs/heads/release/1.0.3"), r.published);
 });
 
-test("a lower release line publishes only as a transition published main already declares", { timeout: 180_000 }, async t => {
+test("the release tool has no version-plan or release-line path, and a declared transition admits nothing", { timeout: 180_000 }, async t => {
   const r = await releaseRepository(t);
-  const predecessor = r.remoteMain();
-  const transition = { id: "zero-line", from_commit: predecessor, from_version: "1.0.0", to_version: "0.0.5" };
-  // A candidate that declares its own lower line is refused.
-  await r.write("source.mjs", "export default 'line';\n");
-  let spec = await r.seal("specs/line.json", { base: predecessor });
-  await writeVersions(r, "0.0.5", { transitions: [transition] });
-  let commit = r.commit("declare and enter the 0.0.x line at once");
-  await r.approve(spec, commit);
-  let result = await r.release(["prepare", "--candidate", commit]);
-  assert.match(result.output, /exact declared release-line transition/);
-  assert.match((await r.release(["version-plan", "--transition", "zero-line"])).output, /Unknown declared release-line transition/);
-  // Published main declares it; a later candidate may then enter the line.
-  r.git("reset", "--quiet", "--hard", predecessor);
+  for (const args of [["version-plan"], ["version-plan", "--transition", "zero-line"], ["version-plan", "--target-version", "0.0.5"]]) {
+    const result = await r.release(args);
+    assert.notEqual(result.code, 0, args.join(" "));
+    assert.match(result.output, /invalid choice: 'version-plan'/, args.join(" "));
+  }
+  const transition = { id: "zero-line", from_commit: r.remoteMain(), from_version: "1.0.0", to_version: "0.0.5" };
+  // Published main declares a transition; the tool still admits only a last-component advance.
   await r.write("package-manifest.json", JSON.stringify({ package: "bos-operations-center", version: "1.0.0", release_line_transitions: [transition] }));
-  r.commit("declare the 0.0.x line");
+  r.commit("declare a transition");
   r.git("push", "--quiet", "origin", "main");
   r.git("fetch", "--quiet", "origin");
   await r.write("source.mjs", "export default 'line';\n");
-  spec = await r.seal("specs/line.json", { base: r.remoteMain() });
-  await writeVersions(r, "0.0.5", { transitions: [transition] });
-  commit = r.commit("enter the 0.0.x line");
+  let spec = await r.seal("specs/line.json", { base: r.remoteMain() });
+  await writeVersions(r, "0.0.5", { extra: { release_line_transitions: [transition] } });
+  let commit = r.commit("enter the 0.0.x line");
+  await r.approve(spec, commit);
+  let result = await r.release(["prepare", "--candidate", commit]);
+  assert.notEqual(result.code, 0);
+  assert.match(result.output, /Release 0\.0\.5 must advance only the last component of published 1\.0\.0/);
+  assert.equal(r.remoteRef("refs/heads/release/0.0.5"), null);
+  ({ spec, commit } = await r.candidate({ version: "1.0.1" }));
   await r.approve(spec, commit);
   result = await r.release(["prepare", "--candidate", commit]);
   assert.equal(result.code, 0, result.output);
-  assert.deepEqual(result.record.release_line_transition, transition);
-  const plan = await r.release(["version-plan", "--transition", "zero-line"]);
-  assert.equal(plan.code, 0, plan.output);
-  assert.equal(plan.record.version, "0.0.5");
-  assert.match((await r.release(["version-plan", "--transition", "unknown"])).output, /Unknown declared release-line transition/);
+  assert.equal(result.record.version, "1.0.1");
+  assert.equal("release_line_transition" in result.record, false);
+  assert.equal(r.remoteRef("refs/heads/release/1.0.1"), commit);
 });
 
 test("Vitr's receipt binds the candidate's code and needs its approving review record", { timeout: 180_000 }, async t => {

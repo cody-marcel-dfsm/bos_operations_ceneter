@@ -38,9 +38,11 @@ gaps and open questions.
   override or symlink that bypasses release delivery; or changing package contents while keeping
   a released version label. Packages are generated in the repository and delivered through the
   Git release workflow.
-- **Public API version request gate.** A public API version created, bumped, replaced or split
-  without the human user's explicit request for that exact version change. Package and build
-  release numbers and identity-envelope protocols are not public API versions.
+- **Versioning rules.** Versioning is deterministic code. Code that advances a release or skill
+  version other than by its last component, rewrites a version outside `npm run version:next` or
+  `npm run skill:version`, or increments a public API contract version, route or schema
+  identifier. Public API contract versions stay as declared. Package and build release numbers
+  and identity-envelope protocols are not public API versions.
 - **Protected effects.** A change to credential trust, permission authority, tenant isolation or
   an incompatible public contract presented as ordinary. Classify every such effect under
   `protected_effects`. Changed filenames and broad authentication labels alone are not protected

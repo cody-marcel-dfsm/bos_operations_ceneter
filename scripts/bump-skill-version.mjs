@@ -5,7 +5,8 @@ import { listProducts, root, transformProductSkillGuidance } from "./lib/package
 import { canonicalSkillRecords } from "./lib/skill-release.mjs";
 import { readSkillMetadata, writeSkillMetadata } from "./lib/skill-metadata.mjs";
 
-export async function bumpSkillVersion(name, requested = "patch", base = root) {
+// A skill release advances only the last component of the skill and of every reverse dependent.
+export async function bumpSkillVersion(name, base = root) {
   const skills = await canonicalSkillRecords(base);
   const selected = skills.find(row => row.name === name);
   if (!selected) throw new Error(`Unknown canonical skill: ${name}`);
@@ -20,7 +21,7 @@ export async function bumpSkillVersion(name, requested = "patch", base = root) {
     changed = false;
     for (const row of skills) if (!affected.has(row.name) && [...dependencies.get(row.name)].some(dependency => affected.has(dependency))) { affected.add(row.name); changed = true; }
   } while (changed);
-  const versions = Object.fromEntries(skills.filter(row => affected.has(row.name)).map(row => [row.name, nextVersion(row.version, row.name === name ? requested : "patch")]));
+  const versions = Object.fromEntries(skills.filter(row => affected.has(row.name)).map(row => [row.name, nextVersion(row.version)]));
   const edits = [];
   for (const row of skills.filter(row => affected.has(row.name))) {
     const path = join(row.sourcePath, "SKILL.md");
@@ -32,6 +33,9 @@ export async function bumpSkillVersion(name, requested = "patch", base = root) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
-  try { console.log(JSON.stringify(await bumpSkillVersion(process.argv[2], process.argv[3]), null, 2)); }
+  try {
+    if (process.argv.length !== 3) throw new Error("npm run skill:version takes exactly one skill name; it advances only the last version component.");
+    console.log(JSON.stringify(await bumpSkillVersion(process.argv[2]), null, 2));
+  }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }

@@ -93,8 +93,8 @@ before resubmitting; it returns no lifecycle action.
 API v1 contains the complete compile/register, explicit signed start and
 lifecycle semantics. Registration performs no implicit start. Consume fresh
 v1 discovery and preserve saved authoritative lifecycle envelopes for replay.
-Capability availability is independent from API version, and version changes
-require the human user's explicit request.
+Capability availability is independent from API version; the declared API
+version stays as advertised and no client code increments it.
 
 For bootstrap declarations and wait correlation, pass the freshly discovered
 event contracts separately as `callbackSources` to local authoring and explain

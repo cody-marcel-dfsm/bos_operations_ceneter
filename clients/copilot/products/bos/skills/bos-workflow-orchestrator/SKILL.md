@@ -2,8 +2,8 @@
 name: bos-workflow-orchestrator
 description: Explain, compose, or operate governed deterministic workflows across the user's installed BOS service mesh, including ad hoc dynamic workflows created for the current objective. Use for multi-step or cross-service outcomes, custom journeys, requests to explain an organization's automation plugin, dependency resolution, approvals, recovery, and completion verification.
 metadata:
-  version: "1.0.22"
-  requires: "{\"bos-app-discovery\":\"1.0.18\",\"bos-mcp-client\":\"1.0.16\",\"bos-visual-output\":\"1.0.17\"}"
+  version: "1.0.24"
+  requires: "{\"bos-app-discovery\":\"1.0.19\",\"bos-mcp-client\":\"1.0.16\",\"bos-visual-output\":\"1.0.17\"}"
 ---
 
 
@@ -246,8 +246,8 @@ the public findings before resubmitting. After start, follow only complete actio
 returned by BOS. API v1 contains the complete compile, explicit start, and
 lifecycle behavior; registration performs no implicit start. Consume its exact
 freshly discovered `/api/v1/` route and full response schema. Capability
-availability is independent of API version, and API version changes require the
-human user's explicit request. The
+availability is independent of API version; the declared API version stays as
+advertised and no client code increments it. The
 customer-defined text `identity` is the sole public locator. The service owns
 graph state, transition choice, server nodes, retries, receipts, reconciliation,
 expiry, and idempotency. This branch never uses `bos_resume_operation`, creates

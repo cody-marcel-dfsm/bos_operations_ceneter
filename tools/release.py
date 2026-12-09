@@ -2,10 +2,8 @@
 """Release a Vitr-reviewed candidate of canonical main.
 
 status        where canonical main stands against origin/main.
-version-plan  the release version a bump may take (ordinary advance or a declared
-              release-line transition); used by scripts/bump-release-version.mjs.
 prepare       the candidate is clean canonical main, fast-forwards the fetched
-              origin/main, advances the release version consistently in every
+              origin/main, advances only the last component of the release version consistently in every
               canonical and generated copy, carries an approved Vitr receipt for its
               code and passes the package, privacy, public-path and publication-history
               checks over the range; the exact candidate is then pushed to
@@ -98,70 +96,12 @@ def parse_version(value) -> tuple[int, int, int]:
     return tuple(int(part) for part in match.groups())
 
 
-def transitions(manifest: dict, package_name) -> list[dict]:
-    rows = manifest.get("release_line_transitions", [])
-    if not isinstance(rows, list) or len(rows) > 32:
-        raise ReleaseError("release_line_transitions must be a bounded list")
-    if rows and manifest.get("package") != package_name:
-        raise ReleaseError("Release-line transitions name a different package")
-    seen, destinations = set(), set()
-    for row in rows:
-        if not isinstance(row, dict) or set(row) != {"id", "from_commit", "from_version", "to_version"}:
-            raise ReleaseError("A release-line transition has an invalid shape")
-        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(row["id"])) or not HEX40.match(str(row["from_commit"])):
-            raise ReleaseError("A release-line transition has an invalid id or predecessor commit")
-        previous, target = parse_version(row["from_version"]), parse_version(row["to_version"])
-        if target[:2] != (0, 0) or previous[:2] == (0, 0) or target >= previous:
-            raise ReleaseError("A release-line transition must enter the 0.0.x package line from a higher line")
-        if row["id"] in seen or row["to_version"] in destinations:
-            raise ReleaseError("A release-line transition id or destination is duplicated")
-        seen.add(row["id"])
-        destinations.add(row["to_version"])
-    return rows
-
-
-def advancement(manifest: dict, package_name, baseline: str, published: str, target: str,
-                transition_id: str | None = None, root: Path | None = None) -> dict | None:
-    """None for an ordinary advance; for a line change, the exact transition the published
-    baseline's manifest declares from its own published version, whose predecessor commit
-    is that baseline or one of its ancestors."""
-    rows = transitions(manifest, package_name)
-    if transition_id is None and parse_version(target) > parse_version(published):
-        return None
-    matches = [row for row in rows if row["from_version"] == published and row["to_version"] == target
-               and (transition_id is None or row["id"] == transition_id)
-               and (row["from_commit"] == baseline or (root is not None and ancestor(root, row["from_commit"], baseline)))]
-    if len(matches) != 1:
-        raise ReleaseError(f"Release {target} must be greater than published {published} "
-                           "or be its exact declared release-line transition")
-    return dict(matches[0])
-
-
-def version_plan(root: Path, transition_id: str | None, target_version: str | None) -> dict:
-    baseline = git(root, "rev-parse", f"{BASELINE}^{{commit}}")
-    if not ancestor(root, baseline, "HEAD"):
-        raise ReleaseError("Integrate origin/main before planning a release version")
-    package = json.loads((root / "package.json").read_text(encoding="utf-8"))
-    manifest = json.loads((root / "package-manifest.json").read_text(encoding="utf-8"))
-    parse_version(package["version"])
-    if manifest.get("version") != package["version"]:
-        raise ReleaseError("package.json and package-manifest.json versions differ")
-    # Only the published baseline declares release-line transitions; a candidate never
-    # admits its own lower release line.
-    manifest = show_json(root, baseline, "package-manifest.json")
-    if transition_id is not None:
-        rows = [row for row in transitions(manifest, package.get("name")) if row["id"] == transition_id]
-        if len(rows) != 1:
-            raise ReleaseError("Unknown declared release-line transition")
-        if target_version is not None and target_version != rows[0]["to_version"]:
-            raise ReleaseError("The target version differs from the declared transition")
-        target_version = rows[0]["to_version"]
-    if target_version is None:
-        raise ReleaseError("A target version or release-line transition is required")
-    published = show_json(root, baseline, "package.json")["version"]
-    transition = advancement(manifest, package.get("name"), baseline, published, target_version, transition_id, root)
-    return {"current_version": package["version"], "version": target_version, "published_commit": baseline,
-            "published_version": published, "release_line_transition": transition}
+def advances_last_component(published: str, target: str) -> None:
+    """Versioning is deterministic: a release keeps published main's first two components
+    and advances the last one."""
+    before, after = parse_version(published), parse_version(target)
+    if after[:2] != before[:2] or after[2] <= before[2]:
+        raise ReleaseError(f"Release {target} must advance only the last component of published {published}")
 
 
 def release_versions(root: Path, baseline: str, candidate: str) -> dict:
@@ -170,8 +110,7 @@ def release_versions(root: Path, baseline: str, candidate: str) -> dict:
     version = package.get("version")
     manifest = show_json(root, candidate, "package-manifest.json")
     published = show_json(root, baseline, "package.json")["version"]
-    transition = advancement(show_json(root, baseline, "package-manifest.json"), package.get("name"),
-                             baseline, published, version, root=root)
+    advances_last_component(published, version)
     if manifest.get("version") != version:
         raise ReleaseError("package-manifest.json does not carry the release version")
     lock = show_json(root, candidate, "package-lock.json")
@@ -197,7 +136,7 @@ def release_versions(root: Path, baseline: str, candidate: str) -> dict:
             for manifest_path in HOST_MANIFESTS.get(client, ()):
                 if show_json(root, candidate, f"{prefix}/{name}/{manifest_path}").get("version") != version:
                     raise ReleaseError(f"{prefix}/{name}/{manifest_path} does not carry the release version")
-    return {"version": version, "published_version": published, "release_line_transition": transition}
+    return {"version": version, "published_version": published}
 
 
 # Vitr ----------------------------------------------------------------------
@@ -412,9 +351,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Release a Vitr-reviewed candidate of canonical main.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="where main stands against origin/main")
-    plan = commands.add_parser("version-plan", help="the release version a bump may take")
-    plan.add_argument("--transition")
-    plan.add_argument("--target-version")
     first = commands.add_parser("prepare", help="check versions and the receipt, push the release branch")
     first.add_argument("--candidate", required=True)
     second = commands.add_parser("publish", help="wait for CI, then fast-forward main")
@@ -426,8 +362,6 @@ def main(argv: list[str] | None = None) -> int:
         root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
         if args.command == "status":
             result = status(root)
-        elif args.command == "version-plan":
-            result = version_plan(root, args.transition, args.target_version)
         elif args.command == "prepare":
             result = prepare(root, args.candidate)
         else:

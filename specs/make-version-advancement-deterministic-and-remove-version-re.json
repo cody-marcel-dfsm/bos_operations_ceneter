@@ -1,0 +1,158 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Version calculation exposes no increment choice and advances only the last component by one. Repository releases continue on 0.0.x; independently versioned skills preserve their existing first two components.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The release bump CLI accepts no arguments and the skill bump CLI accepts exactly one skill name. Extra arguments, including patch, minor, major, exact versions and release-line options, fail before any mutation, including on an unchanged or already-prepared checkout.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Release preparation admits only canonical versions whose first two components equal published main's and whose last component is greater. Equal, lower and different-component candidates fail without pushing. Remove transition parsing, version-plan, release-line preparation and the manifest transition declaration.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Ordinary bump behavior preserves canonical version consistency, disabled-product independence, unchanged-delivered no-op behavior, valid already-prepared version reuse, and reverse-dependent skill bumps with exact dependency pins. Invalid prepared versions cannot bypass same-line advancement checks.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Current maintainer instructions, reviewer guidance, private governing notes and packaged discovery guidance state deterministic versioning without requiring a human version-change request. Mirrored skills remain identical. README retains historical customer upgrade guidance while removing the obsolete maintainer transition command; historical decisions and evidence remain historical.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Public API contract versions, routes and schema identifiers remain as declared. No executable path in scripts or tools increments public API contract versions. Any changed packaged guidance receives required last-component skill advances and regenerated, consistent client outputs without installed-package edits.",
+      "id": "A6"
+    },
+    {
+      "criterion": "Release admission retains canonical-main, fetched-baseline fast-forward, version parity, approved receipt matching, safety checks, exact release-branch CI, destination binding and leased main publication checks. Removing version-request gates introduces no replacement human approval step.",
+      "id": "A7"
+    },
+    {
+      "criterion": "Both canonical orchestrator documents state that the declared API version stays as advertised and no client code increments it, replacing the human version-request requirement without changing API v1 registration, explicit Start or lifecycle behavior. Tracked current instructions, skills, reviewer guidance and packaged references contain no version-request requirement, including when wrapped across Markdown lines. Regenerated orchestrator and discovery guidance matches canonical source under the existing product transformation rules.",
+      "id": "A8"
+    }
+  ],
+  "base": "bdb4017f19a229f70b093f2efb329e7f9a2b1eae",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Release bump options: remove requested increment and transition selection.",
+    "Skill bump invocation: skill name without increment selection.",
+    "Package manifest: remove release_line_transitions.",
+    "Release results and records: remove obsolete transition metadata."
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/design/review-deployment-authority.md",
+    "Vault/docs/implementation/review-deployment-authority.md",
+    "Vault/docs/design/versioned-skill-source-packages.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "tools/vitr-reviewer.md",
+    "scripts/bump-release-version.mjs",
+    "scripts/bump-skill-version.mjs",
+    "package-manifest.json",
+    "source/platform/bos-workflow-orchestrator/SKILL.md",
+    "source/platform/bos-workflow-orchestrator/references/bosl-authoring.md",
+    "source/platform/bos-app-discovery/references/discovery-contract.md",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "replaces": "93b91bd2afd2dca296a469d2617c179d4b29359a1e21da75651b9ca7d65d091f",
+  "scope": [
+    "AGENTS.md",
+    ".agents/skills/operations-center-implementation/SKILL.md",
+    ".agents/skills/operations-center-planning/SKILL.md",
+    ".agents/skills/ship-it/SKILL.md",
+    ".claude/skills/operations-center-implementation/SKILL.md",
+    ".claude/skills/operations-center-planning/SKILL.md",
+    ".claude/skills/ship-it/SKILL.md",
+    "tools/vitr-reviewer.md",
+    "scripts/bump-release-version.mjs",
+    "scripts/bump-skill-version.mjs",
+    "tools/release.py",
+    "package-manifest.json",
+    "README.md",
+    "source/platform/bos-app-discovery/references/discovery-contract.md",
+    "source/platform/bos-workflow-orchestrator/SKILL.md: versioning prose, skill version and exact dependency pins only",
+    "source/platform/bos-workflow-orchestrator/references/bosl-authoring.md: versioning prose only",
+    "source/**/SKILL.md: affected skill versions and exact dependency pins only",
+    "package.json: release version only",
+    "package-lock.json: release version only",
+    "products/*/product.json: active release versions only",
+    "skill-release-manifest.json: regenerated output",
+    "clients/**: regenerated outputs only",
+    "tests/release-version.test.mjs",
+    "tests/release-tool.test.mjs",
+    "tests/versioned-skills.test.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/design/review-deployment-authority.md",
+    "Vault/docs/implementation/review-deployment-authority.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md"
+  ],
+  "seal": "8ecc6448e373bf89cf415a2ede68e8f9dac433388dd846059e732566d3e217cb",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-09T23:24:34Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A4",
+        "A6"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Reproduce existing selectable increments before repair; verify deterministic calculation, argument rejection before mutation, ordinary metadata updates, prepared-version validation and delivered no-op behavior. Assert API declarations remain untouched and inspect executable version-writing paths for API-version increment logic.",
+      "target": "tests/release-version.test.mjs"
+    },
+    {
+      "covers": [
+        "A3",
+        "A7"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Exercise real release tooling against synthetic Git origins and a local CI API. Prove same-line admission, rejection without pushes for other components and obsolete transition commands, and preservation of receipt, parity, safety, destination, CI and publication checks.",
+      "target": "tests/release-tool.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A4",
+        "A6"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify skill CLI arity, last-component advancement across existing skill lineages, rejection without writes, and deterministic reverse-dependency propagation with exact pins, including cycles.",
+      "target": "tests/versioned-skills.test.mjs"
+    },
+    {
+      "covers": [
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Replace obsolete gate assertions with positive versioning rules. Prove a whitespace-tolerant scan detects the original line-wrapped orchestrator requirement and fails against uncorrected guidance, then passes after correction. Check tracked current guidance for remaining version-request requirements, generated orchestrator and discovery parity, mirrored maintainer skills, consistent generated metadata, and continued exclusion of maintainer tooling and private material from customer packages.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Make version advancement deterministic and remove version-request gates",
+  "verdict": "APPROVED"
+}
