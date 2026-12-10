@@ -17,7 +17,10 @@ git rev-parse origin/main
 
 1. Investigate current behavior. Write the proposal under `Vault/tmp/<workflow>/` with
    **Problem**, **Cause** and **Recommended change**, at most three concise sentences
-   each, naming the tests that will prove it. Run `tools/vitr propose <file>`.
+   each, naming the tests that will prove it. Design from the API first: list each
+   discovered operation (name, input and output schema, admitting authority, published
+   through MCP discovery) before any UI the change adds or changes, and have that UI
+   call those same operations. Run `tools/vitr propose <file>`.
 2. On `APPROVED`, Vitr writes the sealed specification to `specs/`. Never edit or reseal
    it. When the direction changes, run `tools/vitr propose --revise <spec> <file>` for a
    new one. On `REJECTED`, repair the proposal from the findings and submit again. When

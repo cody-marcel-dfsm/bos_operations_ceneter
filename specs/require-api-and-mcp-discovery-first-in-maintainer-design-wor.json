@@ -1,0 +1,90 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The planning skill includes the dated API and MCP discovery first section. It requires designs to state operation names, input and output schemas, admitting authority and publication through MCP discovery before designing their UI.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Planning guidance requires UIs to render and invoke the same operations available to other clients, preserving existing server ownership and authorization.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The review skill checks that designs establish discovered operations before UI design, and the implementation proposal step explicitly requires those operations.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The implementation skill and its Claude mirror remain byte-identical. The focused regression fails against the base skills and passes after the guidance change; its result establishes instruction coverage only.",
+      "id": "A4"
+    }
+  ],
+  "base": "dbc9d233b86c53971f09799b65b67efcfd369453",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The proposal identifies governing documents and sections and connects them to the recommended guidance."
+      ],
+      "affected_paths": [
+        ".agents/skills/operations-center-planning/SKILL.md",
+        ".agents/skills/operations-center-review/SKILL.md",
+        ".agents/skills/operations-center-implementation/SKILL.md"
+      ],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal cites the dated owner direction and affected skill paths but identifies no governing constitution principle or architecture section supporting the discovery and UI ownership requirements.",
+      "required_behavior": "Add governing citations to Constitution principles 3, 15 and 23 and architecture sections Ownership boundaries and Runtime invariants, explaining how the new ordering preserves their discovery, execution and authority boundaries.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The proposal omits citations to the existing governing design."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "vitr.toml",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    ".agents/skills/operations-center-planning/SKILL.md",
+    ".agents/skills/operations-center-review/SKILL.md",
+    ".agents/skills/operations-center-implementation/SKILL.md",
+    ".claude/skills/operations-center-implementation/SKILL.md",
+    "products/bos/product.json"
+  ],
+  "scope": [
+    ".agents/skills/operations-center-planning/SKILL.md",
+    ".agents/skills/operations-center-review/SKILL.md",
+    ".agents/skills/operations-center-implementation/SKILL.md",
+    ".claude/skills/operations-center-implementation/SKILL.md",
+    "tests/api-discovery-first-skills.test.mjs"
+  ],
+  "seal": "3e5f1f9e86c6e8ffe8a49a5bca6ff872443f24dc5356dfe86d2a13d77d4a1a98",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-10T15:21:53Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Assert the operation-first planning requirements, shared UI operation contract, matching review and implementation instructions, and exact mirror parity. Record fail-before/pass-after evidence.",
+      "target": "tests/api-discovery-first-skills.test.mjs"
+    }
+  ],
+  "title": "Require API and MCP discovery first in maintainer design workflows",
+  "verdict": "APPROVED"
+}

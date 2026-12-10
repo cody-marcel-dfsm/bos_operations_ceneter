@@ -23,6 +23,13 @@ acceptance criteria and tests. A material divergence needs a revised specificati
 authentication impact or a protected effect so the review classifies it; missing
 deployment permission never stops the assessment.
 
+## API and MCP discovery first
+
+Confirm that a design states its discovered operations first: each operation's name,
+input and output schema and admitting authority, published through MCP discovery,
+listed before any UI the change adds or changes. Confirm that each UI renders and calls
+those same operations that any client calls.
+
 ## Request fulfillment review
 
 For implementation work, compare the actual result with the user's requested

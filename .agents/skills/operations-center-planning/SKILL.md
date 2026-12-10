@@ -26,6 +26,18 @@ making a server handoff the proposed resolution. Sequence client implementation,
 validation, and Vitr approval before requesting server work. Label the eventual
 request **Server handoff**; a plan alone does not establish client completion.
 
+## API and MCP discovery first (owner direction, Cody, 2026-12-10)
+
+Every design starts from its API. State each capability as a discovered operation
+first: its name, input and output schema, and the authority that admits it, published
+through MCP discovery so the identity and every client reach it there. UIs feed off
+that API: a UI is designed after the operations it renders and calls the same
+operations any client calls. A proposal lists its discovered operations before any UI
+it adds or changes. This ordering follows the private Constitution's server-owned
+business state, MCP discovery plane and Agent-Driven Custom Journeys principles: the
+server owns each operation and its authority, and clients render and invoke what live
+discovery returns.
+
 ## Proposal review
 
 Ground each material proposal in current evidence and format it as **Problem**,
