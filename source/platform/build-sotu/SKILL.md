@@ -2,8 +2,8 @@
 name: build-sotu
 description: Build state of the union (SOTU). Report, per feedback swim lane, where every work stream stands against staging, whose move it is, which lanes are blocked and by what, when staging was last deployed and how many builds and commits it is behind, using only the existing BOS connection. Use for "build status", "SOTU", "state of the union", "state of the builds" or where work stands against staging. Read-only.
 metadata:
-  version: "1.0.1"
-  requires: "{\"bos-mcp-client\":\"1.0.16\"}"
+  version: "0.0.1"
+  requires: "{\"bos-mcp-client\":\"0.0.16\"}"
 ---
 
 # Build State of the Union

@@ -1,0 +1,115 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Amend the named governing passages to initialize skills at 0.0.0 and authorize the bounded 2026-12-10 restart. Each canonical 1.0.N skill at base cf459d9232c8443f69eb3f69ab55fa7354658dbe receives a fixed retirement range of 1.0.0 through 1.0.N and restart 0.0.N. Preserve Ada's existing restart entry. Subsequent ordinary version increments advance only the last component.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The deterministic skill:version -- --restart command restarts every listed skill currently within its retired range, resolves all requirement pins to final dependency versions, and advances each affected already-0.0.x skill and its reverse dependents exactly once, including dependencies introduced by generated effective guidance and cycles. A second invocation produces no edits or version advances.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Transition and full-history checks accept the listed restarts, reject versions below restart floors, reject returns to retired labels after restart, and continue enforcing changed-content and effective-guidance version floors, including removed and reintroduced identities. Unlisted skill downgrades remain rejected.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Import restart exceptions remain restricted to the existing canonical repository and package for both previous and incoming imports. Listed root and transitive skills can restart; foreign repository/package imports and unlisted skills retain their existing downgrade protections. Retired labels remain rejected after restart.",
+      "id": "A4"
+    },
+    {
+      "criterion": "All canonical skills, including disabled-product skills, have 0.0.x versions and exact resolving requirements after migration. Regenerated five-client packages, the release manifest and manifest-owned skill archives reflect canonical versions and transformed dependency pins. The canonical manifest passes checkSkillReleaseHistory against complete Git history.",
+      "id": "A5"
+    },
+    {
+      "criterion": "README frontmatter uses 0.0.x examples. Migration changes skill version metadata and dependency pins without changing public API versions, routes, schema identifiers, runtime authorization or connection ownership. Private governing-document amendments remain untracked and excluded from generated artifacts.",
+      "id": "A6"
+    }
+  ],
+  "base": "cf459d9232c8443f69eb3f69ab55fa7354658dbe",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Extended fixed skillVersionRestarts entries using the existing retirement, restart, repository and package fields",
+    "Canonical and generated skill version/requirement metadata",
+    "Skill release manifest version identities"
+  ],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The fixed restart catalog includes every one of the 50 canonical 1.0.x skills at the stated base.",
+        "The existing Ada restart entry remains intact."
+      ],
+      "affected_paths": [
+        "scripts/lib/skill-release.mjs",
+        "source/**/SKILL.md"
+      ],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "At the stated base, canonicalSkillRecords returns 51 skills: Ada at 0.0.19 and 50 skills at 1.0.x; the proposal states 49.",
+      "required_behavior": "Correct the count and derive the fixed migration inventory from all canonical skills at the stated base, including disabled-product skills.",
+      "risk": "low",
+      "state": "open",
+      "summary": "The proposal undercounts canonical skills requiring restart."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/design/versioned-skill-source-packages.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md"
+  ],
+  "scope": [
+    "AGENTS.md",
+    "README.md",
+    "Vault/docs/design/versioned-skill-source-packages.md",
+    "Vault/docs/CONSTITUTION.md",
+    "scripts/lib/skill-release.mjs",
+    "scripts/bump-skill-version.mjs",
+    "source/**/SKILL.md",
+    "tests/versioned-skills.test.mjs",
+    "tests/skill-import.test.mjs",
+    "clients/**",
+    "skill-release-manifest.json",
+    "products/bos/openai/bos-skills.zip",
+    "products/education-center/openai/education-center-skills.zip"
+  ],
+  "seal": "bb34d1eb4b50257ce21cd8c2c49f72d974d0f79a01ad48279e7d18fa1c313e37",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-10T15:32:04Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A5",
+        "A6"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Provide fail-before/pass-after migration coverage: fixed retirement entries, mixed-line dependency and effective-guidance propagation, cycles, exact final pins, once-only advances, idempotence, transition negatives, canonical/generated metadata parity and complete-history validation.",
+      "target": "tests/versioned-skills.test.mjs"
+    },
+    {
+      "covers": [
+        "A4"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Exercise real bare-object imports for a newly listed restart at root and transitive dependency positions, foreign-source/package rejection, unlisted downgrade rejection, retired-label rejection and subsequent valid increases while retaining existing custody checks.",
+      "target": "tests/skill-import.test.mjs"
+    }
+  ],
+  "title": "Restart canonical skill versions on the 0.0.x line",
+  "verdict": "APPROVED"
+}

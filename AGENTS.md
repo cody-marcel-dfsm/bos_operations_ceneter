@@ -261,6 +261,11 @@ Versioning is deterministic code that follows these rules (owner direction, Cody
 - `npm run version:next` advances only the last component of the 0.0.x release
   line, and `npm run skill:version -- <skill>` advances only the last component of
   a skill and its reverse dependents. Both take no increment choice.
+- Skill versions are owned package metadata on the 0.0.x line. The one-time
+  2026-12-10 restart (`npm run skill:version -- --restart`) moved each skill's retired
+  1.0.0 through 1.0.N labels to 0.0.N, pinned every requirement to its dependency's
+  final version and advanced each affected 0.0.x skill once; retired labels stay
+  unusable, and afterwards only the last component advances.
 - `npm run release:prepare` admits a release version that keeps published main's
   first two components and advances the last one.
 - Public API contract versions, routes and schema identifiers stay as declared; no

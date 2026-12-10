@@ -22,19 +22,19 @@ async function workspace(t) {
   return base;
 }
 
-async function bareRelease(base, { version = "1.0.0", mutate, gitDirectory, parentCommit, root = "alpha", repository = "https://example.test/skills.git", packageName = "fixture" } = {}) {
+async function bareRelease(base, { version = "1.0.0", mutate, gitDirectory, parentCommit, root = "alpha", repository = "https://example.test/skills.git", packageName = "fixture", dependency = "beta", dependencyVersion = "1.0.0" } = {}) {
   const entries = {
     "package.json": { bytes: Buffer.from(stableJson({ name: packageName, version: "2.0.0" })), mode: "100644" },
-    [`source/${root}/SKILL.md`]: { bytes: Buffer.from(text(root, version, { beta: "1.0.0" })), mode: "100644" },
+    [`source/${root}/SKILL.md`]: { bytes: Buffer.from(text(root, version, { [dependency]: dependencyVersion })), mode: "100644" },
     [`source/${root}/scripts/run.sh`]: { bytes: Buffer.from("#!/bin/sh\nexit 0\n"), mode: "100755" },
     [`source/${root}/__proto__`]: { bytes: Buffer.from("An ordinary named supporting file.\n"), mode: "100644" },
-    "source/beta/SKILL.md": { bytes: Buffer.from(text("beta", "1.0.0")), mode: "100644" },
-    "source/beta/references/read.md": { bytes: Buffer.from("Synthetic supporting reference.\n"), mode: "100644" }
+    [`source/${dependency}/SKILL.md`]: { bytes: Buffer.from(text(dependency, dependencyVersion)), mode: "100644" },
+    [`source/${dependency}/references/read.md`]: { bytes: Buffer.from("Synthetic supporting reference.\n"), mode: "100644" }
   };
   const manifest = { package: packageName, release: "2.0.0", skills: {} };
-  for (const name of [root, "beta"]) {
+  for (const name of [root, dependency]) {
     const files = Object.fromEntries(Object.entries(entries).filter(([path]) => path.startsWith(`source/${name}/`)).map(([path, row]) => [path.slice(`source/${name}/`.length), { sha256: sha256(row.bytes), mode: row.mode === "100755" ? 0o755 : 0o644 }]));
-    manifest.skills[name] = { version: name === root ? version : "1.0.0", requires: name === root ? { beta: "1.0.0" } : {}, path: `source/${name}`, files, effective: { fixture: "a".repeat(64) } };
+    manifest.skills[name] = { version: name === root ? version : dependencyVersion, requires: name === root ? { [dependency]: dependencyVersion } : {}, path: `source/${name}`, files, effective: { fixture: "a".repeat(64) } };
   }
   if (mutate) mutate({ manifest, entries });
   entries[skillManifestFile] = { bytes: Buffer.from(stableJson(manifest)), mode: "100644" };
@@ -229,6 +229,34 @@ test("an existing Ada import from the canonical source updates from a retired 1.
   const other = await workspace(t), readOther = reader(other), alpha = join(other, "source/imports/alpha");
   await materializeSkillImport(await readOther({ repository: canonical.repository, packageName: canonical.packageName, version: "1.0.6" }), { repositoryRoot: other, target: alpha });
   await assert.rejects(materializeSkillImport(await readOther({ repository: canonical.repository, packageName: canonical.packageName, version: "0.0.6" }), { repositoryRoot: other, target: alpha }), /newer version/);
+});
+
+test("listed 1.0.x skills from the canonical source restart on 0.0.x at root and transitive positions; foreign, unlisted and retired imports stay refused", async t => {
+  const canonical = { repository: skillVersionRestarts.planning.repository, packageName: skillVersionRestarts.planning.package };
+  const reader = base => async options => { const fixture = await bareRelease(base, options); return readPinnedGitSkills(fixture.directory, fixture.pin); };
+  // Root position: planning 1.0.16 restarts at 0.0.16; its transitive dependency bos-mcp-client 1.0.16 restarts at 0.0.16.
+  const release = (version, dependencyVersion, source = canonical) => ({ ...source, root: "planning", version, dependency: "bos-mcp-client", dependencyVersion });
+  const base = await workspace(t), read = reader(base), target = join(base, "source/imports/planning");
+  await materializeSkillImport(await read(release("1.0.16", "1.0.16")), { repositoryRoot: base, target });
+  await assert.rejects(materializeSkillImport(await read(release("0.0.15", "0.0.16")), { repositoryRoot: base, target }), /newer version/);
+  await assert.rejects(materializeSkillImport(await read(release("0.0.16", "0.0.15")), { repositoryRoot: base, target }), /newer version: bos-mcp-client/);
+  assert.equal((await materializeSkillImport(await read(release("0.0.16", "0.0.16")), { repositoryRoot: base, target })).status, "imported");
+  assert.match(await readFile(join(target, "planning/SKILL.md"), "utf8"), /version: "0.0.16"/);
+  assert.match(await readFile(join(target, "bos-mcp-client/SKILL.md"), "utf8"), /version: "0.0.16"/);
+  // Retired labels stay unusable after the restart, at root and transitive positions; later 0.0.x versions update.
+  await assert.rejects(materializeSkillImport(await read(release("1.0.16", "0.0.16")), { repositoryRoot: base, target }), /newer version/);
+  await assert.rejects(materializeSkillImport(await read(release("0.0.17", "1.0.16")), { repositoryRoot: base, target }), /newer version: bos-mcp-client/);
+  assert.equal((await materializeSkillImport(await read(release("0.0.17", "0.0.17")), { repositoryRoot: base, target })).status, "imported");
+  // Another repository or package keeps the strict floor for the same listed names.
+  for (const source of [{ repository: "https://example.test/skills.git", packageName: "fixture" }, { ...canonical, packageName: "fixture" }]) {
+    const other = await workspace(t), readOther = reader(other), otherTarget = join(other, "source/imports/planning");
+    await materializeSkillImport(await readOther(release("1.0.16", "1.0.16", source)), { repositoryRoot: other, target: otherTarget });
+    await assert.rejects(materializeSkillImport(await readOther(release("0.0.16", "0.0.16", source)), { repositoryRoot: other, target: otherTarget }), /newer version/);
+  }
+  // Unlisted skills keep their floors even from the canonical source.
+  const other = await workspace(t), readOther = reader(other), alpha = join(other, "source/imports/alpha");
+  await materializeSkillImport(await readOther({ ...canonical, version: "1.0.16" }), { repositoryRoot: other, target: alpha });
+  await assert.rejects(materializeSkillImport(await readOther({ ...canonical, version: "0.0.16" }), { repositoryRoot: other, target: alpha }), /newer version/);
 });
 
 test("the restart's canonical source is the runtime export repository", () => {

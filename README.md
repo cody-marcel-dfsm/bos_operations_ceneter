@@ -595,8 +595,8 @@ requirements in portable Agent Skills frontmatter:
 
 ```yaml
 metadata:
-  version: "1.0.0"
-  requires: "{\"bos-mcp-client\":\"1.0.0\"}"
+  version: "0.0.1"
+  requires: "{\"bos-mcp-client\":\"0.0.16\"}"
 ```
 
 `metadata.requires` is a JSON object encoded as a string because the

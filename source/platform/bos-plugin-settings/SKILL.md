@@ -2,8 +2,8 @@
 name: bos-plugin-settings
 description: Read and change typed BOS plugin settings through native client controls or conversation, using authority-scoped cache, confirmed server mutations, bounded recovery, and feedback-ready failures.
 metadata:
-  version: "1.0.36"
-  requires: "{\"bos-mcp-client\":\"1.0.16\",\"bos-plugin-console\":\"1.0.36\",\"bos-plugin-settings-initialization\":\"1.0.36\",\"submit-feedback\":\"1.0.36\"}"
+  version: "0.0.36"
+  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-console\":\"0.0.36\",\"bos-plugin-settings-initialization\":\"0.0.36\",\"submit-feedback\":\"0.0.36\"}"
 ---
 
 

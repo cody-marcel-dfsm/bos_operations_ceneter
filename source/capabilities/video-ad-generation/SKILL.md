@@ -2,8 +2,8 @@
 name: video-ad-generation
 description: Generate and monitor a video advertisement from an approved brief through an authorized tenant-scoped BOS video capability.
 metadata:
-  version: "1.0.17"
-  requires: "{\"bos-mcp-client\":\"1.0.16\"}"
+  version: "0.0.17"
+  requires: "{\"bos-mcp-client\":\"0.0.16\"}"
 ---
 
 # Video Ad Generation

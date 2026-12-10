@@ -2,8 +2,8 @@
 name: education-center-instructor-operations
 description: Handle Education Center instructor hiring, onboarding, teaching operations, and offboarding through the tenant-scoped BOS MCP. Use when asked to find candidates, reconcile instructor communications or documents, schedule interviews or onboarding, inspect teaching schedules and rosters, prepare lifecycle checklists, or identify missing instructor-management capabilities.
 metadata:
-  version: "1.0.36"
-  requires: "{\"bos-mcp-client\":\"1.0.16\",\"bos-plugin-settings-initialization\":\"1.0.36\",\"bos-visual-output\":\"1.0.17\",\"education-center-customer-initialization\":\"1.0.16\",\"education-center-service-routing\":\"1.0.36\"}"
+  version: "0.0.36"
+  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-settings-initialization\":\"0.0.36\",\"bos-visual-output\":\"0.0.17\",\"education-center-customer-initialization\":\"0.0.16\",\"education-center-service-routing\":\"0.0.36\"}"
 ---
 
 

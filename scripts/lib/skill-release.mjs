@@ -128,12 +128,82 @@ export function validateSkillManifest(manifest) {
 // Ada restarts at 0.0.6. A retired label sets no floor for a restarted version below
 // the retired range; later versions must increase again, and retired labels stay unusable.
 // The importer honors a restart only for this repository's canonical source and package.
-export const skillVersionRestarts = Object.freeze({
-  ada: Object.freeze({
-    retiredFrom: "1.0.0", retiredThrough: "1.0.6", restart: "0.0.6",
-    repository: "https://github.com/cody-marcel-dfsm/bos_operations_ceneter.git", package: "bos-operations-center"
-  })
+const canonicalRestartSource = Object.freeze({
+  repository: "https://github.com/cody-marcel-dfsm/bos_operations_ceneter.git", package: "bos-operations-center"
 });
+
+// Owner direction, Cody, 2026-12-05 and 2026-12-09: every code line, owned skill metadata
+// included, stays on 0.0.x. The one-time 2026-12-10 restart retires each listed skill's
+// 1.0.0 through its last 1.0.N label (the canonical version at base cf459d92) and restarts
+// it at 0.0.N; afterwards only the last component advances.
+export const retiredSkillLineLabels = Object.freeze({
+  "agent-call-operations": "1.0.36",
+  "authentication-context-integrity": "1.0.16",
+  "bos-app-discovery": "1.0.19",
+  "bos-cache-maintenance": "1.0.16",
+  "bos-customer-initialization": "1.0.23",
+  "bos-external-dependency-adapter": "1.0.16",
+  "bos-google-review-outreach": "1.0.36",
+  "bos-guided-support": "1.0.18",
+  "bos-mcp-client": "1.0.16",
+  "bos-plugin-console": "1.0.36",
+  "bos-plugin-settings": "1.0.36",
+  "bos-plugin-settings-initialization": "1.0.36",
+  "bos-visual-output": "1.0.17",
+  "bos-workflow-orchestrator": "1.0.24",
+  "build-sotu": "1.0.1",
+  "camp-capacity-planning": "1.0.36",
+  "campaign-offer-marketing-sales": "1.0.16",
+  "collision-call-audit-email": "1.0.16",
+  "collision-repair-proposal-builder": "1.0.16",
+  "corporate-counsel": "1.0.16",
+  "education-center-class-operations": "1.0.36",
+  "education-center-customer-initialization": "1.0.16",
+  "education-center-director-daily-planner": "1.0.36",
+  "education-center-instructor-operations": "1.0.36",
+  "education-center-invoice-operations": "1.0.36",
+  "education-center-paid-attribution-operations": "1.0.36",
+  "education-center-parent-communications": "1.0.36",
+  "education-center-service-routing": "1.0.36",
+  "education-center-student-operations": "1.0.36",
+  "education-center-trial-reconciliation": "1.0.36",
+  "email-account-routing": "1.0.16",
+  "feedback-next": "1.0.2",
+  "implementation": "1.0.18",
+  "landing-page-copywriting": "1.0.16",
+  "local-school-market-research": "1.0.36",
+  "manage-customer-extension": "1.0.36",
+  "marketing-analysis": "1.0.16",
+  "meta-ads-conversion-optimization": "1.0.16",
+  "openai-plugin-publishing": "1.0.16",
+  "partnership-proposal-builder": "1.0.36",
+  "planning": "1.0.16",
+  "po-go-boundary-enforcement": "1.0.16",
+  "review": "1.0.16",
+  "sendgrid-campaign-operations": "1.0.36",
+  "sendgrid-campaigns": "1.0.16",
+  "seo-improvement-loop": "1.0.16",
+  "submit-feedback": "1.0.36",
+  "video-ad-briefing": "1.0.0",
+  "video-ad-drive-delivery": "1.0.16",
+  "video-ad-generation": "1.0.17"
+});
+
+const lineRestart = retiredThrough => Object.freeze({
+  retiredFrom: "1.0.0", retiredThrough, restart: `0.0.${retiredThrough.split(".")[2]}`, ...canonicalRestartSource
+});
+
+export const skillVersionRestarts = Object.freeze({
+  ada: Object.freeze({ retiredFrom: "1.0.0", retiredThrough: "1.0.6", restart: "0.0.6", ...canonicalRestartSource }),
+  ...Object.fromEntries(Object.entries(retiredSkillLineLabels).map(([name, label]) => [name, lineRestart(label)]))
+});
+
+// True when a skill's current version lies in its retired range and the restart applies.
+export function restartTarget(name, version) {
+  const restart = skillVersionRestarts[name];
+  return restart && compareVersions(version, restart.retiredFrom) >= 0 && compareVersions(version, restart.retiredThrough) <= 0
+    ? restart.restart : null;
+}
 
 function normalizedRepository(value) {
   try { return new URL(value).href; } catch { return null; }

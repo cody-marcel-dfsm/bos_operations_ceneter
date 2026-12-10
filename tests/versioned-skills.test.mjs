@@ -4,9 +4,9 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { bumpSkillVersion } from "../scripts/bump-skill-version.mjs";
+import { bumpSkillVersion, restartSkillVersions } from "../scripts/bump-skill-version.mjs";
 import { readSkillMetadata, writeSkillMetadata } from "../scripts/lib/skill-metadata.mjs";
-import { assertSkillVersionTransition, buildSkillManifest, validateSkillManifest } from "../scripts/lib/skill-release.mjs";
+import { assertSkillVersionTransition, buildSkillManifest, canonicalSkillRecords, checkSkillReleaseHistory, retiredSkillLineLabels, skillVersionRestarts, validateSkillManifest } from "../scripts/lib/skill-release.mjs";
 import { validateSkillDependencies } from "../scripts/lib/skill-dependencies.mjs";
 import { resolveSkillClosure } from "../scripts/lib/skill-import.mjs";
 import { listProducts, root, transformProductSkillGuidance } from "../scripts/lib/package-model.mjs";
@@ -118,4 +118,88 @@ test("current products retain canonical skill pins and specialize only their own
   assert.equal(education.requires["education-center-customer-initialization"], manifest.skills["education-center-customer-initialization"].version);
   const bos = readSkillMetadata(transformProductSkillGuidance(products.find(row => row.name === "bos"), "submit-feedback", text));
   assert.equal(bos.requires["education-center-customer-initialization"], undefined);
+});
+
+const lineVersion = /^0\.0\.(0|[1-9]\d*)$/;
+
+async function mixedLineFixture(t) {
+  const base = await mkdtemp(join(tmpdir(), "skill-line-restart-"));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const skills = {
+    "bos-mcp-client": ["1.0.16", {}],
+    "bos-plugin-console": ["1.0.36", { "bos-mcp-client": "1.0.16", "bos-plugin-settings": "1.0.36" }],
+    "bos-plugin-settings": ["1.0.36", { "bos-mcp-client": "1.0.16", "bos-plugin-console": "1.0.36" }],
+    ada: ["0.0.19", { "bos-mcp-client": "1.0.16" }],
+    alpha: ["0.0.3", { ada: "0.0.19" }],
+    beta: ["0.0.8", {}],
+    gamma: ["0.0.4", {}]
+  };
+  for (const [name, [version, requires]] of Object.entries(skills)) {
+    await mkdir(join(base, "source/platform", name), { recursive: true });
+    // gamma declares no requirement; its generated product guidance pins bos-mcp-client. beta is in no product.
+    const body = name === "gamma" ? "Use `bos-mcp-client` first.\n" : "Use the synthetic fixture.\n";
+    await writeFile(join(base, "source/platform", name, "SKILL.md"), writeSkillMetadata(`---\nname: ${name}\ndescription: A synthetic line restart fixture.\n---\n\n${body}`, { version, requires }));
+  }
+  await mkdir(join(base, "products/fixture"), { recursive: true });
+  await writeFile(join(base, "package.json"), JSON.stringify({ name: "fixture", version: "0.0.9" }));
+  await writeFile(join(base, "products/fixture/product.json"), JSON.stringify({ name: "fixture", release_status: "active", includes: Object.keys(skills).filter(name => name !== "beta").map(name => `platform/${name}`) }));
+  return base;
+}
+
+test("the line restart moves listed 1.0.x skills to 0.0.N, pins final versions, advances affected 0.0.x skills once and is idempotent", async t => {
+  const base = await mixedLineFixture(t);
+  const before = await buildSkillManifest(base);
+  const versions = await restartSkillVersions(base);
+  assert.deepEqual(versions, { "bos-mcp-client": "0.0.16", "bos-plugin-console": "0.0.36", "bos-plugin-settings": "0.0.36", ada: "0.0.20", alpha: "0.0.4", gamma: "0.0.5" });
+  const after = await buildSkillManifest(base);
+  assert.deepEqual(after.skills["bos-plugin-console"].requires, { "bos-mcp-client": "0.0.16", "bos-plugin-settings": "0.0.36" });
+  assert.deepEqual(after.skills["bos-plugin-settings"].requires, { "bos-mcp-client": "0.0.16", "bos-plugin-console": "0.0.36" });
+  assert.deepEqual(after.skills.ada.requires, { "bos-mcp-client": "0.0.16" });
+  assert.deepEqual(after.skills.alpha.requires, { ada: "0.0.20" });
+  assert.equal(after.skills.beta.version, "0.0.8");
+  assert.doesNotThrow(() => assertSkillVersionTransition(after, before));
+  const settled = await Promise.all(Object.keys(after.skills).map(name => readFile(join(base, "source/platform", name, "SKILL.md"), "utf8")));
+  assert.deepEqual(await restartSkillVersions(base), {});
+  assert.deepEqual(await Promise.all(Object.keys(after.skills).map(name => readFile(join(base, "source/platform", name, "SKILL.md"), "utf8"))), settled);
+  assert.deepEqual(await bumpSkillVersion("bos-mcp-client", base), { "bos-mcp-client": "0.0.17", "bos-plugin-console": "0.0.37", "bos-plugin-settings": "0.0.37", ada: "0.0.21", alpha: "0.0.5", gamma: "0.0.6" });
+});
+
+test("the CLI applies the line restart with --restart and still takes no increment choice", async t => {
+  const base = await mixedLineFixture(t);
+  const script = join(root, "scripts/bump-skill-version.mjs");
+  for (const args of [["--restart", "ada"], ["--restart", "patch"]]) {
+    assert.throws(() => execFileSync(process.execPath, [script, ...args], { cwd: base, encoding: "utf8", stdio: "pipe" }), /takes exactly one skill name/);
+  }
+  assert.equal(readSkillMetadata(await readFile(join(base, "source/platform/bos-mcp-client/SKILL.md"), "utf8")).version, "1.0.16");
+});
+
+test("listed skills restart below their retired 1.0.x labels; retired labels, lower restarts and unlisted downgrades stay refused", () => {
+  const row = version => ({ version, requires: {}, path: "source/platform/x", files: { "SKILL.md": { sha256: "a".repeat(64), mode: 0o644 } }, effective: {} });
+  const manifest = (name, version) => ({ package: "fixture", release: "0.0.1", skills: { [name]: row(version) } });
+  assert.equal(skillVersionRestarts["bos-mcp-client"].restart, "0.0.16");
+  assert.equal(skillVersionRestarts.planning.retiredThrough, "1.0.16");
+  assert.deepEqual(skillVersionRestarts.ada, { retiredFrom: "1.0.0", retiredThrough: "1.0.6", restart: "0.0.6", repository: skillVersionRestarts.planning.repository, package: "bos-operations-center" });
+  for (const previous of ["1.0.0", "1.0.16"]) assert.doesNotThrow(() => assertSkillVersionTransition(manifest("planning", "0.0.16"), manifest("planning", previous)));
+  assert.doesNotThrow(() => assertSkillVersionTransition(manifest("planning", "0.0.17"), manifest("planning", "1.0.16")));
+  assert.throws(() => assertSkillVersionTransition(manifest("planning", "0.0.15"), manifest("planning", "1.0.16")), /strictly newer/);
+  assert.throws(() => assertSkillVersionTransition(manifest("planning", "0.0.16"), manifest("planning", "1.0.17")), /strictly newer/);
+  assert.throws(() => assertSkillVersionTransition(manifest("planning", "0.0.16"), manifest("planning", "0.0.17")), /strictly newer/);
+  assert.throws(() => assertSkillVersionTransition(manifest("alpha", "0.0.16"), manifest("alpha", "1.0.16")), /strictly newer/);
+});
+
+test("every canonical skill and the release manifest stay on 0.0.x with exact resolving pins across full history", async () => {
+  const skills = await canonicalSkillRecords(root);
+  assert.equal(Object.keys(retiredSkillLineLabels).length, 50);
+  for (const skill of skills) {
+    assert.match(skill.version, lineVersion, skill.name);
+    for (const [dependency, version] of Object.entries(skill.requires)) assert.equal(version, skills.find(row => row.name === dependency)?.version, `${skill.name} -> ${dependency}`);
+  }
+  const committed = JSON.parse(await readFile(join(root, "skill-release-manifest.json"), "utf8"));
+  const built = await buildSkillManifest(root);
+  assert.deepEqual(committed, built);
+  for (const [name, row] of Object.entries(built.skills)) {
+    assert.match(row.version, lineVersion, name);
+    for (const version of Object.values(row.requires)) assert.match(version, lineVersion, name);
+  }
+  await checkSkillReleaseHistory(built, root);
 });
