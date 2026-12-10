@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "name": "education-center",
-  "version": "0.0.250",
+  "version": "0.0.251",
   "release_status": "active",
   "display_name": "Education Operation Center",
   "description": "Coordinate scheduling, partners, invoicing, and enrollment",
