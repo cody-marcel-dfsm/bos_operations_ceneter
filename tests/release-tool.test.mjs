@@ -77,7 +77,7 @@ async function releaseRepository(t) {
     await mkdir(join(fixture.repo, ".vitr/runs", id), { recursive: true });
     const record = { run: id, step: "review", status: "COMPLETE", verdict: "APPROVED", spec: spec.seal, commit,
       request_sha256: `request-${id}`, code_sha256: digest(commit),
-      ...(classifications ? { classifications: { api_version: "none", protected_effects: effects, authentication: "none" } } : {}),
+      ...(classifications ? { classifications: { protected_effects: effects, authentication: "none" } } : {}),
       ...overrides };
     await writeFile(join(fixture.repo, ".vitr/runs", id, "run.json"), JSON.stringify(record));
     await writeFile(join(fixture.repo, ".vitr/receipts", `${id}.json`), JSON.stringify({ kind: "vitr-receipt/1", spec: spec.seal,
@@ -257,7 +257,7 @@ test("Vitr's receipt binds the candidate's code and needs its approving review r
   result = await r.release(["prepare", "--candidate", commit]);
   assert.match(result.output, /approving review's run record or classifications are missing/);
   for (const overrides of [{ spec: "0".repeat(64) }, { code_sha256: "0".repeat(64) }, { commit: r.published },
-    { classifications: {} }, { classifications: { api_version: "none", protected_effects: ["made-up"], authentication: "none" } }]) {
+    { classifications: {} }, { classifications: { protected_effects: ["made-up"], authentication: "none" } }]) {
     await run("rm", ["-rf", join(r.repo, ".vitr/receipts"), join(r.repo, ".vitr/runs")]);
     await r.approve(spec, commit, { overrides });
     result = await r.release(["prepare", "--candidate", commit]);
@@ -265,6 +265,14 @@ test("Vitr's receipt binds the candidate's code and needs its approving review r
     assert.match(result.output, /approving review's run record or classifications are missing or do not match/);
   }
   assert.equal(r.remoteRef("refs/heads/release/1.0.1"), null);
+});
+
+test("an approving review recorded with the retired api_version classification is still admitted", { timeout: 180_000 }, async t => {
+  const r = await releaseRepository(t);
+  const { spec, commit } = await r.candidate();
+  await r.approve(spec, commit, { overrides: { classifications: { api_version: "none", protected_effects: [], authentication: "none" } } });
+  const result = await r.release(["prepare", "--candidate", commit]);
+  assert.doesNotMatch(result.output, /approving review's run record or classifications/);
 });
 
 test("the newest approved receipt for the code admits it whatever specification it names", { timeout: 180_000 }, async t => {

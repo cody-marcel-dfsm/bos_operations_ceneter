@@ -45,7 +45,8 @@ CLIENT_PACKAGES = {"codex": "clients/codex/plugins", "claude": "clients/claude/p
 # Host-visible manifests each generated package carries its version in.
 HOST_MANIFESTS = {"codex": (".codex-plugin/plugin.json",), "claude": (".claude-plugin/plugin.json",),
                   "gemini": ("gemini-extension.json",), "muse": (".muse-plugin/plugin.json",)}
-CLASSIFICATION_VALUES = {"api_version": ("none", "change"), "authentication": ("none", "authentication")}
+# The review classifications current Vitr records: protected effects and authentication impact.
+CLASSIFICATION_VALUES = {"authentication": ("none", "authentication")}
 DIGEST = (
     "import sys\n"
     "from pathlib import Path\n"

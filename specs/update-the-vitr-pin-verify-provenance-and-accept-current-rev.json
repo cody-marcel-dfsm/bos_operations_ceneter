@@ -1,0 +1,146 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The wrapper pins 51cb3f786a609b0990a4d6be76a08c25e643b6ae. Both policy tables use decides with their existing values, the adoption test reads Policy.decides, and the build label is 'Sealed Vitr spec check and its tests'.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Installation is skipped only when both the pin/runner marker and the installed Vitr distribution's direct_url.json vcs_info.commit_id match. Missing, malformed or mismatched provenance causes installation.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Installation uses --force-reinstall --no-deps for Vitr and installs the repository runner. A successful same-version pin change installs the requested revision; installation failure exits unsuccessfully without advancing the marker.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Executable regression cases fail against the marker-only wrapper and pass after repair, covering matching provenance, stale provenance despite a matching marker, missing or malformed provenance, and installation failure. The stale-provenance fixture uses a synthetic commit distinct from the requested pin.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Preserve the committed deterministic advancement from 0.0.246 to 0.0.247 and consistent canonical and generated release versions. Preserve existing commits; publication follows prepare/publish after committed-candidate testing and approval.",
+      "id": "A5"
+    },
+    {
+      "criterion": "The pinned Vitr successfully runs all three selected test files against the committed candidate. Git-dependent assertions enumerate that candidate's tracked paths and do not pass through an empty file inventory. Uncommitted edits supply no evidence for the committed candidate.",
+      "id": "A6"
+    },
+    {
+      "criterion": "Release preparation accepts an otherwise valid matching approving review whose classifications contain protected_effects and authentication without api_version. CLASSIFICATION_VALUES validates authentication only; valid_classifications requires an object, authentication equal to none or authentication, and a protected_effects list containing only configured project effects. An additional retired api_version key is ignored.",
+      "id": "A7"
+    },
+    {
+      "criterion": "Release-tool fixtures produce current Vitr review classifications by default. Executable regression proof fails before the correction and passes afterward for current records without api_version, admits a record carrying the retired key, and preserves rejection of missing classifications, empty classifications and unknown protected effects. Existing receipt/specification/code/request/commit matching, safety checks, version checks, CI verification and leased publication behavior remain intact.",
+      "id": "A8"
+    }
+  ],
+  "base": "11ff37fb7d13018af3e05d2dc825868b6e96af17",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The private proposal identifies the governing passages without copying private corpus content into public artifacts."
+      ],
+      "affected_paths": [],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal names a Vitr decision and owner direction but does not cite the project passages governing release receipt admission, committed-candidate validation, deterministic versioning and maintainer-tool isolation.",
+      "required_behavior": "Add document-and-section citations to the private proposal for AGENTS.md review and release requirements, Constitution principles 9, 22, 25 and 26, and architecture guidance on maintainer-tool isolation.",
+      "risk": "low",
+      "state": "open",
+      "summary": "The revised proposal still omits explicit governing-design citations."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
+    "tools/release.py",
+    "tools/vitr",
+    "tools/vitr.pin",
+    "vitr.toml",
+    "tests/release-tool.test.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "tests/release-version.test.mjs",
+    "tests/helpers/vitr-fixture.mjs",
+    "tools/vitr-node-runner/boc_vitr_node_runner.py",
+    "tools/vitr-node-runner/pyproject.toml",
+    "build-project.json",
+    "package.json"
+  ],
+  "replaces": "2d42d85f6e848caf0e9c1ea3619412888b27460465f83d89827947fda7534990",
+  "scope": [
+    "tools/vitr",
+    "tools/vitr.pin",
+    "tools/release.py",
+    "vitr.toml",
+    "tests/vitr-adoption.test.mjs",
+    "tests/release-tool.test.mjs",
+    "build-project.json",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "products/**/product.json",
+    "clients/**",
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json",
+    "README.md"
+  ],
+  "seal": "061a74bc28c8cd3c5eb9716e8105b954dcab9d210e0a693900ea8c9d15e7bd3b",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-10T01:39:11Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A6"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise wrapper provenance and installation failure handling, verify the pinned runner and renamed policies, and execute nonempty Git-dependent adoption assertions against committed code.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A5",
+        "A6"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify deterministic last-component advancement and release-version propagation through committed-candidate execution.",
+      "target": "tests/release-version.test.mjs"
+    },
+    {
+      "covers": [
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Reproduce current review-record rejection before repair, verify current and legacy-extra-key compatibility afterward, and retain negative receipt/classification cases and deterministic prepare/publish controls using synthetic repositories.",
+      "target": "tests/release-tool.test.mjs"
+    }
+  ],
+  "title": "Update the Vitr pin, verify provenance and accept current review classifications",
+  "verdict": "APPROVED"
+}
