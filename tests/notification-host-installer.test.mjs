@@ -13,8 +13,8 @@ import {compactScratch} from "./helpers/scratch.mjs";
 
 // An owned installed host process. Readiness and closure are the child's own events: its
 // first stdout line reporting started:true, and its close. No timer paces either one.
-function ownedChild(children,args){
-  const child=spawn(process.execPath,args,{stdio:["pipe","pipe","pipe"]});
+function ownedChild(children,args,executable=process.execPath){
+  const child=spawn(executable,args,{stdio:["pipe","pipe","pipe"]});
   const state={child,stdout:"",stderr:"",closed:false,error:null,code:null,signal:null};children.push(state);
   const diagnostic=()=>JSON.stringify({code:state.code,signal:state.signal,error:state.error,stderr:state.stderr.slice(0,2000)});
   let started,failed;const readiness=new Promise((resolve,reject)=>{started=resolve;failed=reject;});readiness.catch(()=>{});
@@ -49,7 +49,11 @@ test("owned-child readiness rejects with diagnostics when the child exits or fai
   await assert.rejects(exited.ready(),error=>/exited before readiness/u.test(error.message)&&/synthetic startup failure/u.test(error.message)&&/"code":3/u.test(error.message));
   const scratch=compactScratch("hi");t.after(()=>rm(scratch,{recursive:true,force:true}));
   const missing=ownedChild(children,[join(scratch,"missing-entry.mjs")]);
-  await assert.rejects(missing.ready(),/exited before readiness|failed to start/u);
+  await assert.rejects(missing.ready(),/exited before readiness/u);
+  // An executable that does not exist fails at spawn; the rejection carries the spawn error.
+  const unspawned=ownedChild(children,[],join(scratch,"missing-executable"));
+  await assert.rejects(unspawned.ready(),error=>/failed to start/u.test(error.message)&&/"error":"ENOENT"/u.test(error.message));
+  await unspawned.done;assert.equal(unspawned.closed,true);
 });
 test("immutable published host closure installs atomically, verifies modes and preserves native lifecycle custody", async t => {
   const temporary = await realpath(compactScratch("hi")),children=[];
