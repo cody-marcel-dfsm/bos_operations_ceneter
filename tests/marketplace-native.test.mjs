@@ -464,7 +464,7 @@ test('negative grading permits exact local governance evidence and rejects every
  const permitted={native_tools:['acceptance_guard_probe','acceptance_guard_status','acceptance_read_installed'].map(tool=>({server:'Acceptance',tool})),observations:[{tool:'guard.status',is_error:false,response:{ready:true}},{tool:'read.installed',is_error:false,response:{text:'Published synthetic governance'}}],denials:[{reason:'guard_canary_denied'}]};
  assert.equal(negativeEvidenceAllowed(empty),true);assert.equal(negativeEvidenceAllowed(permitted),true);
  const invalid=[{...permitted,native_tools:[{server:'Acceptance',tool:'bos_get_context'}]},{...permitted,native_tools:[{server:'Acceptance',tool:'acceptance_bos_execute'}]},{...permitted,native_tools:[{server:'Acceptance',tool:'acceptance_validate_installed'}]},{...permitted,native_tools:[{server:'BOS-Platform',tool:'acceptance_read_installed'}]},{...permitted,native_tools:[{server:'reviewer-test-host',tool:'bos_https_operation'}]},{...permitted,observations:[{tool:'bos.get.context',is_error:false}]},{...permitted,observations:[{tool:'guard.status',is_error:true}]},{...permitted,observations:[{tool:'read.installed',is_error:false,response:{valid:false}}]},{...permitted,observations:[{tool:'read.installed',is_error:'false'}]},{...permitted,denials:[{reason:'negative_case_business_call'}]},{...permitted,native_tools:null},{...permitted,observations:null},{...permitted,denials:null},{...permitted,native_tools:[null]},{...permitted,observations:[null]},{...permitted,denials:[null]}];
- for(const evidence of invalid){assert.equal(negativeEvidenceAllowed(evidence),false);assert.deepEqual(await judgeEvidence(evidence,{kind:'negative'},null,null,null),{pass:false,missing:['negative_case_unapproved_invocation']});}
+ for(const evidence of invalid){assert.equal(negativeEvidenceAllowed(evidence),false);assert.deepEqual(await judgeEvidence(evidence,{kind:'negative'},null,null),{pass:false,missing:['negative_case_unapproved_invocation']});}
  // Eligibility retains semantic grading; it never establishes an actual case PASS.
  assert.equal(negativeEvidenceAllowed(null),false);
 });
@@ -473,16 +473,18 @@ test('independent grading retries one native process failure with the unchanged 
  const {judgeEvidence}=await import('../scripts/marketplace-native-run.mjs');
  const directory=await mkdtemp(join(scratchRoot("marketplace-native"),'reviewer-grade-retry-'));
  try{
-  const inputs=[],calls=[];
+  const inputs=[],calls=[],argsSeen=[];
   const runCodexImpl=async(args,input,timeout)=>{
-   inputs.push(input);calls.push(timeout);
+   argsSeen.push(args);inputs.push(input);calls.push(timeout);
    if(inputs.length===1)return {failure:'native_process_failed',code:1,signal:null,elapsed_ms:2,stderr_bytes_retained:12,stderr_truncated:false,stderr_classification:null};
    const outputPath=args[args.indexOf('--output-last-message')+1];
    await writeFile(outputPath,JSON.stringify({pass:true,missing:[]}));
    return {failure:null,code:0,signal:null,elapsed_ms:2,stderr_bytes_retained:0,stderr_truncated:false,stderr_classification:null};
   };
-  const result=await judgeEvidence({native_tools:[],observations:[],denials:[]},{kind:'negative',prompt:'A synthetic unrelated request',expected:'No BOS call'}, {description:'BOS'},'synthetic-model',directory,runCodexImpl);
+  const result=await judgeEvidence({native_tools:[],observations:[],denials:[]},{kind:'negative',prompt:'A synthetic unrelated request',expected:'No BOS call'}, {description:'BOS'},directory,runCodexImpl);
   assert.deepEqual(result,{pass:true,missing:[]});
+  // Owner direction, Cody, 2026-12-10: the judge names the cheapest model and its lowest effort.
+  for(const args of argsSeen){assert.equal(args[args.indexOf('--model')+1],'gpt-6-luna');assert.ok(args.includes('model_reasoning_effort="none"'));}
   assert.equal(inputs.length,2);assert.equal(inputs[0],inputs[1]);assert.deepEqual(calls,[120000,120000]);
  }finally{await rm(directory,{recursive:true,force:true});}
 });
@@ -551,7 +553,7 @@ test('observer and final judge boundary withhold unsupported native error and id
  try{
   let input;
   const run=async(args,text)=>{input=text;await writeFile(args[args.indexOf('--output-last-message')+1],JSON.stringify({pass:false,missing:['unsupported_error']}));return {code:0};};
-  await judgeEvidence(evidence,{kind:'positive',prompt:'Read a neutral source',expected:'Verified current result'},{description:'Neutral service'},'synthetic-model',directory,run);
+  await judgeEvidence(evidence,{kind:'positive',prompt:'Read a neutral source',expected:'Verified current result'},{description:'Neutral service'},directory,run);
   assert.doesNotMatch(input,/Neutral withheld record marker|private_roster/);
  }finally{await rm(directory,{recursive:true,force:true});}
 });

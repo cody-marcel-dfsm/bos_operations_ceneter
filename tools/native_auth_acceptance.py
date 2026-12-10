@@ -193,7 +193,7 @@ def collect(expected):
         observation.process(['node', 'scripts/native-auth-multi-context-proof.mjs'], directory,
                             'synthetic', cwd=ROOT, timeout=30)
         args = ['codex', 'exec', '--ephemeral', '--json', '--sandbox', 'read-only', '--cd', str(ROOT),
-                '--model', issuer.MODEL, '-c', 'model_reasoning_effort="medium"',
+                '--model', issuer.MODEL, '-c', f'model_reasoning_effort="{issuer.EFFORT}"',
                 '--output-schema', str(directory / 'schema.json'),
                 '--output-last-message', str(directory / 'result.json'), '-']
         prompt = COLLECTOR_PROMPT + '\n' + json.dumps({**request, 'binding_sha256': digest(canonical(expected)),

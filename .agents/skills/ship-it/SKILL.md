@@ -7,9 +7,13 @@ description: Ship changed committed work of BOS Operations Center through Vitr r
 
 ## Model use
 
-Spawn native agents without a model override so they inherit the current task's
-selected model. Vitr runs its reviewer with the engines and models `vitr.toml` names.
-Do not silently select a different model during release recovery.
+Every separate model process, spawned agents included, names its model and lowest
+effort explicitly in the cheapest mode (owner direction, Cody, 2026-12-10: "cheapest
+possible mode, optimized for speed"): codex `gpt-6-luna` at effort `none`, claude
+`claude-haiku-5-5` at effort `low`, as `AGENTS.md` "Model mode" and
+`scripts/model-mode.mjs` state. Nothing inherits a CLI default. Vitr runs its reviewer
+with the engines, models and efforts `vitr.toml` names. Do not select a different model
+during release recovery.
 
 ## Release-only client delivery
 
@@ -285,6 +289,6 @@ as an architecture defect. Review judges the candidate's correctness and complet
 validation; the breach record alone is no rejection finding (owner, 2026-11-23).
 Rank and pare tests before the specification is sealed, then run the whole set.
 Small bugs get deterministic focused tests only; auth/cross-area work is deep.
-No automatic broader regression or partial/empty/skipped PASS. Use low reasoning
-for simple work and medium for hard work, never above medium or paid fallback.
+No automatic broader regression or partial/empty/skipped PASS. Every separate model
+process runs in the cheapest mode named in "Model use", never a paid fallback.
 Authenticated platform JEV may assist prioritization without granting authority.

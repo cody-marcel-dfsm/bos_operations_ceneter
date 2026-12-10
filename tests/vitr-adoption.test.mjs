@@ -8,7 +8,7 @@ import test from "node:test";
 
 import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "0e67deeb7b2b982f0a55f63e58c65f8da024ad53";
+const PIN = "0d281ef20d16376ac77ec122c5994974e1733441";
 const read = path => readFile(join(line, path), "utf8");
 // Working directories live under Vault/tmp/vitr-adoption/, never system tmp.
 const scratch = async prefix => { await mkdir(join(line, "Vault/tmp/vitr-adoption"), { recursive: true }); return mkdtemp(join(line, "Vault/tmp/vitr-adoption", prefix)); };
@@ -131,7 +131,7 @@ test("vitr.toml names the private corpus without an index, the code, the runner 
   const config = JSON.parse(python("import json,sys\nfrom pathlib import Path\nfrom vitr import config\n" +
     "c=config.load(Path(sys.argv[1]))\nprint(json.dumps({'name':c.name,'specs':c.specs,'authorities':c.authorities," +
     "'decisions':c.decisions,'history':c.history,'indexes':c.indexes,'required_fields':c.required_fields,'instructions':c.instructions,'engines':c.engines," +
-    "'models':c.models,'classes':{k:v.tests for k,v in c.change_classes.items()},'include':c.code_include," +
+    "'models':c.models,'efforts':c.efforts,'classes':{k:v.tests for k,v in c.change_classes.items()},'include':c.code_include," +
     "'exclude':c.code_exclude,'runner':c.runner,'layers':c.layers,'effects':c.protected_effects," +
     "'policies':{k:[v.allow,v.decides] for k,v in c.policies.items()}}))", line));
   assert.equal(config.name, "bos-operations-center");
@@ -143,7 +143,9 @@ test("vitr.toml names the private corpus without an index, the code, the runner 
   assert.deepEqual(config.required_fields, {});
   assert.equal(config.instructions, "tools/vitr-reviewer.md");
   assert.deepEqual(config.engines, ["codex", "claude"]);
-  assert.deepEqual(config.models, { codex: "gpt-6.1-sol" });
+  // Owner direction, Cody, 2026-12-10: the cheapest possible mode, optimized for speed.
+  assert.deepEqual(config.models, { codex: "gpt-6-luna", claude: "claude-haiku-5-5" });
+  assert.deepEqual(config.efforts, { codex: "none", claude: "low" });
   assert.deepEqual(config.classes, { docs_only: "changed", bug_fix: "spec", deep_bug_fix: "spec", feature: "spec" });
   assert.deepEqual(config.include, ["**"]);
   assert.equal(config.runner, "node-complete");

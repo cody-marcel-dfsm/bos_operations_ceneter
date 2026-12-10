@@ -123,3 +123,13 @@ test('upstream model policy, rate and authentication notifications retain only f
   assert.equal(calls,0);
  }
 });
+test('the actor names the cheapest model and its lowest effort on the process, thread and every turn',async()=>{
+  // Owner direction, Cody, 2026-12-10: the cheapest possible mode, optimized for speed; nothing inherits a default.
+  const fake=host();
+  await runReviewerModel({prompt:'exact',directory:'/tmp',serverInventory:[],spawnImpl:fake.spawnImpl,tools:{definitions:[tool],call:async()=>({})}});
+  assert.ok(fake.argv.includes('model="gpt-6-luna"')&&fake.argv.includes('model_reasoning_effort="none"'));
+  assert.equal(fake.messages.find(row=>row.method==='thread/start').params.model,'gpt-6-luna');
+  const turns=fake.messages.filter(row=>row.method==='turn/start');
+  assert.ok(turns.length>0);
+  for(const turn of turns){assert.equal(turn.params.model,'gpt-6-luna');assert.equal(turn.params.effort,'none');}
+});

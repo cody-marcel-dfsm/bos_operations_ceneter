@@ -10,7 +10,8 @@ history = "Vault/docs/issues/"
 [reviewer]
 instructions = "tools/vitr-reviewer.md"
 engines = ["codex", "claude"]
-models = { codex = "gpt-6.1-sol" }
+models = { codex = "gpt-6-luna", claude = "claude-haiku-5-5" }
+efforts = { codex = "none", claude = "low" }
 
 [change_classes]
 docs_only = { tests = "changed" }

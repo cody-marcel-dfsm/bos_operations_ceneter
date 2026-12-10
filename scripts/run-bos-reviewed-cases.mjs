@@ -12,6 +12,7 @@ import {verifyReviewerScope} from './marketplace-reviewer-scope.mjs';
 import {body} from './marketplace-native-hook.mjs';
 import {createReviewerTools} from './marketplace-reviewer-tools.mjs';
 import {runReviewerModel} from './marketplace-reviewer-model.mjs';
+import {CODEX_MODEL} from './model-mode.mjs';
 import {evaluateBosReviewedCase, extractBosMcpErrorCode, reviewedActorCompleted, reviewedMarketplacePasses, reviewedSubmissionPasses, reviewedHostOutcomes, loadHashBoundBosAuthorizationDenialFixture} from './bos-reviewed-case-evaluation.mjs';
 import {reviewerFailureCode} from './marketplace-reviewer-diagnostics.mjs';
 
@@ -121,7 +122,7 @@ async function runCase(catalog, item, config, release, model) {
       const tools = {...offered, definitions:offered.definitions.filter(tool => reviewedTools.has(tool.name))};
       const instructions = JSON.stringify(bosReviewerContext(catalog,item,state,release.skills));
       actorActive = true;
-      actor = await runReviewerModel({prompt:item.prompt, model, directory, instructions, tools, timeout:300000,
+      actor = await runReviewerModel({prompt:item.prompt, directory, instructions, tools, timeout:300000,
         onToolRequest:request => evidence.actor_attempts.push({bos:!request.tool.startsWith('acceptance_'), tool:request.tool, host_rejected:request.host_rejected===true})});
       actorActive = false;
     }
@@ -291,8 +292,8 @@ async function main() {
     else selected.push(args[index]);
   }
   const config = JSON.parse(await readFile(configPath, 'utf8'));
-  if (typeof config.model !== 'string' || !config.model.trim()) throw new Error('reviewer_model_required');
-  const result = await runReviewedBosCatalog(await loadPromptCatalog(root, 'bos'), config, config.model.trim(), {concurrency, selected, installedVersion});
+  // The repository selects the model (scripts/model-mode.mjs); a private configuration never does.
+  const result = await runReviewedBosCatalog(await loadPromptCatalog(root, 'bos'), config, CODEX_MODEL, {concurrency, selected, installedVersion});
   console.log(JSON.stringify(result, null, 2)); if (result.status !== 'PASS') process.exitCode = 1;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(() => { console.error('BOS reviewed-case verification failed: configuration or native prerequisite unavailable'); process.exitCode=1; });

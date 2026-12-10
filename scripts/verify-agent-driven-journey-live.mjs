@@ -13,6 +13,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { inspectCodexRuntime } from "./verify-codex-runtime.mjs";
 import { root, stableJson } from "./lib/package-model.mjs";
 import { syntheticIdentity } from "./lib/synthetic-fixtures.mjs";
+import { codexModelArgs } from "./model-mode.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -538,6 +539,7 @@ export async function runLiveAcceptance({
   try {
     await runCommand([
       "exec", "--ephemeral", "--json", "--sandbox", "read-only", "--cd", root,
+      ...codexModelArgs(),
       "--output-schema", nativeSchemaPath,
       "--output-last-message", responseFile,
       prompt

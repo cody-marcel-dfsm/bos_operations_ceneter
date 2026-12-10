@@ -274,10 +274,19 @@ class ObservationTests(unittest.TestCase):
         args = issuer.command(Path('/synthetic'), Path('/synthetic/run'), [Path('/synthetic/run/image.png')])
         for option in ('--ignore-user-config', '--ignore-rules', '--ephemeral', '--image'):
             self.assertIn(option, args)
-        for config in ('web_search="disabled"', 'mcp_servers={}', 'model_reasoning_effort="medium"'):
+        for config in ('web_search="disabled"', 'mcp_servers={}', 'model_reasoning_effort="none"'):
             self.assertIn(config, args)
         self.assertIn('UNTRUSTED DATA', issuer.PROMPT)
-        self.assertIn('gpt-6.1-sol', args)
+        # Owner direction, Cody, 2026-12-10: the cheapest possible mode, named explicitly.
+        self.assertEqual((issuer.MODEL, issuer.EFFORT), ('gpt-6-luna', 'none'))
+        self.assertEqual(args[args.index('--model') + 1], issuer.MODEL)
+        self.assertNotIn('model_reasoning_effort="medium"', args)
+
+    def test_collector_names_the_issuer_model_and_effort(self):
+        source = (Path(__file__).resolve().parents[1] / 'tools' / 'native_auth_acceptance.py').read_text()
+        self.assertIn("'--model', issuer.MODEL, '-c', f'model_reasoning_effort=\"{issuer.EFFORT}\"',", source)
+        self.assertNotIn('medium', source)
+        self.assertNotIn('gpt-6.1-sol', source)
 
     def test_child_output_and_timeout_are_bounded_and_retained(self):
         with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:

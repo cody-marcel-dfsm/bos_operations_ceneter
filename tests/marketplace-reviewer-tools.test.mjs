@@ -42,7 +42,7 @@ async function assertCanonicalProductionPipeline(state,context,commit,item) {
  const directory=await workspace();
  try{
   let invoked=0;
-  const result=await judgeEvidence(grading,{...item,kind:'positive'},{description:'Synthetic contract fixture'},'synthetic',directory,async(args,input)=>{
+  const result=await judgeEvidence(grading,{...item,kind:'positive'},{description:'Synthetic contract fixture'},directory,async(args,input)=>{
    invoked++;const evidence=JSON.parse(input).observed_evidence,row=evidence.observations.at(-1);
    assert.equal(row.is_error,true);assert.equal(row.response.error_observation.configuration.status,'configuration_required');
    if(row.transport==='https')assert.equal(row.response.status,403);
@@ -937,7 +937,7 @@ test('real native error-only factory withholds unknown semantics and every envel
  try{
   const {judgeEvidence}=await import('../scripts/marketplace-native-run.mjs');let input;
   const run=async(args,text)=>{input=text;await writeFile(args[args.indexOf('--output-last-message')+1],JSON.stringify({pass:false,missing:['unverified_error_semantics']}));return {code:0};};
-  await judgeEvidence({native_tools:[],observations:allObservations,denials:[]},{kind:'positive',prompt:'Read only',expected:'Declared requirement only'},{description:'Neutral service'},'synthetic-model',directory,run);
+  await judgeEvidence({native_tools:[],observations:allObservations,denials:[]},{kind:'positive',prompt:'Read only',expected:'Declared requirement only'},{description:'Neutral service'},directory,run);
   assert.doesNotMatch(input,/Neutral private record marker|foreign\.example\.invalid|unknown\.write|private_roster/);
  }finally{await rm(directory,{recursive:true,force:true});}
 });

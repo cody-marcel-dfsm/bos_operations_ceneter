@@ -2,17 +2,18 @@ import {reviewerFailureCode,reviewerModelNotificationFailure,reviewerModelDiagno
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createInterface} from 'node:readline';
+import {CODEX_MODEL,CODEX_EFFORT} from './model-mode.mjs';
 
 // Dynamic functions execute in this maintainer host. The isolated LLM has no
 // configured MCP connection, shell, browser, filesystem or credential access.
-export async function runReviewerModel({prompt,model,directory,instructions,tools,timeout=300000,spawnImpl=spawn,serverInventory,onToolRequest}) {
+export async function runReviewerModel({prompt,directory,instructions,tools,timeout=300000,spawnImpl=spawn,serverInventory,onToolRequest}) {
   const inventory=serverInventory??JSON.parse((await promisify(execFile)('codex',['mcp','list','--json'])).stdout);
   const disabled=inventory.flatMap(row=>{
     if(!/^[A-Za-z0-9_-]+$/.test(row.name))throw new Error('reviewer_saved_connection_not_isolated');
     const transport=row.transport?.url?`url=${JSON.stringify(row.transport.url)}`:'command="/usr/bin/false"';
     return ['-c',`mcp_servers.${row.name}={${transport},enabled=false}`];
   });
-  const child=spawnImpl('codex',['app-server','--disable','shell_tool','--disable','unified_exec','--disable','multi_agent','--disable','apps','--disable','plugins','--disable','remote_plugin','--disable','in_app_browser','-c','mcp_servers={}',...disabled,'-c','web_search="disabled"'],{stdio:['pipe','pipe','ignore']});
+  const child=spawnImpl('codex',['app-server','--disable','shell_tool','--disable','unified_exec','--disable','multi_agent','--disable','apps','--disable','plugins','--disable','remote_plugin','--disable','in_app_browser','-c','mcp_servers={}',...disabled,'-c','web_search="disabled"','-c',`model="${CODEX_MODEL}"`,'-c',`model_reasoning_effort="${CODEX_EFFORT}"`],{stdio:['pipe','pipe','ignore']});
   let id=0,threadId=null,answer='',finished=false;
   const started=Date.now();let phase='initialize',phaseStarted=started,pendingTool=null,pendingControl=null,toolStarted=0,completedTools=0;
   const durations={};
@@ -68,10 +69,10 @@ export async function runReviewerModel({prompt,model,directory,instructions,tool
     const disabledNames=new Set(inventory.map(row=>row.name));
     if(!Array.isArray(servers.data)||servers.nextCursor!==null||servers.data.some(row=>!disabledNames.has(row.name)||row.runtimeStatus!==null||Object.keys(row.tools??{}).length||row.resources?.length||row.resourceTemplates?.length))throw new Error('reviewer_saved_connection_not_isolated');
     setPhase('thread_start');
-    const thread=await request('thread/start',{model,cwd:directory,ephemeral:true,approvalPolicy:'never',sandbox:'read-only',developerInstructions:instructions,dynamicTools:tools.definitions,environments:[],selectedCapabilityRoots:[]});
+    const thread=await request('thread/start',{model:CODEX_MODEL,cwd:directory,ephemeral:true,approvalPolicy:'never',sandbox:'read-only',developerInstructions:instructions,dynamicTools:tools.definitions,environments:[],selectedCapabilityRoots:[]});
     threadId=thread.thread.id;
     setPhase('turn_start');
-    await request('turn/start',{threadId,input:[{type:'text',text:prompt,text_elements:[]}],outputSchema:{type:'object',additionalProperties:false,properties:{answer:{type:'string'},status:{type:'string',enum:['completed','blocked']},reason:{type:'string'}},required:['answer','status','reason']}});
+    await request('turn/start',{threadId,model:CODEX_MODEL,effort:CODEX_EFFORT,input:[{type:'text',text:prompt,text_elements:[]}],outputSchema:{type:'object',additionalProperties:false,properties:{answer:{type:'string'},status:{type:'string',enum:['completed','blocked']},reason:{type:'string'}},required:['answer','status','reason']}});
     if(phase==='turn_start')setPhase('turn_running');
     await completed;await handling;
     setPhase('output_parse');

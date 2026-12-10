@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {runNativeCatalog} from './marketplace-native-run.mjs';
 import {installedRelease} from './marketplace-installed-release.mjs';
 import {loadPromptCatalog} from './marketplace-prompt-catalog.mjs';
+import {CODEX_MODEL} from './model-mode.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 export function parseMarketplaceSelection(args) {
  const selected=[];let concurrency=1,seen=false;
@@ -25,8 +26,8 @@ async function main(){
  if(command!=='--run'||!configPath)throw new Error('Usage: <product> --list | <product> --run <private-reviewer-config.json> [--concurrency 1|2|3] [case IDs]');
  const {selected,options}=parseMarketplaceSelection(args);
  const config=JSON.parse(await readFile(resolve(configPath),'utf8'));
- if(typeof config.model!=='string'||!config.model.trim())throw new Error('reviewer_model_required');
- const model=config.model.trim();
+ // The repository selects the model (scripts/model-mode.mjs); a private configuration never does.
+ const model=CODEX_MODEL;
  const catalog=await load();
  const report=catalog.product==='bos'&&catalog.execution_profile==='bos-reviewed-functional/v1'
   ? await (await import('./run-bos-reviewed-cases.mjs')).runReviewedBosCatalog(catalog,config,model,{...options,selected})

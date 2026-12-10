@@ -121,13 +121,16 @@ gitio.resolve = resolve
 gitio.tree = lambda root, commit: {path: blob(text) for path, text in trees[commit].items()}
 gitio.show = lambda root, commit, path: trees[commit][path].encode()
 gitio.exists = lambda root, commit: commit == BASE
+gitio.specification_commits = lambda root, base, commit, paths, include, exclude, ignore=frozenset(): {}
 ran = []
 steps._uncommitted = lambda config: []
 steps._candidate_copy = lambda config, commit: None
-def run_tests(config, document, commit, candidate, context, uncommitted):
-    ran.append([test["target"] for test in document["tests"]])
-    return {"verdict": case.get("test_verdict", "APPROVED")}
-steps._run_tests = run_tests
+def run_targets(config, commit, candidate, targets):
+    ran.append(list(targets))
+    return {target: {} for target in targets}
+steps._run_targets = run_targets
+steps._record_tests = lambda config, document, commit, outcomes, seconds, context, uncommitted: {
+    "verdict": case.get("test_verdict", "APPROVED")}
 result = steps.check(project, "origin/main", context="build")
 print(json.dumps({"result": result, "ran": ran}))
 `;

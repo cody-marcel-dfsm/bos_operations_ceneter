@@ -7,6 +7,18 @@ run as `tools/vitr` (npm: `npm run vitr --`). The wrapper installs Vitr at the c
 `tools/vitr-reviewer.md`, the change classes, what counts as code and the test layers.
 Owner direction, Cody: each project adopts Vitr and removes its old reviewer.
 
+### Model mode — owner direction, Cody, 2026-12-10
+
+Vitr's reviewer and every model process run in the "cheapest possible mode, optimized for
+speed", naming the model and its lowest effort explicitly and never inheriting a CLI
+default or a private configuration's model: codex `gpt-6-luna` at effort `none`, claude
+`claude-haiku-5-5` at effort `low`, codex first. `vitr.toml` `[reviewer]` names them for
+Vitr (`models`, `efforts`); `scripts/model-mode.mjs` names them for the repository's own
+model processes (marketplace actor and judge, agent-journey live verifier), and
+`tools/native_auth_issuer.py` `MODEL`/`EFFORT` for the native-auth assessor and collector.
+Acceptance judges and assessors keep their schemas and evidence rules; their judgment
+quality at the cheapest model is the owner's accepted trade-off.
+
 Every change follows one flow on canonical `main`:
 
 1. Sync: `git fetch origin` and integrate `origin/main` into `main`.
@@ -337,6 +349,6 @@ as an architecture defect. Review judges the candidate's correctness and complet
 validation; the breach record alone is no rejection finding (owner, 2026-11-23).
 Rank and pare tests before the specification is sealed, then run the whole set.
 Small bugs get deterministic focused tests only; auth/cross-area work is deep.
-No automatic broader regression or partial/empty/skipped PASS. Use low reasoning
-for simple work and medium for hard work, never above medium or paid fallback.
+No automatic broader regression or partial/empty/skipped PASS. Every separate model
+process runs in the cheapest mode named in "Model mode", never a paid fallback.
 Authenticated platform JEV may assist prioritization without granting authority.

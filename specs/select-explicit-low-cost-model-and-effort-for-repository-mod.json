@@ -1,0 +1,175 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Vitr is pinned to 0d281ef20d16376ac77ec122c5994974e1733441; its loaded configuration explicitly selects codex gpt-6-luna with effort none and claude claude-haiku-5-5 with effort low.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The JavaScript model-mode module declares the proposed model/effort pairs. Both marketplace entrypoints use repository-owned selection instead of requiring or consuming config.model.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Marketplace actor thread/start requests explicitly select gpt-6-luna, every turn/start explicitly supplies effort none, and judge CLI arguments explicitly select that model and model_reasoning_effort=\"none\".",
+      "id": "A3"
+    },
+    {
+      "criterion": "The journey live verifier explicitly supplies gpt-6-luna and model_reasoning_effort=\"none\" in its actual codex invocation.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Native-auth issuer and collector command construction uses the same Python MODEL/EFFORT pair, selecting gpt-6-luna and none without a separate hardcoded effort.",
+      "id": "A5"
+    },
+    {
+      "criterion": "AGENTS.md and ship-it consistently require explicit repository-selected model and effort for separate model processes, superseding conflicting inherited or low/medium selection wording and recording the accepted judgment-quality trade-off.",
+      "id": "A6"
+    },
+    {
+      "criterion": "Model-selection changes preserve existing assessment schemas, evidence requirements, isolation, authentication behavior, failure handling and completion rules. Focused invocation regressions demonstrate fail-before/pass-after behavior without paid model calls.",
+      "id": "A7"
+    }
+  ],
+  "base": "e59d05d83b2b5d5fd6b5dd0b0271a97b203accfb",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Repository-owned JavaScript model/effort constants",
+    "Vitr reviewer efforts configuration"
+  ],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The proposal cites the relevant constitution principles and AGENTS.md sections.",
+        "Historical reviewer guidance is distinguished from current Vitr governance."
+      ],
+      "affected_paths": [
+        "proposal"
+      ],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal describes owner direction and implementation paths but cites no governing document sections, despite the proposal-review requirement to identify the design it follows.",
+      "required_behavior": "Add document-and-section references connecting this change to maintainer-tool ownership, deterministic builds, spending constraints and explicit model/effort propagation; identify historical inherited-selection guidance as superseded.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The proposal omits governing-design citations."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md — Review with Vitr / Model mode; Validation delivery limits",
+    "Vault/docs/CONSTITUTION.md — principles 9, 22, 25 and 26",
+    "Vault/docs/architecture.md — Knowledge and review; repository-maintainer tooling ownership",
+    "Vault/docs/issues/ISSUE_HISTORY.md — current Vitr adoption and maintainer validation history",
+    "Vault/docs/issues/2026-10-17-native-review-artifact-custody.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md"
+  ],
+  "replaces": "a655a01d073d334140e70d80b91ec6cee006c2a9c3fafd31b5361d653eca3d14",
+  "scope": [
+    "AGENTS.md",
+    "vitr.toml",
+    "tools/vitr.pin",
+    "scripts/model-mode.mjs",
+    "scripts/marketplace-native-run.mjs",
+    "scripts/marketplace-reviewer-model.mjs",
+    "scripts/run-marketplace-prompts.mjs",
+    "scripts/run-bos-reviewed-cases.mjs",
+    "scripts/verify-agent-driven-journey-live.mjs",
+    "tools/native_auth_issuer.py",
+    "tools/native_auth_acceptance.py",
+    ".agents/skills/ship-it/SKILL.md",
+    "tests/model-mode.test.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "tests/marketplace-reviewer-model.test.mjs",
+    "tests/marketplace-native.test.mjs",
+    "tests/agent-driven-journey-live-verifier.test.mjs",
+    "tests/native-auth-acceptance.test.mjs",
+    "tests/native_auth_acceptance_test.py",
+    "tests/build-project.test.mjs"
+  ],
+  "seal": "5cd1cba52bfb7274d8a8a64d5eee9372bc17e9cb942fdfc95dfe97457cc4f69f",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-10T21:01:14Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A2",
+        "A6",
+        "A7"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify canonical constants, both entrypoints' independence from private model configuration, complete call-site coverage, and consistent maintainer instructions.",
+      "target": "tests/model-mode.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A7"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify the exact installed pin and parsed models/efforts while retaining wrapper provenance and deterministic-build checks.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A3",
+        "A7"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Capture actual thread/start and turn/start requests and assert explicit model/effort while retaining isolation, error and cleanup controls.",
+      "target": "tests/marketplace-reviewer-model.test.mjs"
+    },
+    {
+      "covers": [
+        "A3",
+        "A7"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Capture judge invocation arguments and verify explicit selection with unchanged grading and evidence controls.",
+      "target": "tests/marketplace-native.test.mjs"
+    },
+    {
+      "covers": [
+        "A4",
+        "A7"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "Inspect injected runCommand arguments and preserve runtime prerequisites and acceptance validation.",
+      "target": "tests/agent-driven-journey-live-verifier.test.mjs"
+    },
+    {
+      "covers": [
+        "A5",
+        "A7"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "Run Python acceptance tests checking issuer and collector command arguments against shared constants while preserving semantic evidence rejection.",
+      "target": "tests/native-auth-acceptance.test.mjs"
+    },
+    {
+      "covers": [
+        "A7"
+      ],
+      "id": "T7",
+      "layer": "unit",
+      "purpose": "Keep the spec:check build fixture isolated from the new Vitr test execution path while preserving its build assertions.",
+      "target": "tests/build-project.test.mjs"
+    }
+  ],
+  "title": "Select explicit low-cost model and effort for repository model processes",
+  "verdict": "APPROVED"
+}

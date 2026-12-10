@@ -245,12 +245,14 @@ test("native acceptance uses only the installed host-managed BOS connection", as
     }),
     runCommand: async (args, { environment }) => {
       commandObserved = true;
-      assert.deepEqual(args.slice(0, 8), [
+      // Owner direction, Cody, 2026-12-10: the cheapest model at its lowest effort, named explicitly.
+      assert.deepEqual(args.slice(0, 12), [
         "exec", "--ephemeral", "--json", "--sandbox", "read-only", "--cd", root,
+        "--model", "gpt-6-luna", "-c", 'model_reasoning_effort="none"',
         "--output-schema"
       ]);
-      assert.equal(args[8], schemaPath);
-      assert.equal(args[9], "--output-last-message");
+      assert.equal(args[12], schemaPath);
+      assert.equal(args[13], "--output-last-message");
       assert.equal(environment.CODEX_HOME, "/host/codex");
       assert.equal(environment.BOS_MCP_ACCESS_TOKEN, undefined);
       assert.equal(environment.BOS_PROVIDER_SECRET, undefined);
@@ -263,7 +265,7 @@ test("native acceptance uses only the installed host-managed BOS connection", as
       assert.match(prompt, /registration operation returned by Describe/u);
       assert.match(prompt, new RegExp(CONTROLLED_ATTENDEE.replace(".", "\\."), "u"));
       assert.match(prompt, /Perform no real send/u);
-      await writeFile(args[10], JSON.stringify(nativeResult), "utf8");
+      await writeFile(args[14], JSON.stringify(nativeResult), "utf8");
       return "";
     },
     now: () => new Date("2026-09-20T20:00:00.000Z")
