@@ -28,7 +28,7 @@
    ]
   },
   "spec": {
-   "label": "Sealed Vitr spec gate and its tests",
+   "label": "Sealed Vitr spec check and its tests",
    "runner": "release_check",
    "selection": [
     "spec:check"

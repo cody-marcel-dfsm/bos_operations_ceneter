@@ -1,0 +1,111 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The wrapper pins c269808f2f0eeadc78cc21c751ee755b1d87d010. Both policy tables use decides with their existing values, the adoption test reads Policy.decides, and the build label is 'Sealed Vitr spec check and its tests'.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Installation is skipped only when both the existing pin/runner stamp and installed Vitr direct_url.json vcs_info.commit_id match. Missing, malformed or mismatched provenance causes installation.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Installation uses --force-reinstall --no-deps for Vitr and installs the repository runner. A successful same-version pin change installs the requested revision; an installation failure exits unsuccessfully without advancing the marker.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Executable regression cases reproduce the marker-only installation defect before the repair and pass afterward, covering matching provenance, stale provenance despite a matching marker, missing or malformed provenance, and installation failure.",
+      "id": "A4"
+    },
+    {
+      "criterion": "The deterministic version command advances 0.0.246 to 0.0.247, and regeneration produces consistent canonical and generated release versions. Publication follows the existing prepare/publish workflow after committed-candidate testing and approval.",
+      "id": "A5"
+    }
+  ],
+  "base": "9362b97627d439b8e5f66807d8f7fcd83704e329",
+  "change_class": "bug_fix",
+  "classifications": {
+    "api_version": "none",
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The proposal identifies the relevant AGENTS.md sections and Constitution principles 9, 25 and 26 without copying private corpus text into public artifacts."
+      ],
+      "affected_paths": [],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal's Problem, Cause and Recommended change contain no document-and-section references to the governing repository design.",
+      "required_behavior": "Cite the governing passages for deterministic versioning, committed-candidate validation, maintainer-tool isolation and the flowing-process correction.",
+      "risk": "low",
+      "state": "open",
+      "summary": "The proposal gives owner direction but omits explicit governing-design citations."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "tools/vitr",
+    "tools/vitr.pin",
+    "vitr.toml",
+    "tests/vitr-adoption.test.mjs",
+    "tests/helpers/vitr-fixture.mjs",
+    "tools/vitr-node-runner/pyproject.toml",
+    "scripts/bump-release-version.mjs",
+    "build-project.json"
+  ],
+  "scope": [
+    "tools/vitr",
+    "tools/vitr.pin",
+    "vitr.toml",
+    "tests/vitr-adoption.test.mjs",
+    "build-project.json",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "products/**/product.json",
+    "clients/**",
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json",
+    "README.md"
+  ],
+  "seal": "1346c527c857586e6ec551aeb2a2d65f34b1b9169a8a272f8f55152c528a407b",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-10T01:19:01Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise wrapper installation decisions and failure handling in isolated fixtures, verify installed provenance and runner availability, and load the updated configuration with the pinned Vitr.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify deterministic last-component version advancement and release-version propagation; existing release checks verify the actual generated candidate and publication.",
+      "target": "tests/release-version.test.mjs"
+    }
+  ],
+  "title": "Update the Vitr pin and verify installed provenance",
+  "verdict": "APPROVED"
+}

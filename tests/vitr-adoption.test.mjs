@@ -1,5 +1,5 @@
 // BOS Operations Center's reviewer is Vitr: its pinned wrapper, configuration, complete-pass
-// test runner, CI gate and instructions, and the absence of the reviewer it replaced.
+// test runner, CI check and instructions, and the absence of the reviewer it replaced.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmod, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "b722edfbd8ad5b1baf0c91e89725737f09146d37";
+const PIN = "c269808f2f0eeadc78cc21c751ee755b1d87d010";
 const read = path => readFile(join(line, path), "utf8");
 const python = (program, ...args) => execFileSync(vitrPython, ["-I", "-c", program, ...args], { encoding: "utf8" });
 
@@ -19,6 +19,8 @@ test("the wrapper installs Vitr at the pin with the repository's runner into ign
   assert.match(wrapper, /^#!\/bin\/sh\n/);
   assert.match(wrapper, /pin=\$\(cat "\$ROOT\/tools\/vitr\.pin"\)/);
   assert.match(wrapper, /"vitr @ git\+https:\/\/github\.com\/cody-marcel-dfsm\/vitr@\$pin" "\$runner"/);
+  assert.match(wrapper, /--force-reinstall --no-deps/);
+  assert.match(wrapper, /read_text\("direct_url\.json"\)/);
   assert.match(wrapper, /TMPDIR="\$ROOT\/\.vitr\/tmp"/);
   assert.match(wrapper, /exec "\$venv\/bin\/vitr" -C "\$ROOT" "\$@"/);
   assert.match(await read(".gitignore"), /^\.vitr\/$/m);
@@ -29,6 +31,81 @@ test("the wrapper installs Vitr at the pin with the repository's runner into ign
     "print([e.value for e in entry_points(group='vitr.runners') if e.name == 'node-complete'][0])").trim(),
   "boc_vitr_node_runner:node_complete");
   assert.equal(execFileSync("git", ["check-ignore", ".vitr/venv/pin"], { cwd: line, encoding: "utf8" }).trim(), ".vitr/venv/pin");
+});
+
+// Stands in for python3 -m venv DIR. DIR/bin/python answers a provenance read (python -c) from
+// $STUB_INSTALLED without logging it, and a pip call logs itself and, when it succeeds, records the
+// requested commit as installed. DIR/bin/vitr stands in for the installed command.
+const STUB_PYTHON3 = `#!/bin/sh
+mkdir -p "$3/bin"
+cat > "$3/bin/python" <<'INNER'
+#!/bin/sh
+if [ "$1" = "-c" ]; then cat "$STUB_INSTALLED" 2>/dev/null; exit 0; fi
+echo "pip $*" >> "$STUB_LOG"
+[ "\${STUB_EXIT:-0}" = 0 ] || exit "$STUB_EXIT"
+for argument in "$@"; do
+  case $argument in *vitr@*) echo "\${argument##*@}" > "$STUB_INSTALLED" ;; esac
+done
+INNER
+printf '#!/bin/sh\necho "vitr stub"\n' > "$3/bin/vitr"
+chmod +x "$3/bin/python" "$3/bin/vitr"
+`;
+
+async function stubbedWrapper(t) {
+  const root = await mkdtemp(join(tmpdir(), "boc-vitr-provenance-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "tools"));
+  await mkdir(join(root, "bin"));
+  for (const name of ["vitr", "vitr.pin", "vitr-node-runner"]) await cp(join(line, "tools", name), join(root, "tools", name), { recursive: true });
+  await writeFile(join(root, "bin/python3"), STUB_PYTHON3);
+  await chmod(join(root, "bin/python3"), 0o755);
+  const log = join(root, "pip.log");
+  const installed = join(root, "installed");
+  const run = (exit = 0) => {
+    const result = spawnSync(join(root, "tools/vitr"), ["--version"], { encoding: "utf8",
+      env: { ...process.env, PATH: `${join(root, "bin")}:/usr/bin:/bin`, STUB_LOG: log, STUB_INSTALLED: installed, STUB_EXIT: String(exit) } });
+    return result;
+  };
+  const pipCalls = async () => (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean);
+  const reset = () => rm(log, { force: true });
+  const marker = () => readFile(join(root, ".vitr/venv/pin"), "utf8");
+  return { root, run, pipCalls, reset, marker, installed };
+}
+
+test("the wrapper installs by the installed distribution's provenance, not the marker alone", async t => {
+  const wrapper = await stubbedWrapper(t);
+  const pin = (await readFile(join(wrapper.root, "tools/vitr.pin"), "utf8")).trim();
+
+  let result = wrapper.run();
+  assert.equal(result.status, 0, result.stderr);
+  let calls = await wrapper.pipCalls();
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /--force-reinstall --no-deps/);
+  assert.ok(calls[0].includes(`vitr@${pin}`));
+  const stamp = await wrapper.marker();
+  assert.ok(stamp.startsWith(`${pin} `));
+
+  await wrapper.reset();
+  assert.equal(wrapper.run().status, 0);
+  assert.deepEqual(await wrapper.pipCalls(), [], "a matching marker over the pinned installation installs nothing");
+
+  for (const provenance of ["b722edfbd8ad5b1baf0c91e89725737f09146d37\n", "", "not json\n"]) {
+    await writeFile(wrapper.installed, provenance);
+    await wrapper.reset();
+    result = wrapper.run();
+    assert.equal(result.status, 0, result.stderr);
+    calls = await wrapper.pipCalls();
+    assert.equal(calls.length, 1, `provenance ${JSON.stringify(provenance)} under a matching marker reinstalls`);
+    assert.equal((await readFile(wrapper.installed, "utf8")).trim(), pin);
+    assert.equal(await wrapper.marker(), stamp);
+  }
+
+  await writeFile(join(wrapper.root, "tools/vitr.pin"), "f".repeat(40) + "\n");
+  await wrapper.reset();
+  result = wrapper.run(1);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /tools\/vitr: could not install vitr f{40}/);
+  assert.equal(await wrapper.marker(), stamp, "a failed installation leaves the marker unchanged");
 });
 
 test("a failed installation exits unsuccessfully with a plain diagnostic", async t => {
@@ -51,7 +128,7 @@ test("vitr.toml names the private corpus without an index, the code, the runner 
     "'decisions':c.decisions,'history':c.history,'indexes':c.indexes,'required_fields':c.required_fields,'instructions':c.instructions,'engines':c.engines," +
     "'models':c.models,'classes':{k:v.tests for k,v in c.change_classes.items()},'include':c.code_include," +
     "'exclude':c.code_exclude,'runner':c.runner,'layers':c.layers,'effects':c.protected_effects," +
-    "'policies':{k:[v.allow,v.gate] for k,v in c.policies.items()}}))", line));
+    "'policies':{k:[v.allow,v.decides] for k,v in c.policies.items()}}))", line));
   assert.equal(config.name, "bos-operations-center");
   assert.equal(config.specs, "specs");
   assert.deepEqual(config.authorities, ["Vault/docs/CONSTITUTION.md", "Vault/docs/architecture.md"]);
@@ -143,7 +220,7 @@ test("npm scripts expose Vitr and the release tool and keep the build host's scr
     assert.doesNotMatch(command, /oracle|deterministic_package|validation_contract|publication_admission|shipment_state|vault_index/, name);
   }
   const definition = JSON.parse(await read("build-project.json"));
-  assert.equal(definition.categories.spec.label, "Sealed Vitr spec gate and its tests");
+  assert.equal(definition.categories.spec.label, "Sealed Vitr spec check and its tests");
   assert.deepEqual(definition.categories.spec.selection, ["spec:check"]);
 });
 

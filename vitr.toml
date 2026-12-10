@@ -31,8 +31,8 @@ protected_effects = ["credential-trust", "permission-authority", "tenant-isolati
 
 [policy.implementation]
 allow = ["deterministic", "model"]
-gate = ["deterministic", "model"]
+decides = ["deterministic", "model"]
 
 [policy.build]
 allow = ["deterministic"]
-gate = ["deterministic"]
+decides = ["deterministic"]
