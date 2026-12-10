@@ -3,7 +3,7 @@ import {promisify} from 'node:util';
 import {readFile,readdir,lstat,realpath} from 'node:fs/promises';
 import {join,relative,resolve,isAbsolute} from 'node:path';
 import {createHash} from 'node:crypto';
-const run=promisify(execFile);
+const defaultRun=promisify(execFile),run=defaultRun;
 const generatedRootFiles=new Set(['LICENSE','NOTICE','README.md']);
 const generatedReleasePath='dist/my-crm';
 function publishedPath(prefix,name){
@@ -15,7 +15,7 @@ function releaseOrder(a,b){
  for(let i=0;i<Math.min(left.length,right.length);i++){const order=left[i].localeCompare(right[i]);if(order)return order;}
  return left.length-right.length;
 }
-async function verifyGeneratedRelease(base,gitRoot,commit){
+async function verifyGeneratedRelease(base,gitRoot,commit,run){
  // Consume the published my-crm.release/v1 layout; execute no foreign builder.
  const records=(await run('git',['ls-tree','-r','-z',commit,'--','plugins/my-crm','examples','src','clients',...generatedRootFiles],{cwd:gitRoot})).stdout.split('\0').filter(Boolean);
  const sources=records.map(record=>{
@@ -34,14 +34,15 @@ async function verifyGeneratedRelease(base,gitRoot,commit){
  await walk(base);actual.sort(releaseOrder);
  if(JSON.stringify(actual)!==JSON.stringify([...names,'release-manifest.json'].sort(releaseOrder)))throw new Error('Unpublished generated inventory');
  const files=[];
- for(const name of names)files.push({path:name,sha256:createHash('sha256').update(await readPublishedFile(base,commit,name)).digest('hex')});
+ for(const name of names)files.push({path:name,sha256:createHash('sha256').update(await readPublishedFile(base,commit,name,{git:run})).digest('hex')});
  const pkg=JSON.parse((await run('git',['show',commit+':package.json'],{cwd:gitRoot})).stdout);
  const content=createHash('sha256').update(files.map(file=>file.path+'\0'+file.sha256+'\n').join('')).digest('hex');
  const manifest={schema:'my-crm.release/v1',name:pkg.name,version:pkg.version,files,content_sha256:content};
  if(await readFile(join(base,'release-manifest.json'),'utf8')!==JSON.stringify(manifest,null,2)+'\n')throw new Error('Unpublished generated manifest');
  return content;
 }
-export async function readPublishedFile(packageRoot,commit,name) {
+// `git` is the Git runner (promisify(execFile)'s signature); tests inject an in-process fake.
+export async function readPublishedFile(packageRoot,commit,name,{git:run=defaultRun}={}) {
  const base=await realpath(packageRoot),file=resolve(base,name),rel=relative(base,file);
  if(!rel||rel.startsWith('..')||isAbsolute(rel)||await realpath(file)!==file||(await lstat(file)).isSymbolicLink())throw new Error('Unpublished package path');
  const gitRoot=(await run('git',['rev-parse','--show-toplevel'],{cwd:base})).stdout.trim();
@@ -52,11 +53,11 @@ export async function readPublishedFile(packageRoot,commit,name) {
  if(!actual.equals(expected))throw new Error('Unpublished package bytes');
  return actual;
 }
-async function checkPublishedPackage(packageRoot,commit) {
+async function checkPublishedPackage(packageRoot,commit,run) {
  const base=await realpath(packageRoot),gitRoot=(await run('git',['rev-parse','--show-toplevel'],{cwd:base})).stdout.trim();
  const prefix=relative(gitRoot,base).split('\\').join('/');
  if(prefix.startsWith('..')||isAbsolute(prefix))throw new Error('Package outside published repository');
- if(prefix===generatedReleasePath)return verifyGeneratedRelease(base,gitRoot,commit);
+ if(prefix===generatedReleasePath)return verifyGeneratedRelease(base,gitRoot,commit,run);
  const listed=(await run('git',['ls-tree','-r','--name-only','-z',commit,'--',prefix||'.'],{cwd:gitRoot})).stdout.split('\0').filter(Boolean);
  const expected=listed.map(path=>prefix?path.slice(prefix.length+1):path).sort();
  const actual=[];
@@ -64,7 +65,7 @@ async function checkPublishedPackage(packageRoot,commit) {
  await walk(base);actual.sort();
  if(!expected.length||JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Unpublished package additions or omissions');
  const hash=createHash('sha256');
- for(const name of actual){hash.update(name+'\0');hash.update(await readPublishedFile(base,commit,name));}
+ for(const name of actual){hash.update(name+'\0');hash.update(await readPublishedFile(base,commit,name,{git:run}));}
  return hash.digest('hex');
 }
 export function assertPackageOwnedBinding(manualServers,owners,bosPluginId,binding) {
@@ -81,4 +82,4 @@ export async function verifyPackageOwnedBinding(entries,bosPluginId,binding) {
  assertPackageOwnedBinding(manual,owners,bosPluginId,binding);
 }
 
-export async function verifyPublishedPackage(root,commit){try{return await checkPublishedPackage(root,commit);}catch{const error=new Error("Installed package bytes are not published");error.acceptance_reason="installed_package_not_published";throw error;}}
+export async function verifyPublishedPackage(root,commit,{git=defaultRun}={}){try{return await checkPublishedPackage(root,commit,git);}catch{const error=new Error("Installed package bytes are not published");error.acceptance_reason="installed_package_not_published";throw error;}}

@@ -5,7 +5,7 @@ import test from "node:test";
 import {promisify} from "node:util";
 
 import {validatePublicationPaths} from "../scripts/check-publication-safety.mjs";
-import {PASSING, syntheticRepository} from "./helpers/vitr-fixture.mjs";
+import {ensureVitr, line, vitrPython} from "./helpers/vitr-fixture.mjs";
 
 const root = new URL("../", import.meta.url);
 const definition = JSON.parse(await readFile(new URL("build-project.json", root), "utf8"));
@@ -92,79 +92,137 @@ test("only plain documentation is non-runtime; skills, agent instructions and th
   }
 });
 
-// spec:check is the universal sealed-spec gate: Vitr's range check against origin/main in
-// the build context. These isolated repositories run the exact package.json script line.
-async function synthetic(t) {
-  const fixture = await syntheticRepository(t, "bosops-spec-check-");
-  await fixture.write("package.json", JSON.stringify({scripts: {"spec:check": scripts["spec:check"]}}));
-  fixture.commit("package");
-  // The script compares against origin/main, as on the build host's line.
-  fixture.git("update-ref", "refs/remotes/origin/main", "HEAD");
-  const base = fixture.git("rev-parse", "HEAD");
-  const check = () => exec("npm", ["run", "--silent", "spec:check"], {cwd: fixture.repo, maxBuffer: 16 * 1024 * 1024})
-    .then(({stdout, stderr}) => ({code: 0, output: stdout + stderr}), (error) => ({code: error.code, output: `${error.stdout}${error.stderr}`}));
-  return {...fixture, check, seal: (path, fields = {}) => fixture.seal(path, {base, ...fields})};
-}
+// spec:check is the universal sealed-spec gate: Vitr's range check against origin/main in the
+// build context. Tests never create a Git repository for it (owner direction, Cody, 2026-12-10:
+// "we don't have throw away repositories. you should have exactly 1 code line on this
+// machine."), so these cases run Vitr's own check step in-process with this checkout's
+// vitr.toml over a Git-free view of a range (its Git reads answered from the case's files),
+// and judge real node:test output with this repository's node-complete runner.
+const SEAL = `
+import json, sys
+from vitr import spec
+print(json.dumps(spec.sealed(json.loads(sys.stdin.read())), indent=2))
+`;
+const CHECK = `
+import hashlib, json, sys
+from pathlib import Path
+from vitr import config, gitio, steps
+from vitr.errors import VitrError
+project = config.load(Path(sys.argv[1]))
+case = json.loads(sys.stdin.read())
+BASE, HEAD = case["base"], "c" * 40
+blob = lambda text: hashlib.sha1(b"blob %d\\0" % len(text.encode()) + text.encode()).hexdigest()
+trees = {BASE: case["before"], HEAD: case["after"]}
+def resolve(root, revision):
+    if revision in ("origin/main", BASE): return BASE
+    if revision == "HEAD": return HEAD
+    raise VitrError(f"{revision} is not a commit")
+gitio.resolve = resolve
+gitio.tree = lambda root, commit: {path: blob(text) for path, text in trees[commit].items()}
+gitio.show = lambda root, commit, path: trees[commit][path].encode()
+gitio.exists = lambda root, commit: commit == BASE
+ran = []
+steps._uncommitted = lambda config: []
+steps._candidate_copy = lambda config, commit: None
+def run_tests(config, document, commit, candidate, context, uncommitted):
+    ran.append([test["target"] for test in document["tests"]])
+    return {"verdict": case.get("test_verdict", "APPROVED")}
+steps._run_tests = run_tests
+result = steps.check(project, "origin/main", context="build")
+print(json.dumps({"result": result, "ran": ran}))
+`;
+const JUDGE = `
+import json, sys
+from boc_vitr_node_runner import judge
+for row in json.loads(sys.stdin.read()):
+    outcome, counts, problems = judge(row["code"], row["output"], row["target"])
+    print(json.dumps({"name": row["name"], "outcome": outcome, "problems": problems}))
+`;
+const BASE = "b".repeat(40);
+const committed = {"vitr.toml": "synthetic\n", "README.md": "synthetic\n", "source.mjs": "export default false;\n"};
+const python = (program, input) => {
+  ensureVitr();
+  return new Promise((resolve, reject) => {
+    const child = execFile(vitrPython, ["-I", "-c", program, line], {maxBuffer: 16 * 1024 * 1024}, (error, stdout, stderr) => error ? reject(Object.assign(error, {stderr})) : resolve(stdout));
+    child.stdin.end(input);
+  });
+};
+const seal = async (fields = {}) => JSON.parse(await python(SEAL, JSON.stringify({kind: "vitr-spec/1", title: "Synthetic change",
+  change_class: "bug_fix", base: BASE, scope: ["source.mjs", "tests/"], acceptance: [{id: "A1", criterion: "Synthetic criterion"}],
+  tests: [{id: "T1", layer: "unit", target: "tests/fixed.test.mjs", covers: ["A1"], purpose: "Synthetic proof"}],
+  data_types: [], findings: [], classifications: {api_version: "none", protected_effects: [], authentication: "none"},
+  references: [], verdict: "APPROVED", stamp: {vitr: "synthetic", engine: "synthetic", model: "synthetic", time: "2026-11-28T00:00:00Z"},
+  ...fields})));
+const check = async (changes, extra = {}) => JSON.parse(await python(CHECK, JSON.stringify({base: BASE, before: committed,
+  after: {...committed, ...changes}, ...extra})));
 
 test("spec:check runs Vitr's build-context range check against origin/main; release:check stays deterministic", () => {
   assert.equal(scripts["spec:check"], "tools/vitr check --base origin/main --context build");
   assert.equal(scripts["release:check"], "npm run check && npm run check:privacy && npm run check:publication && npm test");
 });
 
-test("spec:check admits a documentation-only range without a spec", {timeout: 120_000}, async (t) => {
-  const {write, commit, check} = await synthetic(t);
-  await write("README.md", "synthetic documentation\n");
-  commit();
-  const {code, output} = await check();
-  assert.equal(code, 0, output);
-  assert.match(output, /"verdict": "APPROVED"/);
-  assert.match(output, /"code_paths": \[\]/);
+test("spec:check admits a documentation-only range without a spec", {timeout: 120_000}, async () => {
+  const {result, ran} = await check({"README.md": "synthetic documentation\n"});
+  assert.equal(result.verdict, "APPROVED", JSON.stringify(result));
+  assert.deepEqual(result.code_paths, []);
+  assert.deepEqual(ran, []);
 });
 
-test("spec:check refuses absent and invalid specs", {timeout: 120_000}, async (t) => {
-  const {write, commit, check, seal} = await synthetic(t);
-  await write("source.mjs", "export default true;\n");
-  commit();
-  let result = await check();
-  assert.notEqual(result.code, 0);
-  assert.match(result.output, /code changed without a specification: source\.mjs/);
+test("spec:check refuses absent and invalid specs", {timeout: 120_000}, async () => {
+  let {result} = await check({"source.mjs": "export default true;\n"});
+  assert.equal(result.verdict, "REJECTED");
+  assert.match(result.problems.join("\n"), /code changed without a specification: source\.mjs/);
 
-  await write("specs/fixed.json", "{\"kind\": \"forged\"}\n");
-  commit();
-  result = await check();
-  assert.notEqual(result.code, 0, result.output);
-  assert.match(result.output, /"verdict": "REJECTED"/);
+  ({result} = await check({"source.mjs": "export default true;\n", "specs/fixed.json": "{\"kind\": \"forged\"}\n"}));
+  assert.equal(result.verdict, "REJECTED", JSON.stringify(result));
 
-  const sealed = await seal("specs/fixed.json");
-  await write("specs/fixed.json", JSON.stringify({...sealed, title: "edited after sealing"}));
-  await write("tests/fixed.test.mjs", PASSING);
-  commit();
-  result = await check();
-  assert.notEqual(result.code, 0, result.output);
-  assert.match(result.output, /seal/);
+  const sealed = await seal();
+  let ran;
+  ({result, ran} = await check({"source.mjs": "export default true;\n", "tests/fixed.test.mjs": "synthetic\n",
+    "specs/fixed.json": JSON.stringify({...sealed, title: "edited after sealing"})}));
+  assert.equal(result.verdict, "REJECTED", JSON.stringify(result));
+  assert.match(JSON.stringify(result.specs), /seal/);
+  assert.deepEqual(ran, [], "an unsealed specification runs no tests");
 });
 
-test("spec:check runs a valid spec's tests and refuses failed, todo, skipped and empty results", {timeout: 240_000}, async (t) => {
-  const cases = [
-    ["passing", PASSING, true],
-    ["failing", "import test from 'node:test';import assert from 'node:assert/strict';test('fixed',()=>assert.equal(1,2));\n", false],
-    ["todo", "import test from 'node:test';test('fixed',{todo:true},()=>{});\n", false],
-    ["skipped", "import test from 'node:test';test('fixed',{skip:true},()=>{});\n", false],
-    ["empty", "// declares no tests\n", false],
+test("spec:check runs a valid spec's tests and its verdict follows the test verdict", {timeout: 120_000}, async () => {
+  const sealed = JSON.stringify(await seal());
+  const changes = {"source.mjs": "export default true;\n", "tests/fixed.test.mjs": "synthetic\n", "specs/fixed.json": sealed};
+  let {result, ran} = await check(changes);
+  assert.equal(result.verdict, "APPROVED", JSON.stringify(result));
+  assert.equal(result.specs[0].test, "APPROVED");
+  assert.deepEqual(ran, [["tests/fixed.test.mjs"]]);
+  ({result} = await check(changes, {test_verdict: "REJECTED"}));
+  assert.equal(result.verdict, "REJECTED");
+  assert.equal(result.specs[0].test, "REJECTED");
+});
+
+test("the node-complete runner accepts only a complete pass of real node:test output", {timeout: 120_000}, async () => {
+  // Real node:test runs from inline modules, and node --test over an empty file (/dev/null).
+  const inline = async (name, body) => {
+    try {
+      const {stdout, stderr} = await exec(process.execPath, ["--test-reporter=tap", "--input-type=module", "-e", body], {env: {...process.env, NODE_TEST_CONTEXT: ""}});
+      return {name, code: 0, output: stdout + stderr, target: "inline"};
+    } catch (error) { return {name, code: error.code, output: `${error.stdout}${error.stderr}`, target: "inline"}; }
+  };
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "NODE_TEST_CONTEXT"));
+  const empty = await exec(process.execPath, ["--test", "--test-reporter=tap", "/dev/null"], {env: environment})
+    .then(({stdout, stderr}) => ({name: "empty", code: 0, output: stdout + stderr, target: "/dev/null"}));
+  const head = "import test from 'node:test';import assert from 'node:assert/strict';";
+  const rows = [
+    await inline("passing", `${head}test('fixed',()=>assert.equal(1,1));`),
+    await inline("failing", `${head}test('fixed',()=>assert.equal(1,2));`),
+    await inline("cancelled", `${head}test('fixed',{signal:AbortSignal.abort()},()=>{});`),
+    await inline("skipped", `${head}test('fixed',{skip:true},()=>{});`),
+    await inline("todo", `${head}test('fixed',{todo:true},()=>{});`),
+    await inline("none", "// declares no tests\n"),
+    empty,
   ];
-  for (const [name, body, passes] of cases) {
-    const {write, commit, check, seal} = await synthetic(t);
-    await write("source.mjs", "export default true;\n");
-    await write("tests/fixed.test.mjs", body);
-    await seal("specs/fixed.json");
-    commit();
-    const {code, output} = await check();
-    if (passes) {
-      assert.equal(code, 0, output);
-      assert.match(output, /"test": "APPROVED"/);
-    } else {
-      assert.notEqual(code, 0, `${name} result must be refused: ${output}`);
-      assert.match(output, /"test": "REJECTED"/, name);
-    }
-  }
+  const verdicts = Object.fromEntries((await python(JUDGE, JSON.stringify(rows))).trim().split("\n").map(row => JSON.parse(row)).map(row => [row.name, row]));
+  assert.equal(verdicts.passing.outcome, "passed", JSON.stringify(verdicts.passing));
+  for (const name of ["failing", "cancelled", "skipped", "todo", "none", "empty"]) assert.equal(verdicts[name].outcome, "failed", `${name} must be refused`);
+  assert.match(verdicts.empty.problems.join(" "), /no tests ran/);
+  assert.match(verdicts.cancelled.problems.join(" "), /cancelled/);
+  assert.match(verdicts.skipped.problems.join(" "), /skipped/);
+  assert.match(verdicts.todo.problems.join(" "), /todo/);
 });

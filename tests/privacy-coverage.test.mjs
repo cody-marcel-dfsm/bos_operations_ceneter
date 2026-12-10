@@ -10,13 +10,19 @@ import {privacyTimingDisplay, privacyFileCoverage, privacyPolicyIdentity, privac
 import {createPrivacyScanPool} from "../scripts/lib/privacy-scan-pool.mjs";
 import {customerDataFindings, privacyPolicyPreview, scanPrivacyFile, root as projectRoot} from "../scripts/check-customer-data.mjs";
 import {createDeterministicZip} from "../scripts/lib/deterministic-zip.mjs";
+import {FakeGitWorld} from "./helpers/fake-git.mjs";
 const exec = promisify(execFile);
+const moduleUrl = new URL("../scripts/check-customer-data.mjs", import.meta.url).href;
+const fakeGitUrl = new URL("./helpers/fake-git.mjs", import.meta.url).href;
 
 async function fixture(t) {
-  await mkdir(join(projectRoot,"Vault/tmp"),{recursive:true});
-  const root = await mkdtemp(join(projectRoot,"Vault/tmp/pc-"));
-  t.after(() => rm(root, {recursive: true, force: true}));
-  const directory = join(root, ".git", "privacy-coverage");
+  // Working files stay under Vault/tmp/privacy-coverage/; the coverage store sits in the
+  // fixture root's ignored index/ directory, never in a .git directory.
+  await mkdir(join(projectRoot,"Vault/tmp/privacy-coverage"),{recursive:true});
+  const container = await mkdtemp(join(projectRoot,"Vault/tmp/privacy-coverage/pc-"));
+  t.after(() => rm(container, {recursive: true, force: true}));
+  const root = join(container, "root"); await mkdir(root);
+  const directory = join(root, "index", "privacy-coverage");
   const paths = [join(root, "a.txt"), join(root, "b.txt"), join(root, "c.txt")];
   for (const path of paths) await writeFile(path, "synthetic safe bytes");
   let calls = [];
@@ -24,10 +30,23 @@ async function fixture(t) {
     calls.push(path);
     return body.includes("synthetic-blocked") ? ["synthetic failing observation"] : [];
   };
-  return {root, directory, paths, scan, calls,
+  return {container, root, directory, paths, scan, calls,
     run: options => privacyFileCoverage({root, directory, candidates: paths, policy: {rules: "original", environment: "original"},
       source: {commit: "a".repeat(40), tree: "b".repeat(40)}, scan, ...options})};
 }
+
+// The fixture root's history lives in an in-process fake of Git (no throw-away repository);
+// a child process loads the same fake from its JSON state and injects it as the Git runner.
+async function fakeHistory(f) {
+  const world = new FakeGitWorld();
+  world.repository("fixture", {root: f.root, disk: true, ignore: ["index/"]}).commit({message: "baseline"});
+  const state = join(f.container, "git-state.json"); world.save(state);
+  return state;
+}
+const childEntry = (f, state, call) => `const {FakeGitWorld}=await import(${JSON.stringify(fakeGitUrl)});` +
+  `const m=await import(${JSON.stringify(moduleUrl)});const git=FakeGitWorld.load(${JSON.stringify(state)}).exec;` +
+  `const options={root:${JSON.stringify(f.root)},directory:${JSON.stringify(f.directory)},git};` +
+  `const findings=await ${call};console.log(JSON.stringify({findings,report:m.lastPrivacyCoverage}));`;
 
 async function transition(f, previous, current, changes = {}) {
   const sorted = value => Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
@@ -145,18 +164,10 @@ test("archive option and locale environment changes invalidate original privacy 
 
 test("fresh ZIP inspection rejects unsafe content despite inherited UNZIPOPT and retains the real failed observation", async t => {
   const f = await fixture(t);
-  for (const directory of ["scripts/lib", "privacy"]) await mkdir(join(f.root, directory), {recursive: true});
-  for (const name of ["scripts/check-customer-data.mjs", "scripts/lib/privacy-coverage.mjs",
-    "scripts/lib/privacy-scan-pool.mjs", "scripts/lib/privacy-scan-worker.mjs",
-    "privacy/customer-identifiers.sha256", "privacy/approved-binary-assets.sha256",
-    "privacy/owned-github-pr-identities.json", "privacy/owned-native-probe-identities.json"])
-    await copyFile(new URL("../" + name, import.meta.url), join(f.root, name));
-  for (const args of [["init", "-q"], ["config", "user.name", "Synthetic Privacy"],
-    ["config", "user.email", "fixture@example.invalid"], ["add", "scripts", "privacy"], ["commit", "-qm", "baseline"]])
-    await exec("git", args, {cwd: f.root});
+  const state = await fakeHistory(f);
   await writeFile(join(f.root, "payload.txt"), ["synthetic-probe", "@", "private-domain", ".com"].join(""));
   await exec("zip", ["-q", "fixture.zip", "payload.txt"], {cwd: f.root});
-  const entry = "const m=await import('./scripts/check-customer-data.mjs');const findings=await m.fixturePrivacyFailures(['fixture.zip']);console.log(JSON.stringify({findings,report:m.lastPrivacyCoverage}));";
+  const entry = childEntry(f, state, `m.fixturePrivacyFailures([${JSON.stringify(join(f.root, "fixture.zip"))}],options)`);
   const environment = {...process.env};
   for (const name of ["UNZIP", "UNZIPOPT", "ZIPINFO", "ZIPINFOOPT"]) delete environment[name];
   const invoke = async options => JSON.parse((await exec(process.execPath, ["--input-type=module", "-e", entry],
@@ -172,22 +183,15 @@ test("fresh ZIP inspection rejects unsafe content despite inherited UNZIPOPT and
 
 test("production privacy CLI preserves full source/Vault membership and consumes prior exact-file results", async t => {
   const f = await fixture(t);
-  for (const directory of ["scripts/lib", "privacy", "source", "Vault/tmp"]) await mkdir(join(f.root, directory), {recursive: true});
-  for (const name of ["scripts/check-customer-data.mjs", "scripts/lib/privacy-coverage.mjs",
-    "scripts/lib/privacy-scan-pool.mjs", "scripts/lib/privacy-scan-worker.mjs",
-    "privacy/customer-identifiers.sha256", "privacy/approved-binary-assets.sha256",
-    "privacy/owned-github-pr-identities.json", "privacy/owned-native-probe-identities.json"])
-    await copyFile(new URL("../" + name, import.meta.url), join(f.root, name));
+  for (const directory of ["source", "Vault/tmp"]) await mkdir(join(f.root, directory), {recursive: true});
   for(let index=0;index<40;index++)await writeFile(join(f.root,"source",`synthetic-${index}.txt`),"synthetic worker input");
-  for (const args of [["init", "-q"], ["config", "user.name", "Synthetic Privacy"],
-    ["config", "user.email", "fixture@example.invalid"], ["add", "scripts", "privacy", "source"], ["commit", "-qm", "baseline"]])
-    await exec("git", args, {cwd: f.root});
-  const entry = "const m=await import('./scripts/check-customer-data.mjs');const findings=await m.privacyFailures();console.log(JSON.stringify({findings,report:m.lastPrivacyCoverage}));";
+  const state = await fakeHistory(f);
+  const entry = childEntry(f, state, "m.privacyFailures(options)");
   const invoke = async () => JSON.parse((await exec(process.execPath, ["--input-type=module", "-e", entry], {cwd: f.root})).stdout);
   const cold = await invoke(); assert.deepEqual(cold.findings, []); assert.ok(cold.report.scanned >= 9);
   assert.equal(cold.report.concurrency,8);assert.equal(cold.report.bridged,0);
   const warm = await invoke(); assert.equal(warm.report.scanned, 0); assert.equal(warm.report.reused, cold.report.scanned);
-  const artifact = join(f.root, "Vault/tmp/new.log"); await writeFile(artifact, "synthetic private validation artifact");
+  const artifact = join(f.root, "Vault/tmp/new.txt"); await writeFile(artifact, "synthetic private validation artifact");
   const added = await invoke(); assert.equal(added.report.scanned, 1); assert.equal(added.report.files.length, cold.report.files.length + 1);
   await rm(artifact); const removed = await invoke();
   assert.equal(removed.report.scanned, 0); assert.equal(removed.report.files.length, cold.report.files.length);
@@ -337,13 +341,13 @@ test("canonical FIFO retains exact findings and input identities against the ret
   assert.notEqual(referenceSource,source);const reference=await import("data:text/javascript;base64,"+Buffer.from(referenceSource).toString("base64"));
   const scan=async(path,body)=>{await new Promise(resolve=>setTimeout(resolve,body.length*20));return path.endsWith("b.txt")?["synthetic retained failure"]:[];};
   const contextFor=async path=>({snapshot:path.slice(-5)}),policy={rules:"exact-dispatch-equivalence"};
-  const before=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,".git/privacy-reference"),candidates:paths,policy,contextFor,scan,concurrency:2});
+  const before=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,"index/privacy-reference"),candidates:paths,policy,contextFor,scan,concurrency:2});
   const after=await f.run({candidates:[...paths].reverse(),policy,contextFor,scan,concurrency:2});
   assert.deepEqual(after.findings,before.findings);
   const observations=result=>result.report.files.map(({path,sha256,mode,outcome})=>({path,sha256,mode,outcome}));assert.deepEqual(observations(after),observations(before));
   const inputs=async directory=>(await Promise.all((await readdir(join(directory,"records"))).map(async name=>JSON.parse(await readFile(join(directory,"records",name))).input)))
     .map(({path,sha256,mode,policy_sha256,context_sha256})=>({path,sha256,mode,policy_sha256,context_sha256})).sort((a,b)=>a.path.localeCompare(b.path));
-  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,".git/privacy-reference")));assert(after.report.max_input_reads<=2);assert.equal(after.report.scanned,6);assert.equal(after.report.bridged,0);
+  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,"index/privacy-reference")));assert(after.report.max_input_reads<=2);assert.equal(after.report.scanned,6);assert.equal(after.report.bridged,0);
 });
 
 test("owned duration display rounds precision without changing evidence, integers, strings or other numeric data",()=>{
@@ -405,12 +409,12 @@ test("queued parent records retain large findings and exact coupled input/contex
   const referenceSource=source.replace("await persist(ordinal,path,async()=>{","await (async()=>{").replace("},Buffer.byteLength(raw)>64*1024);","})();");
   assert.notEqual(referenceSource,source);const reference=await import("data:text/javascript;base64,"+Buffer.from(referenceSource).toString("base64"));
   const finding="synthetic finding "+"x".repeat(70000),scan=async path=>path.endsWith("b.txt")?[finding]:[],contextFor=async path=>({exact:path.slice(-5)}),policy={rules:"exact-coupled-equivalence"};
-  const prior=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,".git/privacy-prior"),candidates:f.paths,policy,scan,contextFor,concurrency:2});
+  const prior=await reference.privacyFileCoverage({root:f.root,directory:join(f.root,"index/privacy-prior"),candidates:f.paths,policy,scan,contextFor,concurrency:2});
   const result=await f.run({policy,scan,contextFor,concurrency:2});assert.deepEqual(result.findings,prior.findings);
   assert.deepEqual(result.report.files.map(({path,sha256,mode,outcome})=>({path,sha256,mode,outcome})),prior.report.files.map(({path,sha256,mode,outcome})=>({path,sha256,mode,outcome})));
   const inputs=async directory=>(await Promise.all((await readdir(join(directory,"records"))).map(async name=>JSON.parse(await readFile(join(directory,"records",name))).input)))
     .map(({path,sha256,mode,policy_sha256,context_sha256})=>({path,sha256,mode,policy_sha256,context_sha256})).sort((a,b)=>a.path.localeCompare(b.path));
-  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,".git/privacy-prior")));
+  assert.deepEqual(await inputs(f.directory),await inputs(join(f.root,"index/privacy-prior")));
   assert.equal(result.report.outcome,"FAILED");assert(result.report.max_active_persistence<=2);assert(result.report.max_awaiting_persistence<=2);
 });
 
@@ -463,5 +467,7 @@ test("production privacy coverage caches under .git/privacy-coverage", async () 
   const {privacyCoverageDirectory} = await import("../scripts/check-customer-data.mjs");
   assert.equal(privacyCoverageDirectory("/synthetic/root"), join("/synthetic/root", ".git", "privacy-coverage"));
   const source = await readFile(new URL("../scripts/check-customer-data.mjs", import.meta.url), "utf8");
-  assert.match(source, /const directory = privacyCoverageDirectory\(root\);/);
+  // Production callers inject nothing: the scan root defaults to this checkout and the store to its .git.
+  assert.match(source, /const directory = coverageDirectory \?\? privacyCoverageDirectory\(scanRoot\);/);
+  assert.match(source, /root: scanRoot = root, directory: coverageDirectory, git = execFileAsync\} = \{\}\) \{/);
 });

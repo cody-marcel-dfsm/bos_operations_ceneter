@@ -1,14 +1,34 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { advancesLastComponent, bumpReleaseVersion, nextVersion } from "../scripts/bump-release-version.mjs";
-import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
+import { advancesLastComponent, bumpReleaseVersion, nextVersion, versionNext } from "../scripts/bump-release-version.mjs";
+import { release } from "../scripts/release.mjs";
+import { FakeGitWorld } from "./helpers/fake-git.mjs";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Test working files live under Vault/tmp/release-version/ (JSON and Markdown only); history is
+// an in-process fake Git world injected as the runner, never a second repository.
+async function temporaryDirectory(t, prefix) {
+  const scratch = join(repositoryRoot, "Vault/tmp/release-version");
+  await mkdir(scratch, { recursive: true });
+  const directory = await mkdtemp(join(scratch, prefix));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
+}
+// The release tool's status, as it reports each state; its classification is release-tool's test.
+const statusOf = (state, reason = `${state} reason`) => () => ({ kind: "boc-release-status/1", state, reason });
+// A disk-backed fake repository over `root` whose published main is its current files.
+function publishedHistory(root) {
+  const world = new FakeGitWorld(), repository = world.repository("release-version", { root, disk: true });
+  repository.commit({ message: "published" });
+  repository.updateRef("refs/remotes/origin/main", repository.headCommit());
+  return { world, repository, runGit: world.execSync };
+}
 
 async function pathExists(path) {
   try {
@@ -38,15 +58,19 @@ test("release versions advance only the last component, with no increment choice
 });
 
 test("the release bump CLI takes no arguments and refuses every increment choice before any change", async t => {
-  const root = await temporaryDirectory(t, "bos-release-arguments-");
-  await mkdir(join(root, "scripts"));
-  await writeFile(join(root, "scripts/bump-release-version.mjs"), await readFile(join(repositoryRoot, "scripts/bump-release-version.mjs")));
+  const root = await temporaryDirectory(t, "arguments-");
   await writeJson(join(root, "package.json"), { type: "module", version: "0.0.245" });
   const original = await readFile(join(root, "package.json"), "utf8");
-  for (const args of [["patch"], ["minor"], ["major"], ["0.1.0"], ["1.0.0"], ["--release-line", "client-zero-minor-line"]]) {
-    assert.throws(() => execFileSync(process.execPath, ["scripts/bump-release-version.mjs", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }),
+  const choices = [["patch"], ["minor"], ["major"], ["0.1.0"], ["1.0.0"], ["--release-line", "client-zero-minor-line"]];
+  let read = 0;
+  for (const args of choices) {
+    await assert.rejects(versionNext({ root, args, status: () => { read++; return { state: "PREPARE" }; } }),
+      /takes no arguments; it advances only the last version component/, args.join(" "));
+    // The canonical CLI refuses the argument before reading anything or changing a file.
+    assert.throws(() => execFileSync(process.execPath, [join(repositoryRoot, "scripts/bump-release-version.mjs"), ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }),
       /takes no arguments; it advances only the last version component/, args.join(" "));
   }
+  assert.equal(read, 0, "no status was read");
   assert.equal(await readFile(join(root, "package.json"), "utf8"), original);
 });
 
@@ -70,39 +94,27 @@ test("no executable script or tool increments a public API contract version", as
 });
 
 test("unchanged delivered checkout runs no release build and creates no version", async t => {
-  const root = await temporaryDirectory(t, "bos-release-no-changes-");
-  await mkdir(join(root, "scripts"));
-  await mkdir(join(root, "tools"));
-  await writeFile(join(root, ".gitignore"), "__pycache__/\n");
-  const nativeModules = (await readdir(join(repositoryRoot, "tools")))
-    .filter((name) => name.endsWith(".py")).map((name) => `tools/${name}`);
-  for (const path of ["scripts/bump-release-version.mjs", "scripts/release.mjs", ...nativeModules]) {
-    await writeFile(join(root, path), await readFile(join(repositoryRoot, path)));
-  }
-  await writeJson(join(root, "package.json"), { type: "module", version: "0.4.27", scripts: {
-    release: "node scripts/release.mjs",
-    "release:check": "node -e \"require('fs').writeFileSync('unexpected-build', 'ran')\""
-  } });
-  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
-  git("init", "-q");
-  git("config", "user.name", "Synthetic Release");
-  git("config", "user.email", "release@example.invalid");
-  git("add", ".");
-  git("commit", "-qm", "already published");
-  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  const root = await temporaryDirectory(t, "no-changes-");
+  await writeJson(join(root, "package.json"), { type: "module", version: "0.4.27" });
+  const history = publishedHistory(root);
   const original = await readFile(join(root, "package.json"), "utf8");
-  assert.match(execFileSync("node", ["scripts/bump-release-version.mjs"], { cwd: root, encoding: "utf8" }), /NO_CHANGES/);
-  assert.match(execFileSync("npm", ["run", "release"], { cwd: root, encoding: "utf8" }), /NO_CHANGES/);
-  assert.equal(await readFile(join(root, "package.json"), "utf8"), original);
-  assert.equal(await pathExists(join(root, "unexpected-build")), false);
-  assert.equal(git("status", "--porcelain=v1", "--untracked-files=all"), "");
-  git("update-ref", "-d", "refs/remotes/origin/main");
-  for (const command of [["node", ["scripts/bump-release-version.mjs"]], ["npm", ["run", "release"]]]) {
-    assert.throws(() => execFileSync(command[0], command[1], { cwd: root, encoding: "utf8", stdio: "pipe" }),
-      /baseline UNAVAILABLE/);
+  const ran = [], logged = [];
+  const run = (where, script) => { ran.push(script); return 0; };
+  for (const state of ["NO_CHANGES", "DELIVER"]) {
+    assert.equal(await versionNext({ root, status: statusOf(state), runGit: history.runGit }), state);
+    assert.equal(release({ root, status: statusOf(state), run, log: line => logged.push(line) }), 0);
   }
+  assert.deepEqual(logged, ["NO_CHANGES", "DELIVER"]);
+  assert.deepEqual(ran, [], "no release build ran");
   assert.equal(await readFile(join(root, "package.json"), "utf8"), original);
-  assert.equal(await pathExists(join(root, "unexpected-build")), false);
+  assert.equal(history.world.execSync("git", ["status", "--porcelain=v1", "--untracked-files=all"], { cwd: root, encoding: "utf8" }), "");
+  for (const state of ["BASELINE_UNAVAILABLE", "INTEGRATE"]) {
+    const reason = state === "BASELINE_UNAVAILABLE" ? "Publication baseline UNAVAILABLE: fetch origin/main before releasing" : "Integrate origin/main first";
+    await assert.rejects(versionNext({ root, status: statusOf(state, reason), runGit: history.runGit }), new RegExp(reason));
+    assert.throws(() => release({ root, status: statusOf(state, reason), run }), new RegExp(reason));
+  }
+  assert.deepEqual(ran, []);
+  assert.equal(await readFile(join(root, "package.json"), "utf8"), original);
 });
 
 test("real repository contains every release-required version and documentation marker", async () => {
@@ -217,15 +229,10 @@ test("release bump updates canonical active versions and current-release documen
 });
 
 test("an already-prepared release must advance only the last component of published main", async t => {
-  const root = await temporaryDirectory(t, "bos-release-prepared-");
-  for (const name of ["scripts", "tools", "products/bos", "products/education-center", "source/component"]) {
+  const root = await temporaryDirectory(t, "prepared-");
+  for (const name of ["products/bos", "products/education-center", "source/component"]) {
     await mkdir(join(root, name), { recursive: true });
   }
-  for (const name of (await readdir(join(repositoryRoot, "tools"))).filter(name => name.endsWith(".py"))) {
-    await writeFile(join(root, "tools", name), await readFile(join(repositoryRoot, "tools", name)));
-  }
-  await writeFile(join(root, "scripts/bump-release-version.mjs"), await readFile(join(repositoryRoot, "scripts/bump-release-version.mjs")));
-  await writeFile(join(root, ".gitignore"), "__pycache__/\n");
   const setVersion = async version => {
     await writeJson(join(root, "package.json"), { name: "bos-operations-center", version });
     await writeJson(join(root, "package-lock.json"), { version, packages: { "": { version } } });
@@ -238,28 +245,22 @@ test("an already-prepared release must advance only the last component of publis
   await writeFile(join(root, "README.md"), "Current source package release: `0.0.211`. If `0.0.210` is installed,\nupgrade.\n");
   const component = '---\nname: component\ndescription: Synthetic independently versioned component.\nmetadata:\n  version: "1.0.9"\n  requires: "{}"\n---\n';
   await writeFile(join(root, "source/component/SKILL.md"), component);
-  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
-  git("init", "-q");
-  git("config", "user.name", "Synthetic Release");
-  git("config", "user.email", "release@example.invalid");
-  git("add", ".");
-  git("commit", "-qm", "published");
-  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  const history = publishedHistory(root);
   await writeFile(join(root, "source/component/SKILL.md"), component + "Changed.\n");
-  git("commit", "-qam", "unpublished change");
-  const bump = () => execFileSync(process.execPath, ["scripts/bump-release-version.mjs"], { cwd: root, encoding: "utf8", stdio: "pipe" });
-  assert.match(bump(), /Bumped release 0\.0\.211 -> 0\.0\.212/);
+  history.repository.commit({ message: "unpublished change" });
+  const bump = () => versionNext({ root, status: statusOf("PREPARE"), runGit: history.runGit });
+  assert.match(await bump(), /Bumped release 0\.0\.211 -> 0\.0\.212/);
   assert.match(await readFile(join(root, "README.md"), "utf8"), /release: `0\.0\.212`\. If `0\.0\.211`/);
-  assert.match(bump(), /Release 0\.0\.212 is already prepared/);
+  assert.match(await bump(), /Release 0\.0\.212 is already prepared/);
   assert.equal(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version, "0.0.212");
   for (const args of [["patch"], ["minor"], ["--release-line", "any"]]) {
-    assert.throws(() => execFileSync(process.execPath, ["scripts/bump-release-version.mjs", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }), /takes no arguments/);
+    await assert.rejects(versionNext({ root, args, status: statusOf("PREPARE"), runGit: history.runGit }), /takes no arguments/);
   }
   assert.equal(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version, "0.0.212");
   // A prepared version that changes another component cannot pass as prepared.
   for (const version of ["0.1.0", "1.0.0", "0.1.212"]) {
     await setVersion(version);
-    assert.throws(bump, /must advance only the last component of published 0\.0\.211/, version);
+    await assert.rejects(bump(), /must advance only the last component of published 0\.0\.211/, version);
   }
   assert.equal(await readFile(join(root, "source/component/SKILL.md"), "utf8"), component + "Changed.\n");
 });
@@ -305,16 +306,15 @@ test("malformed existing private notes fail before any release file changes", as
   assert.equal(await readFile(note, "utf8"), "An existing note without its version marker.");
 });
 
-test("a release with committed work runs the deterministic release check and no model step", async t => {
-  const root = await temporaryDirectory(t, "bos-release-deterministic-");
-  await mkdir(join(root, "scripts"));
-  await mkdir(join(root, "tools"));
-  await writeFile(join(root, "scripts/release.mjs"), await readFile(join(repositoryRoot, "scripts/release.mjs")));
-  await writeFile(join(root, "tools/release.py"), 'print(\'{"state":"PREPARE"}\')\n');
-  await writeFile(join(root, "tools/vitr"), '#!/bin/sh\necho "model step must not occur" >&2\nexit 1\n', { mode: 0o755 });
-  await writeJson(join(root, "package.json"), { type: "module", scripts: {
-    "release:check": "node -e \"require('fs').writeFileSync('deterministic-check-ran', 'passed')\""
-  } });
-  execFileSync(process.execPath, ["scripts/release.mjs"], { cwd: root, encoding: "utf8" });
-  assert.equal(await readFile(join(root, "deterministic-check-ran"), "utf8"), "passed");
+test("a release with committed work runs the deterministic release check and no model step", async () => {
+  const ran = [];
+  assert.equal(release({ root: "/synthetic/root", status: statusOf("PREPARE"), run: (where, script) => { ran.push([where, script]); return 0; } }), 0);
+  assert.deepEqual(ran, [["/synthetic/root", "release:check"]]);
+  assert.equal(release({ status: statusOf("PREPARE"), run: () => 3 }), 3, "the release check's exit status is the release's");
+  // The release reads only the deterministic release tool and check; it names no model step.
+  const source = await readFile(join(repositoryRoot, "scripts/release.mjs"), "utf8");
+  assert.doesNotMatch(source, /tools\/vitr|vitr (propose|review|ask)/);
+  const scripts = JSON.parse(await readFile(join(repositoryRoot, "package.json"), "utf8")).scripts;
+  assert.equal(scripts.release, "node scripts/release.mjs");
+  assert.doesNotMatch(scripts["release:check"], /vitr/);
 });

@@ -11,7 +11,8 @@ import {forbiddenNames,personalAbsolutePathPattern,secretPatterns} from "./lib/p
 import {executableIdentity} from "./lib/privacy-coverage.mjs";
 const execute=promisify(execFile),hash=body=>createHash("sha256").update(body).digest("hex");
 const maximum=16*1024*1024;
-async function git(root,args,encoding="utf8"){return(await execute("git",["--no-replace-objects",...args],{cwd:root,encoding,maxBuffer:32*1024*1024})).stdout;}
+// `runner` is a promisify(execFile)-compatible Git runner; tests inject a fake instead of creating a repository.
+async function gitCommand(root,args,encoding="utf8",runner=execute){return(await runner("git",["--no-replace-objects",...args],{cwd:root,encoding,maxBuffer:32*1024*1024})).stdout;}
 export function credentialFindings(path,body){
   const found=[];if(forbiddenNames.has(basename(path))||basename(path).startsWith(".env.")||[".pem",".key",".p12",".pfx"].includes(extname(path)))found.push("credential_filename");
   const text=body.toString("utf8"),instruction=path==="AGENTS.md"||path.startsWith(".agents/");
@@ -72,7 +73,8 @@ export async function historicalPrivacy(path,blob,body,config){
   return{findings:[...new Set([...original.filter(row=>!row.endsWith(": non-synthetic email address")),...remaining])],
     classification:{path_sha256:hash(path),blob,sha256:hash(body),kind:"exact_public_git_ssh_protocol_user",literal_count:count}};
 }
-export async function publicationHistory({root=sourceRoot,base,source,blockedDigests,approvedBinaryDigests,githubIdentities}={}){
+export async function publicationHistory({root=sourceRoot,base,source,blockedDigests,approvedBinaryDigests,githubIdentities,git:runner=execute}={}){
+  const git=(directory,args,encoding="utf8")=>gitCommand(directory,args,encoding,runner);
   if(!/^[a-f0-9]{40}$/u.test(base??"")||!/^[a-f0-9]{40}$/u.test(source??""))throw Error("Exact history required");
   if((await git(root,["rev-parse","--is-shallow-repository"])).trim()!=="false"||(await git(root,["replace","-l"])).trim())throw Error("Original history required");
   const graft=(await git(root,["rev-parse","--git-path","info/grafts"])).trim();try{if((await readFile(resolve(root,graft))).toString().trim())throw Error("Original history required");}catch(error){if(error.code!=="ENOENT")throw error;}

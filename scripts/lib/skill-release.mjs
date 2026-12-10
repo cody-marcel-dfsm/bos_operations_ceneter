@@ -254,12 +254,13 @@ export function assertSkillVersionTransition(current, previous) {
 // Check live changes and committed CI candidates against every earlier identity.
 // A removed skill or product variant retains its historical version floor and
 // fingerprint when it returns, even after multiple intervening catalogs.
-export async function checkSkillReleaseHistory(manifest, base = root) {
-  const shallow = await exec("git", ["rev-parse", "--is-shallow-repository"], { cwd: base });
+// `git` is the Git runner (promisified execFile by default; tests inject a fake).
+export async function checkSkillReleaseHistory(manifest, base = root, { git = exec } = {}) {
+  const shallow = await git("git", ["rev-parse", "--is-shallow-repository"], { cwd: base, encoding: "utf8" });
   if (shallow.stdout.trim() !== "false") throw new Error("Skill version verification requires complete Git history");
-  const { stdout } = await exec("git", ["log", "--format=%H", "HEAD", "--", skillManifestFile], { cwd: base, maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await git("git", ["log", "--format=%H", "HEAD", "--", skillManifestFile], { cwd: base, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   for (const commit of stdout.trim().split("\n").filter(Boolean)) {
-    const { stdout: bytes } = await exec("git", ["show", `${commit}:${skillManifestFile}`], { cwd: base, maxBuffer: 16 * 1024 * 1024 });
+    const { stdout: bytes } = await git("git", ["show", `${commit}:${skillManifestFile}`], { cwd: base, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
     if (bytes !== stableJson(manifest)) assertSkillVersionTransition(manifest, JSON.parse(bytes));
   }
 }

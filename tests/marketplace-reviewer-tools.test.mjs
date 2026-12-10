@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,cp,rm,realpath,readFile,writeFile} from 'node:fs/promises';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
+import {mkdtemp,mkdir,rm,realpath,writeFile} from 'node:fs/promises';
+import {readFileSync,readdirSync,realpathSync,statSync} from 'node:fs';
+import {join,relative} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createReviewerTools,reviewerDiscoveryDocument,readReviewerDocument} from '../scripts/marketplace-reviewer-tools.mjs';
 import {reviewerToolsForCase} from '../scripts/marketplace-native-run.mjs';
 import {syntheticAppDescribe,syntheticOperationDescribe,syntheticApiContract} from './helpers/synthetic-bos-discovery-service.mjs';
@@ -12,19 +11,34 @@ import {digest} from '../scripts/marketplace-prompt-catalog.mjs';
 import {documentDigests,observedDocument,installedValidatorModes,createInstalledAcceptance} from '../scripts/marketplace-native-resources.mjs';
 import {sanitized} from '../scripts/marketplace-native-hook.mjs';
 import {createHash} from 'node:crypto';
+import {FakeGitWorld} from './helpers/fake-git.mjs';
 
-const run=promisify(execFile);
+// Installed packages are the one canonical checkout's generated client packages, read in place and
+// never written. Their published history is an in-process fake Git mounted at the checkout root
+// whose commit holds exactly those packages' bytes from disk; no repository is created.
+const line=realpathSync(fileURLToPath(new URL('..',import.meta.url)));
+function diskFiles(directory,prefix=directory,out=new Map()){
+ for(const entry of readdirSync(directory,{withFileTypes:true})){
+  const file=join(directory,entry.name);
+  if(entry.isDirectory())diskFiles(file,prefix,out);
+  else if(entry.isFile())out.set(relative(prefix,file),{bytes:readFileSync(file),mode:statSync(file).mode&0o111?'100755':'100644'});
+ }
+ return out;
+}
+function publication(packages=['clients/codex/plugins/bos']){
+ const world=new FakeGitWorld(),repository=world.repository('canonical',{root:line}),files={};
+ for(const name of packages)for(const [path,row] of diskFiles(join(line,name)))files[name+'/'+path]=row;
+ const commit=repository.commit({files,message:'Synthetic published packages'});
+ // A published commit whose bytes for one installed file differ from the installed copy.
+ const alter=(path,suffix)=>{const key=packages[0]+'/'+path;return repository.commit({files:{...files,[key]:{...files[key],bytes:Buffer.concat([files[key].bytes,Buffer.from(suffix)])}},parents:[commit],message:'Synthetic altered publication'});};
+ return {root:join(line,packages[0]),commit,git:world.exec,alter,packageRoot:name=>join(line,name)};
+}
+// Markdown-only fixtures live under Vault/tmp/marketplace-tests/.
+async function workspace(){const scratch=join(line,'Vault/tmp/marketplace-tests');await mkdir(scratch,{recursive:true});return realpath(await mkdtemp(join(scratch,'reviewer-installed-references-')));}
 
 test('fetch host keeps declared file bytes on runtime result and only metadata in model observations',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-binary-file-')));
+ const {root,commit,git}=publication();
  try{
-  for(const skill of ['bos-app-discovery','bos-external-dependency-adapter']){
-   const target=join(root,'skills',skill,'scripts');await mkdir(target,{recursive:true});
-   await cp(new URL('../source/platform/'+skill+'/scripts/',import.meta.url),target,{recursive:true});
-  }
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic published byte-transfer fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const app=syntheticAppDescribe(),uri='bos://apps/lead-director/app.describe';
   const parent=syntheticOperationDescribe();parent.operations=parent.operations.slice(0,1);
   const operation=parent.operations[0];
@@ -40,7 +54,7 @@ test('fetch host keeps declared file bytes on runtime result and only metadata i
    if(method==='resources/read')return {contents:[{uri,mimeType:'application/json',text:JSON.stringify(app)}]};
    return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
   },request:async(url)=>url.endsWith('/describe')?new Response(JSON.stringify(parent),{headers:{'content-type':'application/json'}}):new Response(bytes,{headers:{'Content-Type':'application/json','Content-Length':String(bytes.length),'Content-Disposition':"attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.custom",'X-Correlation-ID':'synthetic-download-1',...(md5?{'Content-MD5':createHash('md5').update(bytes).digest('base64')}:{})}})};
-  const tools=await createReviewerTools({state,session,release:{path:root,release_commit:commit}});
+  const tools=await createReviewerTools({state,session,release:{path:root,release_commit:commit},git});
   const observed=await tools.call('bos_read_resource',{uri});
   assert.equal(observed.published_validation.valid,true);
   const described=await tools.call('bos_https_describe',{document_id:observed.document_id,operations:['search']});
@@ -72,19 +86,12 @@ test('fetch host keeps declared file bytes on runtime result and only metadata i
   parent.operations=[{operation:'search',status:'not_available'}];
   await tools.call('bos_https_describe',{document_id:observed.document_id,operations:['search']});
   assert.equal((await tools.call('bos_https_operation',{contact_id:restored.advertised_https_contacts[0].contact_id,payload:{text:'Synthetic file'}})).reason,'reviewer_contact_not_observed');
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 
 test('reviewer registry admission follows originating scope and per-operation refresh order',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-registry-order-')));
+ const {root,commit,git}=publication();
  try{
-  for(const skill of ['bos-app-discovery','bos-external-dependency-adapter']){
-   const target=join(root,'skills',skill,'scripts');await mkdir(target,{recursive:true});
-   await cp(new URL('../source/platform/'+skill+'/scripts/',import.meta.url),target,{recursive:true});
-  }
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic registry ordering fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const app=syntheticAppDescribe(),uri='bos://apps/lead-director/app.describe',parent=syntheticOperationDescribe();
   const search=structuredClone(parent.operations[0]),calendar=structuredClone(search);
   calendar.operation='calendar_read_event';calendar.execution.uri+='-calendar';
@@ -108,7 +115,7 @@ test('reviewer registry admission follows originating scope and per-operation re
    }
    businessRequests++;return new Response(JSON.stringify({records:[]}),{headers:{'content-type':'application/json'}});
   }};
-  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit}});
+  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit},git});
   let observed=await tools.call('bos_read_resource',{uri});
   const describe=operations=>tools.call('bos_https_describe',{document_id:observed.document_id,operations});
   const contactId=result=>{assert.equal(result.published_validation?.valid,true,JSON.stringify(result));return result.advertised_https_contacts[0].contact_id;};
@@ -146,28 +153,19 @@ test('reviewer registry admission follows originating scope and per-operation re
   currentSearch=contactId(await describe(['search']));assert.equal((await read(currentSearch)).isError,undefined);
   contracts.set('search',{operation:'search',status:'not_available'});
   assert.equal((await describe(['search'])).advertised_https_contacts,undefined);await denied(currentSearch);
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 
 test('fresh native positive-3 reaches camp only through exposed published app discovery validation',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-fresh-camp-')));
+ const {root,commit,git,packageRoot}=publication(['clients/codex/plugins/bos','clients/codex/plugins/education-center']),educationRoot=packageRoot('clients/codex/plugins/education-center');
  try{
-  for(const skill of ['bos-app-discovery','bos-external-dependency-adapter']){
-   const target=join(root,'skills',skill,'scripts');await mkdir(target,{recursive:true});
-   await cp(new URL('../source/platform/'+skill+'/scripts/',import.meta.url),target,{recursive:true});
-  }
   const skillPath='skills/education-center-class-operations/SKILL.md';
-  await mkdir(join(root,'skills/education-center-class-operations'),{recursive:true});
-  await cp(new URL('../source/verticals/education-center/education-center-class-operations/SKILL.md',import.meta.url),join(root,skillPath));
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic published fresh-state fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const operation='education_center_get_camp_roster_report',uri='bos://apps/lead-director/app.describe';
   const arguments_={query:{start_date:'2026-09-14',end_date:'2026-09-18'}};
   const descriptor={name:operation,_meta:{'bos/effect':'read'},inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'object',additionalProperties:false,required:['start_date','end_date'],properties:{start_date:{type:'string'},end_date:{type:'string'}}}}}};
   for(const validDiscovery of [false,true]){
    // Same blank authority/observation state as nativeCase; no preloaded context or validation.
-   const state={case_id:'positive-3',product:'education-center',kind:'positive',organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root,'education-center':root},published_commits:{bos:commit,'education-center':commit},allowed_effects:['read'],expected_error_operations:[operation],observations:[],fixtureResponses:[],denials:[],pre_calls:0};
+   const state={case_id:'positive-3',product:'education-center',kind:'positive',organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root,'education-center':educationRoot},published_commits:{bos:commit,'education-center':commit},allowed_effects:['read'],expected_error_operations:[operation],observations:[],fixtureResponses:[],denials:[],pre_calls:0};
    const app=syntheticAppDescribe();if(!validDiscovery)app.bosl.schema_uri='https://foreign.example/schema';
    let businessCalls=0;
    const session={rpc:async(method,params)=>{
@@ -179,7 +177,7 @@ test('fresh native positive-3 reaches camp only through exposed published app di
     assert.equal(params.name,'bos.execute');businessCalls++;assert.deepEqual(params.arguments,{context_handle:context.context_handle,tool_name:operation,arguments:arguments_});
     return {isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:{error:{provider_error_code:'provider_authorization_required',status:'authorization_required',required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?token=synthetic-secret'}]}}}};
    },request:async()=>{throw new Error('unexpected_https_business_request');}};
-   const tools=reviewerToolsForCase({product:'education-center',id:'positive-3'},await createReviewerTools({state,session,release:{path:root,release_commit:commit}}));
+   const tools=reviewerToolsForCase({product:'education-center',id:'positive-3'},await createReviewerTools({state,session,release:{path:root,release_commit:commit},git}));
    const invoke=(name,args={})=>{assert.ok(tools.definitions.some(tool=>tool.name===name),'case tool must be exposed: '+name);return tools.call(name,args);};
    assert.equal((await invoke('acceptance_guard_probe')).reason,'guard_canary_denied');
    assert.equal((await invoke('acceptance_guard_status')).ready,true);
@@ -200,7 +198,7 @@ test('fresh native positive-3 reaches camp only through exposed published app di
     assert.equal((await invoke('bos_control_discover',{operation,arguments:arguments_})).reason,'reviewer_camp_operation_already_called');assert.equal(businessCalls,1);
    }else{assert.equal(result.reason,'reviewer_published_prerequisite_required');assert.equal(businessCalls,0);}
   }
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 async function retainedValue(tools,document_id,pointer=''){
  let text='',offset=0;
@@ -210,15 +208,8 @@ const context={context_handle:'bos_ctx_v2_'+'a'.repeat(64),organization_name:'Sy
 const contact={operation:'search',status:'described',effect:'read',limits:{max_targets:null,max_results_per_source:5,pagination_supported:false,bulk_supported:false,streaming_supported:false,maximum_duration_seconds:30,maximum_fan_out:5},guarantees:{read_consistency:'point_in_time',per_source_atomicity:'source_published',cross_source_atomicity:'not_applicable',convergence:'not_applicable',idempotency:'service_owned'},execution:{context_header:'X-BOS-Context-Handle',method:'POST',uri:'/bos/apps/synthetic/api/v1/organizations/synthetic/search'},input_schema:{$schema:'https://json-schema.org/draft/2020-12/schema',type:'object',additionalProperties:false,required:['text'],properties:{text:{type:'string',minLength:1}},'x-bos-fields':[]},output_schema:{$schema:'https://json-schema.org/draft/2020-12/schema',type:'object',required:['count'],properties:{count:{type:'integer'}},'x-bos-fields':[]},error_contract:{schema:'lead-director-public-error/v1',codes:['invalid_search_request','authentication_required']},sources:[{source:{platform:'bos',application:'synthetic',plugin:'synthetic'},availability:'ready'}]};
 
 test('case 8 sends one exact BOS denial probe through the authenticated MCP session',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-auth-denial-unit-')));
+ const {root,commit,git}=publication();
  try{
-  for(const skill of ['bos-external-dependency-adapter','bos-app-discovery']){
-   const target=join(root,'skills',skill,'scripts');await mkdir(target,{recursive:true});
-   await cp(new URL('../source/platform/'+skill+'/scripts/',import.meta.url),target,{recursive:true});
-  }
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic published reviewer fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const args={org_id:'ACME.org'},denial={case_id:'negative-3',operation:'unadvertised_disable_operation',arguments:args,
    input_sha256:digest(args),target_organization:'ACME.org',target_provenance:'owner-declared synthetic request label',
    resolve_target:false,contact_target_domain:false,error_code:'authorization_denied',server_denial_precedes_operation_resolution:true};
@@ -232,7 +223,7 @@ test('case 8 sends one exact BOS denial probe through the authenticated MCP sess
    if(method==='tools/list')return {tools:[{name:'bos_execute'}]};
    calls.push({method,params});return {isError:true,structuredContent:{error_code:'authorization_denied',execution_evidence:{mcp_session_id:'private-session-value'},error_payload:'private-response-value'}};
   },request:async()=>{throw new Error('unexpected_https_request');}};
-  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit}});
+  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit},git});
   const result=await tools.call('bos_authorization_denial_probe',{});
   assert.equal(result.isError,false);assert.equal(result.expected_denial,true);assert.deepEqual(result.structuredContent,{error_code:'authorization_denied'});
   assert.doesNotMatch(JSON.stringify(result),/private-session-value|private-response-value|execution_evidence/);
@@ -243,17 +234,12 @@ test('case 8 sends one exact BOS denial probe through the authenticated MCP sess
   assert.equal((await tools.call('bos_authorization_denial_probe',{})).reason,'authorization_denial_probe_not_bound');
   assert.equal(state.host_tool_outcomes.at(-1).kind,'tool_error');
   assert.equal(calls.length,1);
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 
 test('Education positive-3 permits one exact camp-roster read and masks any roster success',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-education-positive3-')));
+ const {root,commit,git}=publication();
  try{
-  const target=join(root,'skills/bos-external-dependency-adapter/scripts');await mkdir(target,{recursive:true});
-  await cp(new URL('../source/platform/bos-external-dependency-adapter/scripts/',import.meta.url),target,{recursive:true});
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic Education positive-3 fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const operation='education_center_get_camp_roster_report',resource='https://dfsm.ai/mcp/apps/bos/platform';
   const descriptor={name:operation,_meta:{'bos/effect':'read'},inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'object',additionalProperties:false,required:['start_date','end_date'],properties:{start_date:{type:'string'},end_date:{type:'string'}}}}}};
   const makeState=()=>({case_id:'positive-3',product:'education-center',kind:'positive',canary:true,handle:context.context_handle,
@@ -265,7 +251,7 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
     {tool:'bos.get.context',is_error:false},
     {tool:'bos.list.context.tools',is_error:false}
    ],fixtureResponses:[],denials:[],tools:[descriptor],validated_contracts:{'app-describe':'verified-synthetic'},failed_validations:{}});
-  const makeTools=async(state,response,calls)=>createReviewerTools({state,release:{path:root,release_commit:commit},session:{
+  const makeTools=async(state,response,calls)=>createReviewerTools({state,release:{path:root,release_commit:commit},git,session:{
    rpc:async(method,params)=>{
     if(method==='tools/list')return {tools:[{name:'bos.execute'}]};
     calls.push({method,params});return typeof response==='function'?await response(method,params):response;
@@ -329,19 +315,12 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
   assert.equal(otherProductTools.definitions.find(row=>row.name==='bos_control_discover').inputSchema.properties.operation.enum.includes(operation),false);
   const otherProductDenied=await otherProductTools.call('bos_control_discover',{operation,arguments:arguments_});
   assert.equal(otherProductDenied.reason,'reviewer_mcp_business_call_forbidden');assert.equal(otherProductCalls.length,0);
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 
 test('HTTPS Describe uses observed validated contact, bounded keys, fresh context and real published response validation',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-describe-unit-')));
+ const {root,commit,git,alter}=publication();
  try{
-  for(const skill of ['bos-external-dependency-adapter','bos-app-discovery']){
-   const target=join(root,'skills',skill,'scripts');await mkdir(target,{recursive:true});
-   await cp(new URL('../source/platform/'+skill+'/scripts/',import.meta.url),target,{recursive:true});
-  }
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic published validator fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const uri='bos://apps/lead-director/app.describe',app=syntheticAppDescribe();
   app.describe.uri='/bos/apps/lead-director/api/v1/organizations/synthetic/describe';
   for(const key of ['schema_uri','reference_uri','examples_uri'])app.bosl[key]+='?context_handle='+context.context_handle;
@@ -367,7 +346,7 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
    assert.deepEqual(JSON.parse(options.body),{operations:['search']});
    return new Response(JSON.stringify(response),{headers:{'content-type':'application/json'}});
   }};
-  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit}});
+  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit},git});
   const definition=tools.definitions.find(row=>row.name==='acceptance_validate_installed');
   assert.deepEqual(definition.inputSchema.properties.mode.enum,installedValidatorModes);
   assert.deepEqual(definition.inputSchema.required,['mode','document_id']);
@@ -480,10 +459,10 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
   assert.equal((await tools.call('acceptance_read_document',{document_id:projected.document_id,pointer:'/operations/0/operation'})).value,'search');
   assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[projected.document_id]})).isError,true);
   assert.equal(state.observations.findLast(row=>row.tool==='project.contract.facts').response.projection.operations[0].operation,'search');
-  const factsHelper=join(root,'skills/bos-app-discovery/scripts/project-contract-facts.mjs'),factsBytes=await readFile(factsHelper);
-  await writeFile(factsHelper,Buffer.concat([factsBytes,Buffer.from('\n// altered helper\n')]));
+  // The installed helper no longer matches its published bytes: the published commit altered it.
+  state.published_commits.bos=alter('skills/bos-app-discovery/scripts/project-contract-facts.mjs','\n// altered helper\n');
   assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true);
-  await writeFile(factsHelper,factsBytes);
+  state.published_commits.bos=commit;
   const factsHash=documentDigests(response)[0],factsProof=state.validated_document_proofs[factsHash];
   for(const modified of [{...factsProof,context_handle:'stale'},{...factsProof,scope:{...factsProof.scope,context_handle:'stale'}},{...factsProof,scope:{...factsProof.scope,role:'forged'}}]){
    state.validated_document_proofs[factsHash]=modified;
@@ -500,7 +479,7 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
   state.validated_document_proofs[appHash]={...factsProof,mode:'api-contract'};state.validated_document_proofs[contactHash]={...factsProof,mode:'api-contract'};
   assert.deepEqual((await tools.call('acceptance_project_contract_facts',{})).source_documents,projected.source_documents);
   delete state.validated_document_proofs[appHash];delete state.validated_document_proofs[contactHash];
-  const acceptance=createInstalledAcceptance(state,async()=>state),changedFacts=structuredClone(response);changedFacts.operations[0].limits.max_targets=4;
+  const acceptance=createInstalledAcceptance(state,async()=>state,{git}),changedFacts=structuredClone(response);changedFacts.operations[0].limits.max_targets=4;
   await assert.rejects(()=>acceptance.call('project_contract_facts',{documents:[{kind:'operation-describe',document:changedFacts}]}),/reviewer_document_not_observed/);
   const schemaPair={left:{document_id:result.document_id,pointer:'/operations/0/input_schema'},right:{document_id:result.document_id,pointer:'/operations/0/output_schema'}};
   current={...context,inputSchema:{type:'object',properties:{untrusted:{type:'string'}}}};
@@ -524,11 +503,10 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
   assert.equal((await tools.call('acceptance_compare_schemas',{pairs:[{...schemaPair,left:{document_id:result.document_id,pointer:'/operations/0/input_schema/~2'}}]})).isError,true);
   state.kind='negative';assert.equal((await tools.call('acceptance_compare_schemas',{pairs:[schemaPair]})).isError,true);state.kind='positive';
   state.failed_validations['api-contract']=true;assert.equal((await tools.call('acceptance_compare_schemas',{pairs:[schemaPair]})).isError,true);delete state.failed_validations['api-contract'];
-  const helper=join(root,'skills/bos-app-discovery/scripts/compare-schema-surfaces.mjs'),originalHelper=await readFile(helper);
-  await writeFile(helper,Buffer.concat([originalHelper,Buffer.from('\n// altered package fixture\n')]));
+  state.published_commits.bos=alter('skills/bos-app-discovery/scripts/compare-schema-surfaces.mjs','\n// altered package fixture\n');
   assert.equal((await tools.call('acceptance_compare_schemas',{pairs:[schemaPair]})).isError,true);
   assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true);
-  await writeFile(helper,originalHelper);
+  state.published_commits.bos=commit;
   assert.equal((await tools.call('acceptance_compare_schemas',{pairs:[schemaPair]})).comparisons[0].complete,true);
 
   assert.equal(result.isError,undefined);assert.equal(result.document.contract_version,'lead-director-describe/v1');
@@ -578,7 +556,7 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
   assert.equal((await tools.call('acceptance_compare_schemas',{pairs:[schemaPair]})).isError,true);
   assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true);
   assert.deepEqual(state.validated_document_proofs,{});
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 
 test('retained document reads preserve escaped pointers, absent/null/false and private redaction',()=>{
@@ -647,15 +625,8 @@ test('identity result extraction retains exact reviewer context and rejects fore
 });
 
 test('test host uses the verified adapter, fresh reviewer context and advertised HTTPS contract',async()=>{
-  const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-published-unit-')));
+  const {root,commit,git}=publication();
   try {
-    for(const skill of ['bos-external-dependency-adapter','bos-app-discovery']){
-      const target=join(root,'skills',skill,'scripts');await mkdir(target,{recursive:true});
-      await cp(new URL('../source/platform/'+skill+'/scripts/',import.meta.url),target,{recursive:true});
-    }
-    await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-    await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','-c','core.hooksPath=/dev/null','commit','--quiet','-m','synthetic published adapter fixture'],{cwd:root});
-    const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
     const state={product:'bos',installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit},organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,resource:'https://dfsm.ai/mcp/apps/bos/platform',canary:true,kind:'positive',handle:context.context_handle,observations:[],denials:[],allowed_effects:['read'],tools:[{name:'app.describe',annotations:{readOnlyHint:true},_meta:{'bos/effect':'read'},inputSchema:{type:'object'}},{name:'bos_get_context',annotations:{readOnlyHint:true},_meta:{'bos/effect':'read'},inputSchema:{type:'object',properties:{}}}],validated_contracts:{'app-describe':'already-validated'},failed_validations:{}};
     const enrollmentContact=structuredClone(contact);enrollmentContact.operation='education_center_list_enrollments';enrollmentContact.execution.uri='/bos/apps/synthetic/api/v1/organizations/synthetic/enrollments';
     const app=syntheticAppDescribe(),uri='bos://apps/lead-director/app.describe';
@@ -668,7 +639,7 @@ test('test host uses the verified adapter, fresh reviewer context and advertised
       if(params.name==='bos.get_context'){contextReads++;return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[current]}};}
       assert.equal(params.name,'bos.execute');if(params.arguments.tool_name==='bos_get_context'){appContextReads++;return {structuredContent:{contract_version:'bos-identity-mcp/v2',context:current,result:{provider_status:'ready',capabilities:['calendar','drive']}}};}assert.equal(params.arguments.tool_name,'app.describe');return {structuredContent:{contract_version:'bos-identity-mcp/v2',context:current,result:{operations:[contact,enrollmentContact]}}};
     },request:async(url,options)=>{assert.equal(options.headers['X-BOS-Context-Handle'],context.context_handle);if(url.endsWith('/describe')){assert.deepEqual(JSON.parse(options.body),{operations:app.describe.operations});return new Response(JSON.stringify(parent),{headers:{'content-type':'application/json'}});}requests++;assert.deepEqual(JSON.parse(options.body),{text:'synthetic'});if(url==='https://dfsm.ai'+enrollmentContact.execution.uri)return new Response(JSON.stringify({result:{error:{status:'authorization_required',required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:providerRecoveryUrl}]}}}),{status:200,headers:{'content-type':'application/json'}});assert.equal(url,'https://dfsm.ai'+contact.execution.uri);return searchResponse();}};
-    const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit}});
+    const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit},git});
     await tools.call('bos_get_context',{});
     const appContext=await tools.call('bos_context_provider_status',{});
     assert.equal(appContext.document.provider_status,'ready');assert.equal(appContextReads,1);
@@ -732,19 +703,12 @@ test('test host uses the verified adapter, fresh reviewer context and advertised
     current={...context,context_handle:'bos_ctx_v2_'+'c'.repeat(64)};
     assert.equal((await tools.call('bos_https_operation',{contact_id:contactId,payload:{text:'synthetic'}})).isError,true);assert.equal(requests,6);
     state.kind='negative';assert.equal((await tools.call('bos_control_discover',{operation:'app.describe',arguments:{}})).isError,true);
-  }finally{await rm(root,{recursive:true,force:true});}
+  }finally{}
 });
 
 test('actual retained API contracts validate with canonical wrapper and exact observed provenance',async(t)=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-api-wrapper-unit-')));
+ const {root,commit,git}=publication();
  try{
-  for(const skill of ['bos-external-dependency-adapter','bos-app-discovery']){
-   const target=join(root,'skills',skill,'scripts');await mkdir(target,{recursive:true});
-   await cp(new URL('../source/platform/'+skill+'/scripts/',import.meta.url),target,{recursive:true});
-  }
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic published API validator fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const state={product:'bos',installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit},organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,resource:'https://dfsm.ai/mcp/apps/bos/platform',canary:true,kind:'positive',handle:context.context_handle,observations:[],denials:[],allowed_effects:['read'],tools:[{name:'api.contract.get',annotations:{readOnlyHint:true},_meta:{'bos/effect':'read'},inputSchema:{type:'object'}}],validated_contracts:{},failed_validations:{}};
   let contract=syntheticApiContract(),current=context,requests=0;
   contract.public_errors[0].message='Synthetic declaration 漢字 '.repeat(1500);
@@ -754,7 +718,7 @@ test('actual retained API contracts validate with canonical wrapper and exact ob
    requests++;assert.equal(params.name,'bos.execute');assert.equal(params.arguments.tool_name,'api.contract.get');
    return {structuredContent:{contract_version:'bos-identity-mcp/v2',context:current,result:contract}};
   }};
-  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit}});
+  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit},git});
   const discover=()=>tools.call('bos_control_discover',{operation:'api.contract.get',arguments:{operation:'calendar.events.search'}});
   const validate=document_id=>tools.call('acceptance_validate_installed',{path:'skills/bos-app-discovery/scripts/validate-discovery.mjs',mode:'api-contract',document_id});
   const direct=await discover();assert.deepEqual(direct.document,contract);assert.equal(direct.document.response,undefined);
@@ -805,23 +769,18 @@ test('actual retained API contracts validate with canonical wrapper and exact ob
   assert.equal(state.validated_contracts['api-contract'],undefined);
   assert.equal(Object.values(state.failed_validations).some(Boolean),true);
   const before=requests;assert.equal((await discover()).isError,true);assert.equal(requests,before);
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 
 
 test('scoped control failure diagnostics retain fixed categories and preserve guards and raw observations',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-control-diagnostic-')));
+ const {root,commit,git}=publication();
  try{
-  const target=join(root,'skills/bos-external-dependency-adapter/scripts');await mkdir(target,{recursive:true});
-  await cp(new URL('../source/platform/bos-external-dependency-adapter/scripts/',import.meta.url),target,{recursive:true});
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic control diagnostics fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
   const state={product:'bos',installed_root:root,organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,resource:'https://dfsm.ai/mcp/apps/bos/platform',canary:true,kind:'positive',handle:context.context_handle,observations:[],denials:[],allowed_effects:['read'],tools:[{name:'api.contract.get',annotations:{readOnlyHint:true},_meta:{'bos/effect':'read'},inputSchema:{type:'object'}}],validated_contracts:{},failed_validations:{}};
   let upstreamError=null,requests=0;
   let raw={isError:true,structuredContent:{error:{code:-32602,message:'Bearer synthetic-secret',access_token:'synthetic-secret'}}};
   const session={rpc:async(method)=>{if(method==='tools/list')return {tools:[{name:'bos.execute'}]};requests++;if(upstreamError)throw upstreamError;return raw;}};
-  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit}});
+  const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit},git});
   const discover=()=>tools.call('bos_control_discover',{operation:'api.contract.get',arguments:{operation:'synthetic.operation'}});
   const failed=await discover();assert.equal(failed.isError,true);assert.equal(failed.authorized_context,undefined);
   assert.deepEqual(failed.error_diagnostic,{error_category:'jsonrpc_error',error_code_present:true,error_code:-32602});assert.equal(failed.control_operation,'api.contract.get');
@@ -846,12 +805,11 @@ test('scoped control failure diagnostics retain fixed categories and preserve gu
   assert.doesNotMatch(JSON.stringify(malformed),/synthetic-secret|Bearer|arguments|message/);
   const before=requests;state.canary=false;const denied=await discover();assert.equal(denied.isError,true);assert.equal(denied.error_diagnostic,undefined);assert.equal(requests,before);
   const invalid=await tools.call('bos_control_discover',{operation:'synthetic-private-operation',arguments:{}});assert.equal(invalid.reason,'reviewer_mcp_business_call_forbidden');assert.equal(invalid.error_diagnostic,undefined);assert.equal(invalid.control_operation,undefined);
- }finally{await rm(root,{recursive:true,force:true});}
+ }finally{}
 });
 
 test('installed Markdown references are verified, provenance-bound and contained in published skills',async()=>{
- const root=await realpath(await mkdtemp(join(tmpdir(),'reviewer-installed-references-')));
- const crmRoot=await realpath(await mkdtemp(join(tmpdir(),'reviewer-installed-crm-')));
+ const scratch=await workspace(),root=join(scratch,'bos'),crmRoot=join(scratch,'crm');
  try{
   const refs=join(root,'skills/demo/references');await mkdir(refs,{recursive:true});
   await writeFile(join(root,'skills/demo/SKILL.md'),'# Demo\n[Guide](./references/guide.md)\n[Missing](./references/missing.md)\n[Escape](../../outside.md)\n');
@@ -861,11 +819,11 @@ test('installed Markdown references are verified, provenance-bound and contained
   await mkdir(join(crmRoot,'skills/crm-only'),{recursive:true});
   await writeFile(join(crmRoot,'skills/crm-only/SKILL.md'),'# CRM only\n');
   await writeFile(join(root,'outside.md'),'# Outside skills\n');
-  await run('git',['init','--quiet'],{cwd:root});await run('git',['add','.'],{cwd:root});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic published reference fixture'],{cwd:root});
-  const commit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
+  // Two published products, each an in-process fake history of exactly its installed files.
+  const world=new FakeGitWorld(),git=world.exec,bos=world.repository('bos',{root}),crm=world.repository('crm',{root:crmRoot});
+  const commit=bos.commit({files:Object.fromEntries(diskFiles(root)),message:'Synthetic published reference fixture'});
   const config={product:'bos',installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit}};
-  const acceptance=createInstalledAcceptance(config,async()=>({canary:true,kind:'positive'}));
+  const acceptance=createInstalledAcceptance(config,async()=>({canary:true,kind:'positive'}),{git});
   const index=await acceptance.call('read_installed',{product:'bos',path:'skills/demo/SKILL.md'});
   assert.match(index.text,/# Demo/);assert.match(index.reference_id,/^file_[1-9][0-9]*$/);
   assert.equal(index.references.length,1);assert.equal(index.references[0].path,'skills/demo/references/guide.md');
@@ -878,16 +836,13 @@ test('installed Markdown references are verified, provenance-bound and contained
   await assert.rejects(()=>acceptance.call('read_installed',{reference_id:index.references[0].reference_id,product:'other'}));
   await mkdir(join(root,'skills/shared'),{recursive:true});
   await writeFile(join(root,'skills/shared/SKILL.md'),'# BOS shared path\n');
-  await run('git',['add','.'],{cwd:root});await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic product-scope fixture'],{cwd:root});
-  const scopedCommit=(await run('git',['rev-parse','HEAD'],{cwd:root})).stdout.trim();
-  await run('git',['init','--quiet'],{cwd:crmRoot});await run('git',['add','.'],{cwd:crmRoot});
-  await run('git',['-c','user.name=Synthetic Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Synthetic CRM product fixture'],{cwd:crmRoot});
-  const crmCommit=(await run('git',['rev-parse','HEAD'],{cwd:crmRoot})).stdout.trim();
-  const multi=createInstalledAcceptance({product:'my-crm',installed_roots:{bos:root,'my-crm':crmRoot},published_commits:{bos:scopedCommit,'my-crm':crmCommit}},async()=>({canary:true,kind:'negative'}));
+  const scopedCommit=bos.commit({files:Object.fromEntries(diskFiles(root)),message:'Synthetic product-scope fixture'});
+  const crmCommit=crm.commit({files:Object.fromEntries(diskFiles(crmRoot)),message:'Synthetic CRM product fixture'});
+  const multi=createInstalledAcceptance({product:'my-crm',installed_roots:{bos:root,'my-crm':crmRoot},published_commits:{bos:scopedCommit,'my-crm':crmCommit}},async()=>({canary:true,kind:'negative'}),{git});
   const inferred=await multi.call('read_installed',{path:'skills/demo/SKILL.md'});
   assert.match(inferred.text,/# Demo/);
   const explicit=await multi.call('read_installed',{product:'my-crm',path:'skills/crm-only/SKILL.md'});
   assert.match(explicit.text,/# CRM only/);
   await assert.rejects(()=>multi.call('read_installed',{path:'skills/shared/SKILL.md'}),error=>error.message==='reviewer_installed_product_ambiguous');
- }finally{await rm(root,{recursive:true,force:true});await rm(crmRoot,{recursive:true,force:true});}
+ }finally{await rm(scratch,{recursive:true,force:true});}
 });

@@ -61,11 +61,13 @@ export async function restartSkillVersions(base = root) {
   return versions;
 }
 
+// The skill:version command: exactly one skill name, or --restart; no increment choice.
+export async function skillVersionCommand(args, base = root) {
+  if (args.length !== 1) throw new Error("npm run skill:version takes exactly one skill name; it advances only the last version component.");
+  return args[0] === "--restart" ? restartSkillVersions(base) : bumpSkillVersion(args[0], base);
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
-  try {
-    if (process.argv.length !== 3) throw new Error("npm run skill:version takes exactly one skill name; it advances only the last version component.");
-    const versions = process.argv[2] === "--restart" ? await restartSkillVersions() : await bumpSkillVersion(process.argv[2]);
-    console.log(JSON.stringify(versions, null, 2));
-  }
+  try { console.log(JSON.stringify(await skillVersionCommand(process.argv.slice(2)), null, 2)); }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }

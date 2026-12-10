@@ -471,13 +471,15 @@ async function walk(directory) {
   return paths;
 }
 
-async function trackedFiles() {
-  const {stdout} = await execFileAsync(
+// `scanRoot` and `git` (a promisify(execFile)-compatible runner) default to this checkout
+// and the real Git executable; tests inject a fake runner instead of creating a repository.
+async function trackedFiles(scanRoot = root, git = execFileAsync) {
+  const {stdout} = await git(
     "git",
     ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-    {cwd: root}
+    {cwd: scanRoot, encoding: "utf8"}
   );
-  return stdout.split("\0").filter(Boolean).map((path) => join(root, path));
+  return stdout.split("\0").filter(Boolean).map((path) => join(scanRoot, path));
 }
 
 async function scanZip(path, bytes, blockedDigests, approvedBinaryDigests, executable) {
@@ -512,9 +514,9 @@ async function scanZip(path, bytes, blockedDigests, approvedBinaryDigests, execu
   } finally { await rm(directory, {recursive: true, force: true}); }
 }
 
-export async function privacyCandidates({extraPaths = []} = {}) {
-  const candidates = new Set([...await trackedFiles(), ...extraPaths.map((path) => resolve(path))]);
-  const vault = join(root, "Vault");
+export async function privacyCandidates({extraPaths = [], root: scanRoot = root, git = execFileAsync} = {}) {
+  const candidates = new Set([...await trackedFiles(scanRoot, git), ...extraPaths.map((path) => resolve(path))]);
+  const vault = join(scanRoot, "Vault");
   try {
     if ((await stat(vault)).isDirectory()) {
       for (const path of await walk(vault)) candidates.add(path);
@@ -524,17 +526,18 @@ export async function privacyCandidates({extraPaths = []} = {}) {
 }
 
 export async function privacyFailures(options = {}) {
-  return scanPrivacyCandidates(await privacyCandidates(options));
+  const {root: scanRoot, directory, git} = options;
+  return scanPrivacyCandidates(await privacyCandidates(options), {root: scanRoot, directory, git});
 }
 
 // Unit fixtures exercise the same complete per-file policy without repeating
 // collection of the entire repository/Vault. The production CLI always uses
 // privacyFailures above and retains its complete source/evidence gate.
-export async function fixturePrivacyFailures(paths) {
+export async function fixturePrivacyFailures(paths, {root: scanRoot, directory, git} = {}) {
   if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100 || paths.some(path => typeof path !== "string" || !path)) {
     throw new Error("Provide a nonempty bounded set of explicit privacy fixture paths.");
   }
-  return scanPrivacyCandidates(new Set(paths.map(path => resolve(path))));
+  return scanPrivacyCandidates(new Set(paths.map(path => resolve(path))), {root: scanRoot, directory, git});
 }
 
 export let lastPrivacyCoverage = null;
@@ -575,7 +578,8 @@ export async function scanPrivacyFile(path, body, context, {blockedDigests, appr
     return customerDataFindings(verifiedGithubMetadataText(sourceText, githubIdentities), label, blockedDigests);
 }
 
-async function scanPrivacyCandidates(candidates, {describeOnly = false, assessTransitionFrom = null} = {}) {
+async function scanPrivacyCandidates(candidates, {describeOnly = false, assessTransitionFrom = null,
+  root: scanRoot = root, directory: coverageDirectory, git = execFileAsync} = {}) {
   const names = [digestPath, approvedBinaryPath, join(root, "privacy", "owned-github-pr-identities.json"),
     join(root, "privacy", "owned-native-probe-identities.json")];
   const rules = await Promise.all(names.map(async path => ({path, body: await readFile(path)})));
@@ -594,18 +598,18 @@ async function scanPrivacyCandidates(candidates, {describeOnly = false, assessTr
       textExtensions: [...textExtensions], operationalTextExtensions: [...operationalTextExtensions],
       patterns: [emailPattern, formattedNanpPattern, compactNanpPattern, terminalSgrPattern].map(String)
     });
-  const source = await execFileAsync("git", ["rev-parse", "HEAD", "HEAD^{tree}"], {cwd: root,
+  const source = await git("git", ["rev-parse", "HEAD", "HEAD^{tree}"], {cwd: scanRoot, encoding: "utf8",
     env: {...process.env, GIT_OPTIONAL_LOCKS: "0"}});
   const [commit, tree] = source.stdout.trim().split("\n");
   policy.context.scan = scanPrivacyFile.toString();
   if (describeOnly) return {kind: "boc-privacy-policy-description-v1", policy_sha256: privacyPolicyDigest(policy)};
-  const directory = privacyCoverageDirectory(root);
-  const currentCandidates = [...candidates].filter(path => !path.includes(`${join(root, "Vault", "index")}/`));
+  const directory = coverageDirectory ?? privacyCoverageDirectory(scanRoot);
+  const currentCandidates = [...candidates].filter(path => !path.includes(`${join(scanRoot, "Vault", "index")}/`));
   const contextFor = async path => ({nativeProbe: await ownNativeProbeIdentity(path, nativeProbeIdentities),
     sourceFixture: await ownSourceFixtureIdentity(path, nativeProbeIdentities)});
-  const partition = assessTransitionFrom ? await privacyCoveragePartition({root, directory, candidates: currentCandidates,
+  const partition = assessTransitionFrom ? await privacyCoveragePartition({root: scanRoot, directory, candidates: currentCandidates,
     policy, contextFor, previousPolicy: assessTransitionFrom}) : null;
-  const selected = partition ? partition.files.filter(row => !row.original).map(row => join(root, row.path)) : currentCandidates;
+  const selected = partition ? partition.files.filter(row => !row.original).map(row => join(scanRoot, row.path)) : currentCandidates;
   if (process.env.BOC_PRIVACY_READY_FD !== undefined) {
     const fd = Number(process.env.BOC_PRIVACY_READY_FD), token = process.env.BOC_PRIVACY_READY_TOKEN;
     if (!Number.isSafeInteger(fd) || fd < 3 || !/^[0-9a-f]{64}$/u.test(token ?? "")) throw Error("Invalid private privacy snapshot channel");
@@ -617,7 +621,7 @@ async function scanPrivacyCandidates(candidates, {describeOnly = false, assessTr
   try {
     const config = {blockedDigests, approvedBinaryDigests, githubIdentities, archiveExecutable: policy.executables[1].path};
     const scan = (path, body, context) => pool && body.length <= 8 * 1024 * 1024 ? pool.run(path, body, context) : scanPrivacyFile(path, body, context, config);
-    result = await privacyFileCoverage({root, directory, candidates: selected, policy,
+    result = await privacyFileCoverage({root: scanRoot, directory, candidates: selected, policy,
       source: {commit, tree, command: [process.execPath, ...process.execArgv, ...process.argv.slice(1)]}, scan,
       contextFor, concurrency: pool ? 8 : 1});
   } finally {await pool?.close();}
@@ -625,7 +629,7 @@ async function scanPrivacyCandidates(candidates, {describeOnly = false, assessTr
   if (partition) {
     if (result.report.files.some(row => partition.files.find(item => item.path === row.path)?.sha256 !== row.sha256))
       throw new Error("Affected privacy input changed during transition assessment");
-    return privacyTransitionProof({root, directory, partition, validation: result.report, findings: result.findings});
+    return privacyTransitionProof({root: scanRoot, directory, partition, validation: result.report, findings: result.findings});
   }
   return result.findings;
 }

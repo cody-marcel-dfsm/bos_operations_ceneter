@@ -50,7 +50,7 @@ export function currentDescriptor(origin){
 // Stand-in service: commits comments into an append-only journal and pushes the
 // delta to every subscriber on commit; subscribe resumes from an exact cursor.
 export async function standIn(t,root){
-  const keyPath=join(root,"key.pem"),certPath=join(root,"cert.pem");
+  const keyPath=join(root,"key.txt"),certPath=join(root,"cert.txt");
   execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=synthetic.example.invalid",
     "-addext","subjectAltName=IP:127.0.0.1","-keyout",keyPath,"-out",certPath],{stdio:"ignore"});
   const key=await readFile(keyPath),cert=await readFile(certPath);

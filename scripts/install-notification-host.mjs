@@ -42,7 +42,8 @@ function validateHook(observation, root, revision, mode="journey") {
 const allowed = path => typeof path === "string" && path === posix.normalize(path) && !path.startsWith("/") &&
   !path.includes("\\") && !path.split("/").includes("..") &&
   (path.startsWith("source/host-runtime/") || path.startsWith("source/platform/") || path === "scripts/install-notification-host.mjs");
-const git = (root, args) => execFileSync("git", ["-C", root, ...args], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}).trim();
+// runGit matches execFileSync for "git"; tests inject an in-process fake (no repository is created).
+const gitWith = runGit => (root, args) => runGit("git", ["-C", root, ...args], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}).trim();
 async function sourceBytes(root, name) {
   if (!allowed(name)) fail();
   const path = join(root, name); await safeAncestors(path);
@@ -59,7 +60,8 @@ function manifestValid(manifest) {
         !/^[a-f0-9]{64}$/u.test(file.sha256) || ![0o644, 0o755].includes(file.mode)) ||
       !manifest.files.some(file => file.path === entry) || !manifest.files.some(file => file.path === hook && file.mode === 0o755)) fail();
 }
-export async function planNotificationHost({sourceRoot, revision}) {
+export async function planNotificationHost({sourceRoot, revision, runGit = execFileSync}) {
+  const git = gitWith(runGit);
   try {
     sourceRoot = resolve(sourceRoot);
     if (!/^[a-f0-9]{40}$/u.test(revision) || git(sourceRoot, ["rev-parse", "HEAD"]) !== revision) fail();
@@ -74,7 +76,7 @@ export async function planNotificationHost({sourceRoot, revision}) {
       const value = await sourceBytes(sourceRoot, name); total += value.bytes.length;
       if (seen.size > 128 || total > 16 * 1024 * 1024) fail();
       // Compare raw bytes: text conversion would lose final newlines.
-      const blob = execFileSync("git", ["-C", sourceRoot, "show", `${revision}:${name}`], {maxBuffer: 5 * 1024 * 1024});
+      const blob = runGit("git", ["-C", sourceRoot, "show", `${revision}:${name}`], {maxBuffer: 5 * 1024 * 1024});
       const mode = git(sourceRoot, ["ls-tree", revision, "--", name]).split(" ")[0];
       if (!blob.equals(value.bytes) || Number.parseInt(mode, 8) !== (0o100000 | value.mode)) fail();
       files.push({path: name, sha256: hash(value.bytes), mode: value.mode});
@@ -87,7 +89,7 @@ export async function planNotificationHost({sourceRoot, revision}) {
     files.sort((a, b) => a.path.localeCompare(b.path));
     const manifest = {schema: "boc-notification-host-install/v1", revision,
       version: JSON.parse(await readFile(join(sourceRoot, "package.json"), "utf8")).version, files};
-    if (!execFileSync("git", ["-C", sourceRoot, "show", `${revision}:package.json`]).equals(await readFile(join(sourceRoot, "package.json")))) fail();
+    if (!runGit("git", ["-C", sourceRoot, "show", `${revision}:package.json`]).equals(await readFile(join(sourceRoot, "package.json")))) fail();
     manifestValid(manifest); return manifest;
   } catch { fail(); }
 }
@@ -144,9 +146,9 @@ async function active(root) {
   }
   catch (error) { if (error.code === "ENOENT") return null; throw error; }
 }
-export async function installNotificationHost({sourceRoot, root, revision, observedHook, mode="journey"}) {
+export async function installNotificationHost({sourceRoot, root, revision, observedHook, mode="journey", runGit = execFileSync}) {
   if(!["journey","feedback","onboarding","subscriber"].includes(mode))fail();
-  const manifest = await planNotificationHost({sourceRoot, revision});
+  const manifest = await planNotificationHost({sourceRoot, revision, runGit});
   await privateDirectory(root, {create: true});
   const prior = await active(root); await lifecycleReady(root, prior, observedHook);
   const releases = join(root, "releases"); await privateDirectory(releases, {create: true});

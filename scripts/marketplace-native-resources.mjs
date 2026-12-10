@@ -31,13 +31,16 @@ async function installedProductForPath(config,path) {
  if(matches.length===1)return matches[0];
  throw new Error(matches.length?'reviewer_installed_product_ambiguous':'reviewer_installed_product_unresolved');
 }
-export function createInstalledAcceptance(config,getState) {
+// `git` is the Git runner (promisify(execFile)'s signature) for the published-package checks;
+// tests inject an in-process fake.
+export function createInstalledAcceptance(config,getState,{git}={}) {
+ const published={...(git?{git}:{})};
  const references=new Map(),referenceKeys=new Map();let nextReference=0;
  const registerReference=async(product,path)=>{
   if(!Object.hasOwn(config.installed_roots??{},product))throw new Error('Unknown installed product');
   const root=config.installed_roots[product],file=await installedPath(root,path),publishedPath=relative(root,file),commit=config.published_commits[product]??config.published_commits[config.product];
   if(!/\.(?:md|json|mjs)$/.test(file))throw new Error('Unsupported published resource');
-  await readPublishedFile(root,commit,publishedPath);
+  await readPublishedFile(root,commit,publishedPath,published);
   const key=product+'\0'+publishedPath;let id=referenceKeys.get(key);
   if(!id){id='file_'+(++nextReference);referenceKeys.set(key,id);references.set(id,{reference_id:id,product,path:publishedPath});}
   return references.get(id);
@@ -61,7 +64,7 @@ export function createInstalledAcceptance(config,getState) {
   const documents=args.documents.map(item=>({kind:item.kind,document:item.document,scope}));
   const pinnedHandle=state.handle,proofHashes=documents.map(item=>documentDigests(item.document)[0]),pinnedScope=JSON.stringify(state.selected_scope),pinnedProofs=proofHashes.map(hash=>JSON.stringify(state.validated_document_proofs[hash]));
   const root=config.installed_roots.bos,commit=config.published_commits.bos,relativePath='skills/bos-app-discovery/scripts/project-contract-facts.mjs';
-  const path=await installedPath(root,relativePath);await readPublishedFile(root,commit,relativePath);await verifyPublishedPackage(root,commit);
+  const path=await installedPath(root,relativePath);await readPublishedFile(root,commit,relativePath,published);await verifyPublishedPackage(root,commit,published);
   const result=await new Promise((done,reject)=>{const child=spawn(process.execPath,[path],{stdio:['pipe','pipe','pipe']});let output='';child.stdout.on('data',c=>output+=c);child.stderr.on('data',()=>{});const timer=setTimeout(()=>child.kill(),30000);child.on('error',error=>{clearTimeout(timer);reject(error);});child.on('close',code=>{clearTimeout(timer);if(code!==0){reject(new Error('reviewer_validation_failed'));return;}try{done(JSON.parse(output));}catch{reject(new Error('reviewer_validation_failed'));}});child.stdin.end(JSON.stringify({documents}));});
   if(state.handle!==pinnedHandle||JSON.stringify(state.selected_scope)!==pinnedScope||proofHashes.some((hash,index)=>JSON.stringify(state.validated_document_proofs?.[hash])!==pinnedProofs[index]))throw new Error('reviewer_discovery_refresh_required');
   return result;
@@ -71,7 +74,7 @@ export function createInstalledAcceptance(config,getState) {
   if(!state.canary||!['positive','starter'].includes(state.kind)||!state.handle||!state.allowed_effects?.includes('read')||!state.validated_contracts?.['app-describe']||Object.values(state.failed_validations??{}).some(Boolean))throw new Error('reviewer_published_prerequisite_required');
   if(!Array.isArray(args.pairs)||args.pairs.length<1||args.pairs.length>32||!Array.isArray(args.proof_documents)||!args.proof_documents.length||args.proof_documents.some(doc=>!observedDocument(state.observed_document_digests,doc)))throw new Error('reviewer_document_not_observed');
   const root=config.installed_roots.bos,commit=config.published_commits.bos,relativePath='skills/bos-app-discovery/scripts/compare-schema-surfaces.mjs';
-  const path=await installedPath(root,relativePath);await readPublishedFile(root,commit,relativePath);await verifyPublishedPackage(root,commit);
+  const path=await installedPath(root,relativePath);await readPublishedFile(root,commit,relativePath,published);await verifyPublishedPackage(root,commit,published);
   return await new Promise((done,reject)=>{const child=spawn(process.execPath,[path],{stdio:['pipe','pipe','pipe']});let output='',error='';child.stdout.on('data',c=>output+=c);child.stderr.on('data',c=>error+=c);const timer=setTimeout(()=>child.kill(),30000);child.on('error',reject);child.on('close',code=>{clearTimeout(timer);if(code!==0){reject(new Error('reviewer_validation_failed'));return;}try{done(JSON.parse(output));}catch{reject(new Error('reviewer_validation_failed'));}});child.stdin.end(JSON.stringify({pairs:args.pairs}));});
  }
  const ref=name==='read_installed'&&args.reference_id?references.get(args.reference_id):null;
@@ -81,7 +84,7 @@ export function createInstalledAcceptance(config,getState) {
   const root=name==='validate_installed'?(config.installed_roots.bos??config.installed_root):config.installed_roots[selected];
   const path=await installedPath(root,ref?.path??args.path);
   const commit=config.published_commits[name==='validate_installed'?'bos':selected]??config.published_commits[config.product];
-  await readPublishedFile(root,commit,relative(root,path));
+  await readPublishedFile(root,commit,relative(root,path),published);
  if(name==='read_installed') {
   if(!/\.(?:md|json|mjs)$/.test(path))throw new Error('Unsupported published resource');
   const text=await readFile(path,'utf8'),self=await registerReference(selected,relative(root,path)),offered=[],unavailable=[];
@@ -100,7 +103,7 @@ export function createInstalledAcceptance(config,getState) {
  }
 
   if(name!=='validate_installed'||!path.endsWith('/scripts/validate-discovery.mjs')||!installedValidatorModes.includes(args.mode))throw new Error('Unsupported installed validator');
-  await verifyPublishedPackage(root,commit);
+  await verifyPublishedPackage(root,commit,published);
   const state=await getState();
   const target=args.mode==='api-contract'?args.document.response:args.mode==='service-journey'?args.document.description:args.document;
   if(!observedDocument(state.observed_document_digests,target))throw new Error('Validator input lacks actual host response provenance');

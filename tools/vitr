@@ -2,24 +2,28 @@
 # Run Vitr, this repository's reviewer. Installs Vitr at the commit in
 # tools/vitr.pin, with this repository's node-complete test runner, into the
 # ignored .vitr/venv whenever the recorded pin or runner differs, or the installed
-# distribution's own provenance names another commit: every Vitr revision carries
+# distribution's own provenance names another source: every Vitr revision carries
 # the same package version, so the marker alone cannot show what is installed.
+# Vitr installs from the pinned commit's source archive, so installation clones no
+# repository (owner direction, Cody, 2026-12-10: "we don't have throw away
+# repositories. you should have exactly 1 code line on this machine.").
 set -eu
 ROOT=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P)
 runner="$ROOT/tools/vitr-node-runner"
 pin=$(cat "$ROOT/tools/vitr.pin")
+source="https://github.com/cody-marcel-dfsm/vitr/archive/$pin.tar.gz"
 stamp="$pin $(cat "$runner/pyproject.toml" "$runner/boc_vitr_node_runner.py" | cksum | cut -d' ' -f1)"
 venv="$ROOT/.vitr/venv"
 installed=""
 if [ -x "$venv/bin/python" ]; then
   installed=$("$venv/bin/python" -c 'import json, importlib.metadata as m
-print(json.loads(m.distribution("vitr").read_text("direct_url.json") or "{}").get("vcs_info", {}).get("commit_id", ""))' 2>/dev/null || true)
+print(json.loads(m.distribution("vitr").read_text("direct_url.json") or "{}").get("url", ""))' 2>/dev/null || true)
 fi
-if [ "$(cat "$venv/pin" 2>/dev/null || true)" != "$stamp" ] || [ "$installed" != "$pin" ]; then
+if [ "$(cat "$venv/pin" 2>/dev/null || true)" != "$stamp" ] || [ "$installed" != "$source" ]; then
   [ -x "$venv/bin/python" ] || python3 -m venv "$venv" || { echo "tools/vitr: could not create $venv" >&2; exit 1; }
   mkdir -p "$ROOT/.vitr/tmp"
   TMPDIR="$ROOT/.vitr/tmp" "$venv/bin/python" -m pip install -q --disable-pip-version-check --force-reinstall --no-deps \
-    "vitr @ git+https://github.com/cody-marcel-dfsm/vitr@$pin" "$runner" \
+    "vitr @ $source" "$runner" \
     || { echo "tools/vitr: could not install vitr $pin" >&2; exit 1; }
   rm -rf "$ROOT/.vitr/tmp" "$runner/build" "$runner"/*.egg-info
   echo "$stamp" > "$venv/pin"

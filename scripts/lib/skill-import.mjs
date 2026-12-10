@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
-import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { publicPackagePath, stableJson } from "./package-model.mjs";
 import { assertVersion, compareText, compareVersions, readSkillMetadata, skillNamePattern } from "./skill-metadata.mjs";
@@ -48,8 +47,9 @@ export function resolveSkillClosure(manifest, name, version) {
   return Object.fromEntries([...selected].sort(([a], [b]) => compareText(a, b)));
 }
 
-async function git(directory, args, options = {}) {
-  return exec("git", ["-c", "core.hooksPath=/dev/null", "--git-dir", directory, ...args], {
+// `runner` is the Git runner: promisified execFile by default; tests inject a fake.
+async function git(directory, args, options = {}, runner = exec) {
+  return runner("git", ["-c", "core.hooksPath=/dev/null", "--git-dir", directory, ...args], {
     timeout: 120000, maxBuffer: maxBytes, encoding: "buffer",
     env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" }, ...options
   });
@@ -57,9 +57,9 @@ async function git(directory, args, options = {}) {
 
 // Read blobs from a bare object database. Fetched scripts are never executed;
 // symlinks/submodules are rejected before any destination is materialized.
-export async function readPinnedGitSkills(directory, pin, { deadline = Date.now() + importTimeoutMs } = {}) {
+export async function readPinnedGitSkills(directory, pin, { deadline = Date.now() + importTimeoutMs, git: runner = exec } = {}) {
   validateImportPin(pin);
-  const readGit = args => git(directory, args, { timeout: remaining(deadline) });
+  const readGit = args => git(directory, args, { timeout: remaining(deadline) }, runner);
   const actual = (await readGit(["rev-parse", "--verify", `${pin.commit}^{commit}`])).stdout.toString().trim();
   if (actual !== pin.commit) throw new Error("Git commit does not match the immutable import pin");
   async function rootJson(path) {
@@ -109,18 +109,21 @@ export async function readPinnedGitSkills(directory, pin, { deadline = Date.now(
   return { pin, package: manifest.package, skills, files, deadline };
 }
 
-export async function fetchPinnedGitSkills(pin, { temporaryRoot = tmpdir() } = {}) {
+// Fetch the exact pin into the one canonical checkout's object database (owner direction,
+// Cody, 2026-12-10: "we don't have throw away repositories. you should have exactly 1 code
+// line on this machine."). The fetch names only the commit, so it writes no ref; it takes no
+// depth, so the checkout never becomes shallow; and it writes no FETCH_HEAD. HEAD, refs, the
+// index, working files and configuration stay as they were. A failed or timed-out fetch
+// leaves the shared object database as Git left it: unreferenced objects are Git's ordinary
+// garbage, and the importer deletes nothing there.
+export async function fetchPinnedGitSkills(pin, { gitDirectory, deadline = Date.now() + importTimeoutMs, git: runner = exec } = {}) {
   validateImportPin(pin);
-  const deadline = Date.now() + importTimeoutMs;
-  await mkdir(temporaryRoot, { recursive: true });
-  const directory = await mkdtemp(join(temporaryRoot, "skill-import-objects-"));
-  try {
-    await exec("git", ["init", "--bare", directory], { maxBuffer: 1024 * 1024, timeout: remaining(deadline) });
-    await git(directory, ["-c", "protocol.file.allow=never", "-c", "protocol.ext.allow=never", "-c", "credential.helper=", "fetch", "--no-tags", "--depth=1", pin.repository, pin.commit], { timeout: remaining(deadline) });
-    const resolved = (await git(directory, ["rev-parse", "FETCH_HEAD^{commit}"], { timeout: remaining(deadline) })).stdout.toString().trim();
-    if (resolved !== pin.commit) throw new Error("Fetched commit differs from the requested immutable pin");
-    return await readPinnedGitSkills(directory, pin, { deadline });
-  } finally { await rm(directory, { recursive: true, force: true }); }
+  if (typeof gitDirectory !== "string" || !gitDirectory) throw new Error("Skill import requires the canonical checkout's Git directory");
+  const run = args => git(gitDirectory, args, { timeout: remaining(deadline) }, runner);
+  await run(["-c", "protocol.file.allow=never", "-c", "protocol.ext.allow=never", "-c", "credential.helper=", "fetch", "--no-tags", "--no-write-fetch-head", pin.repository, pin.commit]);
+  const resolved = (await run(["rev-parse", "--verify", "--quiet", `${pin.commit}^{commit}`])).stdout.toString().trim();
+  if (resolved !== pin.commit) throw new Error("Fetched commit differs from the requested immutable pin");
+  return readPinnedGitSkills(gitDirectory, pin, { deadline, git: runner });
 }
 
 async function optionalStat(path) {

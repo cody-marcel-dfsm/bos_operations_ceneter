@@ -84,21 +84,22 @@ export function createMarketplaceUpdate(releasedEntries, legacyName, options = {
 
 // A published commit is one reachable from origin/main. Main advances only through
 // tools/release.py, after an approved Vitr review and the commit's successful CI run.
-export function readPublishedProductEntries(revision, product = "bos", { repository = root } = {}) {
+// `git` is the Git runner (execFileSync's signature); tests inject an in-process fake.
+export function readPublishedProductEntries(revision, product = "bos", { repository = root, git = execFileSync } = {}) {
   assertProduct(product);
   const root = repository;
   const prefix = `clients/codex/plugins/${product}/`;
   if (typeof revision !== "string" || revision.length !== 40 || !/^[a-f0-9]{40}$/.test(revision)) {
     throw new Error("Supply an exact 40-character published commit");
   }
-  execFileSync("git", ["merge-base", "--is-ancestor", revision, "origin/main"], { cwd: root, stdio: "pipe" });
-  const listing = execFileSync("git", ["ls-tree", "-r", "-z", revision, "--", prefix], { cwd: root }).toString();
+  git("git", ["merge-base", "--is-ancestor", revision, "origin/main"], { cwd: root, stdio: "pipe" });
+  const listing = git("git", ["ls-tree", "-r", "-z", revision, "--", prefix], { cwd: root }).toString();
   return listing.split("\0").filter(Boolean).map(line => {
     const [header, path] = line.split("\t");
     const [mode, kind, hash] = header.split(" ");
     if (kind !== "blob" || !["100644", "100755"].includes(mode)) throw new Error("Unsupported published entry");
     return { path: path.slice(prefix.length), mode: parseInt(mode, 8) & 0o777,
-      content: execFileSync("git", ["cat-file", "blob", hash], { cwd: root }) };
+      content: git("git", ["cat-file", "blob", hash], { cwd: root }) };
   });
 }
 

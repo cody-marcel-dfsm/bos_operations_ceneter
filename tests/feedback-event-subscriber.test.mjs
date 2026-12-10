@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import {mkdtemp,writeFile,readFile,rm,mkdir,readdir} from "node:fs/promises";
 import {join} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
-import {execFileSync} from "node:child_process";
-import {cp,realpath} from "node:fs/promises";
+import {realpath} from "node:fs/promises";
 import {request} from "node:https";
 import {spawn} from "node:child_process";
 import test from "node:test";
@@ -18,6 +17,7 @@ import {createEventWakeWriter,hostSubscriberCapabilities} from "../source/host-r
 import {installNotificationHost,recordNotificationHook} from "../scripts/install-notification-host.mjs";
 import {NotificationHostError} from "../source/host-runtime/bos-journey-notifications/protected-files.mjs";
 import {secret,context,item,id,standIn} from "./helpers/feedback-socket-stand-in.mjs";
+import {hostSourceHistory} from "./helpers/notification-host-source.mjs";
 
 const project=new URL("../",import.meta.url).pathname;
 const until=async(predicate,limit=600)=>{for(let n=0;n<limit;n++){if(await predicate())return;await delay(10);}throw Error("Synthetic subscriber condition timed out");};
@@ -140,7 +140,6 @@ test("revocation, credential change and registration lifetime end retire with a 
     assert.equal(f.lines().find(line=>line.type==="stopped").reason,"lifetime_ended");});
 });
 
-const git=(root,...args)=>execFileSync("git",["-C",root,"-c","user.name=Synthetic installer","-c","user.email=installer@example.invalid",...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
 test("installed discussion-subscribe: subscriber mode plans no hook and its stdout wakes once per committed event",async t=>{
   await mkdir(join(project,"Vault/tmp"),{recursive:true});
   const temporary=await realpath(await mkdtemp(join(project,"Vault/tmp/fi-")));t.after(()=>rm(temporary,{recursive:true,force:true}));
@@ -148,16 +147,10 @@ test("installed discussion-subscribe: subscriber mode plans no hook and its stdo
   // otherwise exceed the protected bridge's portable Unix socket path limit.
   const root=await realpath(await mkdtemp(join(project,"Vault/tmp/h")));t.after(()=>rm(root,{recursive:true,force:true}));
   assert(Buffer.byteLength(join(root,"run","0".repeat(16)))<=103,"Installed subscriber fixture requires a compact private socket root");
-  const source=join(temporary,"source");await mkdir(source,{mode:0o700});
-  for(const name of ["source/host-runtime/bos-journey-notifications","source/host-runtime/bos-shared-cache","source/platform/bos-workflow-orchestrator/scripts",
-    "source/platform/bos-app-discovery/scripts","source/platform/bos-external-dependency-adapter/scripts","source/platform/submit-feedback/scripts","source/platform/ada/scripts"]){
-    await mkdir(join(source,name,".."),{recursive:true});await cp(join(project,name),join(source,name),{recursive:true});}
-  await mkdir(join(source,"scripts"),{mode:0o700});
-  await cp(join(project,"scripts/install-notification-host.mjs"),join(source,"scripts/install-notification-host.mjs"));
-  await writeFile(join(source,"package.json"),JSON.stringify({name:"synthetic-host-fixture",version:"0.4.204",type:"module"}));
-  git(source,"init","--initial-branch=main");git(source,"add",".");git(source,"commit","-m","Synthetic source fixture");
-  const revision=git(source,"rev-parse","HEAD");git(source,"update-ref","refs/remotes/origin/main",revision);
-  const install=await installNotificationHost({sourceRoot:source,root,revision,mode:"subscriber"});
+  // The canonical checkout is the install source, read in place; its published history is an
+  // in-process fake Git world (no repository is created) injected as the installer's runner.
+  const history=hostSourceHistory(),revision=history.revision;history.publish(revision);
+  const install=await installNotificationHost({sourceRoot:project,root,revision,mode:"subscriber",runGit:history.runGit});
   assert.equal(install.native_hook_installed,false);assert.equal(install.hook_definition_plan,undefined);
   assert.equal(install.subscriber_plan.wake,"stdout_line_per_committed_event");assert.equal(install.subscriber_plan.native_hook,null);
   assert.deepEqual(install.subscriber_plan.argv.slice(2,4),["discussion-subscribe","--root"]);
@@ -165,8 +158,8 @@ test("installed discussion-subscribe: subscriber mode plans no hook and its stdo
   assert.equal(JSON.parse(await readFile(join(root,"active.json"))).hook,null);
   await assert.rejects(recordNotificationHook({root,observation:{id:"synthetic-hook",enabled:true,version:1,script_path:"x",observed_at:new Date().toISOString(),
     poll_interval_secs:5,script_timeout_secs:60,prompt:install.subscriber_plan.prompt,delivery:{surface:"main"}}}),NotificationHostError);
-  const s=await standIn(t,temporary),credential=join(temporary,"credential");await writeFile(credential,secret,{mode:0o600});
-  const caPath=join(temporary,"cert.pem");
+  const s=await standIn(t,temporary),credential=join(temporary,"credential.txt");await writeFile(credential,secret,{mode:0o600});
+  const caPath=join(temporary,"cert.txt");
   const cli=install.subscriber_plan.argv[1];
   const child=spawn(process.execPath,[cli,"discussion-subscribe","--root",root,"--credential-file",credential],
     {stdio:["pipe","pipe","pipe"],env:{...process.env,NODE_EXTRA_CA_CERTS:caPath}});

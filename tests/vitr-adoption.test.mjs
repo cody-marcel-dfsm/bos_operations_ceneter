@@ -3,14 +3,15 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmod, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
 import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "51cb3f786a609b0990a4d6be76a08c25e643b6ae";
+const PIN = "0e67deeb7b2b982f0a55f63e58c65f8da024ad53";
 const read = path => readFile(join(line, path), "utf8");
+// Working directories live under Vault/tmp/vitr-adoption/, never system tmp.
+const scratch = async prefix => { await mkdir(join(line, "Vault/tmp/vitr-adoption"), { recursive: true }); return mkdtemp(join(line, "Vault/tmp/vitr-adoption", prefix)); };
 const python = (program, ...args) => execFileSync(vitrPython, ["-I", "-c", program, ...args], { encoding: "utf8" });
 
 test("the wrapper installs Vitr at the pin with the repository's runner into ignored state", async () => {
@@ -18,9 +19,12 @@ test("the wrapper installs Vitr at the pin with the repository's runner into ign
   const wrapper = await read("tools/vitr");
   assert.match(wrapper, /^#!\/bin\/sh\n/);
   assert.match(wrapper, /pin=\$\(cat "\$ROOT\/tools\/vitr\.pin"\)/);
-  assert.match(wrapper, /"vitr @ git\+https:\/\/github\.com\/cody-marcel-dfsm\/vitr@\$pin" "\$runner"/);
+  // The pinned commit's source archive: installation clones no repository.
+  assert.match(wrapper, /source="https:\/\/github\.com\/cody-marcel-dfsm\/vitr\/archive\/\$pin\.tar\.gz"/);
+  assert.match(wrapper, /"vitr @ \$source" "\$runner"/);
+  assert.doesNotMatch(wrapper, /git\+|git clone/);
   assert.match(wrapper, /--force-reinstall --no-deps/);
-  assert.match(wrapper, /read_text\("direct_url\.json"\)/);
+  assert.match(wrapper, /read_text\("direct_url\.json"\) or "\{\}"\)\.get\("url", ""\)/);
   assert.match(wrapper, /TMPDIR="\$ROOT\/\.vitr\/tmp"/);
   assert.match(wrapper, /exec "\$venv\/bin\/vitr" -C "\$ROOT" "\$@"/);
   assert.match(await read(".gitignore"), /^\.vitr\/$/m);
@@ -44,7 +48,7 @@ if [ "$1" = "-c" ]; then cat "$STUB_INSTALLED" 2>/dev/null; exit 0; fi
 echo "pip $*" >> "$STUB_LOG"
 [ "\${STUB_EXIT:-0}" = 0 ] || exit "$STUB_EXIT"
 for argument in "$@"; do
-  case $argument in *vitr@*) echo "\${argument##*@}" > "$STUB_INSTALLED" ;; esac
+  case $argument in "vitr @ "*) echo "\${argument#vitr @ }" > "$STUB_INSTALLED" ;; esac
 done
 INNER
 printf '#!/bin/sh\necho "vitr stub"\n' > "$3/bin/vitr"
@@ -52,15 +56,15 @@ chmod +x "$3/bin/python" "$3/bin/vitr"
 `;
 
 async function stubbedWrapper(t) {
-  const root = await mkdtemp(join(tmpdir(), "boc-vitr-provenance-"));
+  const root = await scratch("provenance-");
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "tools"));
   await mkdir(join(root, "bin"));
   for (const name of ["vitr", "vitr.pin", "vitr-node-runner"]) await cp(join(line, "tools", name), join(root, "tools", name), { recursive: true });
   await writeFile(join(root, "bin/python3"), STUB_PYTHON3);
   await chmod(join(root, "bin/python3"), 0o755);
-  const log = join(root, "pip.log");
-  const installed = join(root, "installed");
+  const log = join(root, "pip.txt");
+  const installed = join(root, "installed.txt");
   const run = (exit = 0) => {
     const result = spawnSync(join(root, "tools/vitr"), ["--version"], { encoding: "utf8",
       env: { ...process.env, PATH: `${join(root, "bin")}:/usr/bin:/bin`, STUB_LOG: log, STUB_INSTALLED: installed, STUB_EXIT: String(exit) } });
@@ -81,7 +85,8 @@ test("the wrapper installs by the installed distribution's provenance, not the m
   let calls = await wrapper.pipCalls();
   assert.equal(calls.length, 1);
   assert.match(calls[0], /--force-reinstall --no-deps/);
-  assert.ok(calls[0].includes(`vitr@${pin}`));
+  const source = `https://github.com/cody-marcel-dfsm/vitr/archive/${pin}.tar.gz`;
+  assert.ok(calls[0].includes(`vitr @ ${source}`), calls[0]);
   const stamp = await wrapper.marker();
   assert.ok(stamp.startsWith(`${pin} `));
 
@@ -89,14 +94,14 @@ test("the wrapper installs by the installed distribution's provenance, not the m
   assert.equal(wrapper.run().status, 0);
   assert.deepEqual(await wrapper.pipCalls(), [], "a matching marker over the pinned installation installs nothing");
 
-  for (const provenance of ["0".repeat(40) + "\n", "", "not json\n"]) {
+  for (const provenance of ["0".repeat(40) + "\n", `https://github.com/cody-marcel-dfsm/vitr/archive/${"0".repeat(40)}.tar.gz\n`, "", "not json\n"]) {
     await writeFile(wrapper.installed, provenance);
     await wrapper.reset();
     result = wrapper.run();
     assert.equal(result.status, 0, result.stderr);
     calls = await wrapper.pipCalls();
     assert.equal(calls.length, 1, `provenance ${JSON.stringify(provenance)} under a matching marker reinstalls`);
-    assert.equal((await readFile(wrapper.installed, "utf8")).trim(), pin);
+    assert.equal((await readFile(wrapper.installed, "utf8")).trim(), source);
     assert.equal(await wrapper.marker(), stamp);
   }
 
@@ -109,7 +114,7 @@ test("the wrapper installs by the installed distribution's provenance, not the m
 });
 
 test("a failed installation exits unsuccessfully with a plain diagnostic", async t => {
-  const root = await mkdtemp(join(tmpdir(), "boc-vitr-install-"));
+  const root = await scratch("install-");
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "tools"));
   await mkdir(join(root, "bin"));
@@ -165,6 +170,7 @@ const SUITES = {
   skipped: ["import test from 'node:test';test('a',{skip:true},()=>{});test('b',()=>{});\n", false],
   todo: ["import test from 'node:test';test('a',{todo:true},()=>{});\n", false],
   nestedSkipped: ["import {describe,it} from 'node:test';describe('s',()=>{it('a',()=>{});it.skip('b',()=>{});});\n", false],
+  cancelled: ["import test from 'node:test';test('a',{signal:AbortSignal.abort()},()=>{});\n", false],
   empty: ["// declares no tests\n", false],
   crashing: ["throw new Error('cannot load');\n", false],
 };
@@ -173,18 +179,27 @@ test("node-complete passes a target only when at least one test ran and every te
   ensureVitr();
   // CI runs this test on Node 20 as well as the current runtime; the runner uses the same node.
   t.diagnostic(`node ${process.version}`);
-  const root = await mkdtemp(join(tmpdir(), "boc-vitr-runner-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  await mkdir(join(root, "tests"));
-  for (const [name, [body]] of Object.entries(SUITES)) await writeFile(join(root, "tests", `${name}.test.mjs`), body);
-  const outcomes = JSON.parse(python("import json,sys\nfrom types import SimpleNamespace\nfrom boc_vitr_node_runner import node_complete\n" +
-    "print(json.dumps({n: node_complete(SimpleNamespace(root=sys.argv[1]), f'tests/{n}.test.mjs') for n in json.loads(sys.argv[2])}))",
-  root, JSON.stringify(Object.keys(SUITES))));
+  // Real node:test output for each suite, run inline: tests write no test files of their own.
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "NODE_TEST_CONTEXT"));
+  const rows = Object.entries(SUITES).map(([name, [body]]) => {
+    const done = spawnSync(process.execPath, ["--test-reporter=tap", "--input-type=module", "-e", body], { encoding: "utf8", env: environment });
+    return { name, code: done.status, output: done.stdout + done.stderr };
+  });
+  const outcomes = JSON.parse(python("import json,sys\nfrom boc_vitr_node_runner import judge\n" +
+    "print(json.dumps({r['name']: dict(zip(('outcome','counts','problems'), judge(r['code'], r['output'], 'inline'))) for r in json.loads(sys.argv[1])}))",
+  JSON.stringify(rows)));
   for (const [name, [, passes]] of Object.entries(SUITES)) {
-    assert.equal(outcomes[name].outcome, passes ? "passed" : "failed", `${name}: ${JSON.stringify(outcomes[name].problems)}\n${outcomes[name].output}`);
+    assert.equal(outcomes[name].outcome, passes ? "passed" : "failed", `${name}: ${JSON.stringify(outcomes[name].problems)}`);
     if (!passes) assert.ok(outcomes[name].problems.length, name);
   }
-  assert.match(outcomes.empty.problems.join(), /no tests ran/);
+  // The runner end to end: node --test over this checkout's own guard test passes, and over an
+  // empty file (/dev/null, which node --test wraps as one test with nothing nested) ran no tests.
+  const complete = JSON.parse(python("import json,sys\nfrom types import SimpleNamespace\nfrom boc_vitr_node_runner import node_complete\n" +
+    "print(json.dumps({n: node_complete(SimpleNamespace(root=sys.argv[1]), n) for n in json.loads(sys.argv[2])}))",
+  line, JSON.stringify(["tests/no-temporary-git-repositories.test.mjs", "/dev/null"])));
+  assert.equal(complete["tests/no-temporary-git-repositories.test.mjs"].outcome, "passed", complete["tests/no-temporary-git-repositories.test.mjs"].output);
+  assert.equal(complete["/dev/null"].outcome, "failed");
+  assert.match(complete["/dev/null"].problems.join(), /no tests ran/);
   // Cancelled, malformed and unsuccessful results fail even when node exits 0 or the count looks passing.
   const judged = JSON.parse(python("import json\nfrom boc_vitr_node_runner import judge\n" +
     "ok='# tests 1\\n# pass 1\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n'\n" +

@@ -132,37 +132,44 @@ export async function bumpReleaseVersion({ root = scriptRoot } = {}) {
   return { previous: current, version: next, activeProducts: activeProducts.map(({ product }) => product.name) };
 }
 
+// Where canonical main stands against origin/main, read by the release tool.
+export function releaseStatus(root) {
+  return JSON.parse(execFileSync("python3", ["tools/release.py", "status"], { cwd: root, encoding: "utf8" }));
+}
+
+// npm run version:next. The status reader and Git runner (execFileSync's shape for "git") are
+// injectable so tests drive this without a second repository; callers use the defaults.
+export async function versionNext({ root = scriptRoot, args = [], status = releaseStatus, runGit = execFileSync } = {}) {
+  if (args.length) throw new Error("npm run version:next takes no arguments; it advances only the last version component.");
+  const selected = status(root);
+  if (["INTEGRATE", "BASELINE_UNAVAILABLE"].includes(selected.state)) throw new Error(selected.reason);
+  if (["NO_CHANGES", "DELIVER"].includes(selected.state)) return selected.state;
+  const published = JSON.parse(runGit("git", ["show", "refs/remotes/origin/main:package.json"],
+    { cwd: root, encoding: "utf8" }));
+  const current = await readJson(join(root, "package.json"));
+  if (published.version !== current.version) {
+    if (!advancesLastComponent(published.version, current.version)) {
+      throw new Error(`Prepared release ${current.version} must advance only the last component of published ${published.version}`);
+    }
+    const canonical = await readJson(join(root, "package-manifest.json"));
+    if (canonical.version !== current.version) throw new Error("Prepared canonical release versions are inconsistent");
+    const names = await readdir(join(root, "products"));
+    for (const name of names) {
+      const product = await readJson(join(root, "products", name, "product.json"));
+      if (product.release_status === "active" && product.version !== current.version) {
+        throw new Error("Prepared active product release versions are inconsistent");
+      }
+    }
+    return `Release ${current.version} is already prepared.`;
+  }
+  const result = await bumpReleaseVersion({ root });
+  return `Bumped release ${result.previous} -> ${result.version} for ${result.activeProducts.join(", ")}.`;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.length > 2) {
     console.error("npm run version:next takes no arguments; it advances only the last version component.");
     process.exit(1);
   }
-  const selected = JSON.parse(execFileSync("python3", ["tools/release.py", "status"],
-    { cwd: scriptRoot, encoding: "utf8" }));
-  if (["INTEGRATE", "BASELINE_UNAVAILABLE"].includes(selected.state)) throw new Error(selected.reason);
-  if (["NO_CHANGES", "DELIVER"].includes(selected.state)) {
-    console.log(selected.state);
-    process.exit(0);
-  }
-  const published = JSON.parse(execFileSync("git", ["show", "refs/remotes/origin/main:package.json"],
-    { cwd: scriptRoot, encoding: "utf8" }));
-  const current = await readJson(join(scriptRoot, "package.json"));
-  if (published.version !== current.version) {
-    if (!advancesLastComponent(published.version, current.version)) {
-      throw new Error(`Prepared release ${current.version} must advance only the last component of published ${published.version}`);
-    }
-    const canonical = await readJson(join(scriptRoot, "package-manifest.json"));
-    if (canonical.version !== current.version) throw new Error("Prepared canonical release versions are inconsistent");
-    const names = await readdir(join(scriptRoot, "products"));
-    for (const name of names) {
-      const product = await readJson(join(scriptRoot, "products", name, "product.json"));
-      if (product.release_status === "active" && product.version !== current.version) {
-        throw new Error("Prepared active product release versions are inconsistent");
-      }
-    }
-    console.log(`Release ${current.version} is already prepared.`);
-    process.exit(0);
-  }
-  const result = await bumpReleaseVersion();
-  console.log(`Bumped release ${result.previous} -> ${result.version} for ${result.activeProducts.join(", ")}.`);
+  console.log(await versionNext());
 }

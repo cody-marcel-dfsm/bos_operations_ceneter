@@ -1,0 +1,130 @@
+// Owner direction, Cody, 2026-12-10: "we don't have throw away repositories. you should have
+// exactly 1 code line on this machine." Tests and tools never create a Git repository: no
+// `git init`, `git clone`, bare repository or added worktree, and a test's own commits, tags and
+// configuration go to the in-process fake (tests/helpers/fake-git.mjs), never to real Git, which
+// under Vitr's candidate run sees the project's one repository. This scan fails when any file
+// under tests/, scripts/ or tools/ spawns one of those forms, directly or through a wrapper.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const self = "tests/no-temporary-git-repositories.test.mjs";
+const SCANNED = /\.(?:mjs|cjs|js|py|sh)$/u;
+const SKIPPED = new Set(["node_modules", "vendor", "__pycache__", ".vitr"]);
+// The commit the original offending sources are read from, read-only: the base this change's
+// sealed specification records.
+const BEFORE = "465b7584716fc1dd7b3f086efd1ad88e308dd1db";
+const ORIGINAL_OFFENDERS = ["tests/marketplace-publication.test.mjs", "tests/marketplace-update.test.mjs",
+  "tests/marketplace-reviewer-tools.test.mjs", "tests/publication-history.test.mjs", "tests/feedback-event-subscriber.test.mjs",
+  "tests/skill-import.test.mjs", "tests/notification-host-installer.test.mjs", "tests/versioned-skills.test.mjs",
+  "tests/privacy-coverage.test.mjs", "tests/release-version.test.mjs", "tests/release-tool.test.mjs",
+  "tests/helpers/vitr-fixture.mjs", "scripts/lib/skill-import.mjs", "tools/vitr"];
+
+const CREATING = "init|clone|worktree";
+const WRITING = "commit|tag";
+const SPAWN = String.raw`(?:execFileSync|execFile|spawnSync|spawn|execSync|exec|execute|run|subprocess\.(?:run|check_output|check_call|Popen|call))`;
+const GIT = String.raw`\(?\s*\[?\s*["'\x60]git["'\x60]`;
+
+// Every repository-creating form in one source text, and with `writes` every real-Git commit,
+// tag or configuration write a test makes: [form, excerpt]. Repository scripts (the hook
+// installer's `config core.hooksPath`) configure the one checkout and are scanned for creation.
+export function repositoryCreation(text, { writes = true } = {}) {
+  const found = [];
+  const add = (form, match) => found.push([form, match[0].slice(0, 120)]);
+  // A spawn of the literal git executable whose argument list names a forbidden subcommand.
+  for (const match of text.matchAll(new RegExp(String.raw`${SPAWN}${GIT}\s*,?\s*\[?([^)]{0,400})`, "gu"))) {
+    const argv = match[1];
+    if (new RegExp(String.raw`["'\x60](?:${CREATING})["'\x60]|["'\x60]--bare["'\x60]`, "u").test(argv)) add("spawn", match);
+    else if (writes && new RegExp(String.raw`["'\x60](?:${WRITING})["'\x60]`, "u").test(argv)) add("spawn-write", match);
+    else if (writes && /["'`]config["'`]\s*,\s*(?!["'`]--(?:get|list))/u.test(argv)) add("spawn-config", match);
+  }
+  // A shell command line that runs git init or git clone.
+  for (const match of text.matchAll(/(?:^|[\s;&|("'`])git\s+(?:-[-\w.=]+(?:\s+[^\s-][^\s]*)?\s+)*(?:init|clone)\b(?=\s|$|["'`])/gmu)) {
+    if (/(?:execSync|exec|spawn|run|system)\s*\(\s*["'`][^"'`]*$/u.test(text.slice(Math.max(0, match.index - 80), match.index + 1)) || /^\s*git\s/u.test(match[0])) add("shell", match);
+  }
+  // A wrapper this file defines over the real git executable, called with a forbidden subcommand.
+  const wrappers = new Set();
+  for (const match of text.matchAll(new RegExp(String.raw`(?:const|let|var|function|def)\s+([A-Za-z_$][\w$]*)\s*=?\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)?\s*(?:=>|:)?\s*\{?[^;]{0,240}?${SPAWN}${GIT}`, "gu"))) wrappers.add(match[1]);
+  for (const name of wrappers) {
+    const call = new RegExp(String.raw`(?<![\w$.])${name.replace(/\$/gu, "\\$")}\(\s*(?:[\w$.]+\s*,\s*)*\[?\s*["'\x60](${CREATING}|${WRITING}|config)["'\x60]\s*(,\s*["'\x60]([^"'\x60]*)["'\x60])?`, "gu");
+    for (const match of text.matchAll(call)) {
+      if (!writes && !new RegExp(`^(?:${CREATING})$`, "u").test(match[1])) continue;
+      if (match[1] === "config" && /^--(?:get|list)/u.test(match[3] ?? "")) continue;
+      add(`wrapper ${name}`, match);
+    }
+  }
+  // A package installation from a Git URL, which clones the repository (pip's git+https).
+  for (const match of text.matchAll(/git\+(?:https?|ssh|file|git):\/\//gu)) add("vcs-install", match);
+  // Argument lists of a repository creation, however they reach git.
+  for (const match of text.matchAll(/\[\s*\[\s*["'`](?:init|clone)["'`]|["'`]init["'`]\s*,\s*["'`](?:-q|--quiet|--bare|-b|--initial-branch[^"'`]*)["'`]|["'`]clone["'`]\s*,\s*["'`](?:-q|--quiet|--bare|--depth[^"'`]*|--mirror)["'`]|["'`]init["'`]\s*,\s*["'`]--bare["'`]/gu)) add("argv", match);
+  return found;
+}
+
+function scanned() {
+  const files = [];
+  const walk = directory => {
+    for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
+      const path = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) { if (!SKIPPED.has(entry.name)) walk(path); }
+      else if (entry.isFile() && path !== self && (SCANNED.test(entry.name) || (!entry.name.includes(".") &&
+        readFileSync(join(root, path)).subarray(0, 2).toString() === "#!"))) files.push(path);
+    }
+  };
+  for (const directory of ["tests", "scripts", "tools"]) walk(directory);
+  return files.sort();
+}
+
+test("no test, script or tool creates a Git repository or writes with real Git", () => {
+  const files = scanned();
+  assert.ok(files.length > 50, "the scan reads the repository's tests, scripts and tools");
+  const offenders = files.flatMap(path => repositoryCreation(readFileSync(join(root, path), "utf8"), { writes: path.startsWith("tests/") }).map(([form, excerpt]) => `${path}: ${form}: ${excerpt}`));
+  assert.deepEqual(offenders, []);
+});
+
+test("the scan detects direct, shell, wrapper and argument-list repository creation", () => {
+  const q = "\"";
+  const offending = [
+    `execFileSync(${q}git${q}, [${q}init${q}, ${q}-q${q}]);`,
+    `await run('git',['init','--quiet'],{cwd:root});`,
+    `execFileSync("git", ["-C", other, "clone", "--quiet", origin, other]);`,
+    `await exec("git", ["init", "--bare", directory]);`,
+    `spawnSync("git", ["worktree", "add", path]);`,
+    `execFileSync("git", ["-C", root, "commit", "-m", "x"]);`,
+    `execFileSync("git", ["tag", "v1"]);`,
+    `execFileSync("git", ["config", "user.name", "Synthetic"]);`,
+    `const git=(root,...args)=>execFileSync("git",["-C",root,...args]);\ngit(source,"init","--initial-branch=main");`,
+    `const git = (...args) => execFileSync("git", args, { cwd });\ngit("commit", "-qm", "x");`,
+    `const git = (...args) => execFileSync("git", args, { cwd });\ngit("config", "user.email", "x@example.invalid");`,
+    `for (const args of [["init", "-q"], ["config", "user.name", "x"]]) await exec("git", args);`,
+    `subprocess.run(["git", "clone", url, path])`,
+    `execSync("git init -q " + path);`,
+    `git clone https://example.invalid/r.git\n`,
+    `pip install "vitr @ git+https://example.invalid/vitr@${"0".repeat(40)}"`,
+  ];
+  for (const text of offending) assert.ok(repositoryCreation(text).length, `undetected: ${text}`);
+  const permitted = [
+    `execFileSync("git", ["ls-files", "scripts"], { cwd });`,
+    `execFileSync("git", ["--no-replace-objects", "cat-file", "blob", blob]);`,
+    `const git = (...args) => execFileSync("git", args, { cwd });\ngit("config", "--get", "remote.origin.url");`,
+    `world.execSync("git", ["-C", repo, "push", "--quiet", "origin", "main"]);`,
+    `const text = \`remote: \${remote}\`; // data that names a clone URL`,
+    `subprocess.run([*GIT, "-C", str(root), "config", "--get-all", key])`,
+    `pip install "vitr @ https://example.invalid/vitr/archive/${"0".repeat(40)}.tar.gz"`,
+  ];
+  for (const text of permitted) assert.deepEqual(repositoryCreation(text), [], text);
+  // Outside tests a configuration write to the one checkout is permitted; creation never is.
+  assert.deepEqual(repositoryCreation(`spawnSync("git", ["config", "--local", "core.hooksPath", ".githooks"]);`, { writes: false }), []);
+  assert.ok(repositoryCreation(`spawnSync("git", ["init", "--bare", directory]);`, { writes: false }).length);
+});
+
+test("fail before, pass after: every original offending source is detected and its current source is clean", () => {
+  for (const path of ORIGINAL_OFFENDERS) {
+    const before = execFileSync("git", ["cat-file", "blob", `${BEFORE}:${path}`], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    assert.ok(repositoryCreation(before).length, `the original ${path} is detected`);
+    assert.deepEqual(repositoryCreation(readFileSync(join(root, path), "utf8"), { writes: path.startsWith("tests/") }), [], `the current ${path} is clean`);
+  }
+});

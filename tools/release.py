@@ -63,17 +63,23 @@ class ReleaseError(Exception):
     pass
 
 
+# The Git command every Git call runs. Tests replace it with their in-process fake of Git's
+# command interface; tests and tools never create another repository (owner direction, Cody,
+# 2026-12-10: "you should have exactly 1 code line on this machine").
+GIT: list[str] = ["git"]
+
+
 # Git -----------------------------------------------------------------------
 
 def git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    done = subprocess.run([*GIT, "-C", str(root), *args], capture_output=True, text=True)
     if done.returncode != 0:
         raise ReleaseError(f"git {' '.join(args)} failed: {done.stderr.strip()}")
     return done.stdout.strip()
 
 
 def ancestor(root: Path, older: str, newer: str) -> bool:
-    return subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", older, newer],
+    return subprocess.run([*GIT, "-C", str(root), "merge-base", "--is-ancestor", older, newer],
                           capture_output=True).returncode == 0
 
 
@@ -158,6 +164,11 @@ def code_digest(root: Path, commit: str) -> str:
     return vitr_python(root, DIGEST, commit)
 
 
+def protected_effects(root: Path) -> tuple[str, ...]:
+    """The protected effects the project's vitr.toml declares, read by Vitr's own code."""
+    return tuple(json.loads(vitr_python(root, PROTECTED)))
+
+
 def read_records(paths) -> list[dict]:
     records = []
     for path in paths:
@@ -180,7 +191,7 @@ def approved_receipt(root: Path, digest: str) -> dict:
     if not found:
         raise ReleaseError(f"No approved Vitr receipt covers this candidate's code ({digest}); run tools/vitr review")
     receipt = max(enumerate(found), key=lambda item: (str(item[1].get("time") or ""), item[0]))[1]
-    protected = tuple(json.loads(vitr_python(root, PROTECTED)))
+    protected = protected_effects(root)
     runs = read_records(sorted((root / ".vitr" / "runs").glob("*/run.json")))
     approving = [r for r in runs if r.get("step") == "review" and r.get("status") == "COMPLETE"
                  and r.get("verdict") == "APPROVED" and r.get("request_sha256") == receipt["request_sha256"]
@@ -221,9 +232,9 @@ def safety_checks(root: Path, baseline: str, candidate: str) -> list[str]:
 
 def destination(root: Path) -> dict:
     """The repository the release goes to: origin's one configured URL, fetch and push alike."""
-    urls = subprocess.run(["git", "-C", str(root), "config", "--get-all", f"remote.{REMOTE}.url"],
+    urls = subprocess.run([*GIT, "-C", str(root), "config", "--get-all", f"remote.{REMOTE}.url"],
                           capture_output=True, text=True).stdout.split()
-    pushes = subprocess.run(["git", "-C", str(root), "config", "--get-all", f"remote.{REMOTE}.pushurl"],
+    pushes = subprocess.run([*GIT, "-C", str(root), "config", "--get-all", f"remote.{REMOTE}.pushurl"],
                             capture_output=True, text=True).stdout.split()
     if len(urls) != 1 or any(push != urls[0] for push in pushes):
         raise ReleaseError(f"{REMOTE} must have exactly one URL and no different push URL")

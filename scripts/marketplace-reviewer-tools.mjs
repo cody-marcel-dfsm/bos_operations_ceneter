@@ -134,13 +134,16 @@ const definitions=[
   spec('bos_https_operation','Execute an operation contact returned by actual discovery through the published BOS HTTPS dependency adapter. Use the returned contact_id and its exact payload schema.',{contact_id:{type:'string'},payload:{}},['contact_id'])
 ];
 
-export async function createReviewerTools({session,state,release}) {
-  const installed=createInstalledAcceptance(state,async()=>state);
+// `git` is the Git runner (promisify(execFile)'s signature) for the published-package checks;
+// tests inject an in-process fake, production uses real Git.
+export async function createReviewerTools({session,state,release,git}) {
+  const published={...(git?{git}:{})};
+  const installed=createInstalledAcceptance(state,async()=>state,published);
   const bos=release.dependency??release;
-  await verifyPublishedPackage(bos.path,bos.release_commit);
+  await verifyPublishedPackage(bos.path,bos.release_commit,published);
   const adapterRelative='skills/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs';
   const adapterPath=await installedPath(bos.path,adapterRelative);
-  await readPublishedFile(bos.path,bos.release_commit,adapterRelative);
+  await readPublishedFile(bos.path,bos.release_commit,adapterRelative,published);
   const {createBosExternalDependencyAdapter,readDiscoveredHttpResponse}=await import(pathToFileURL(adapterPath).href);
   const offered=(await session.rpc('tools/list')).tools;
   if(!Array.isArray(offered))throw new Error('reviewer_discovery_tools_missing');

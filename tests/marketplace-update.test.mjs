@@ -1,30 +1,39 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 import { createMarketplaceUpdate, readPublishedBosEntries, readPublishedProductEntries } from "../scripts/build-marketplace-update.mjs";
 import { readZipEntries } from "../scripts/lib/deterministic-zip.mjs";
+import { FakeGitWorld } from "./helpers/fake-git.mjs";
 
 const legacyName = `app-${"a".repeat(32)}`;
 
-// A local fixture of the published ref: an isolated repository holding this checkout's real
-// generated Codex product packages, whose origin/main is that commit. No live GitHub access.
-function publishedFixture(t) {
-  const workspace = mkdtempSync(join(tmpdir(), "boc-published-"));
-  t.after(() => rmSync(workspace, { recursive: true, force: true }));
-  const git = (...args) => execFileSync("git", args, { cwd: workspace, encoding: "utf8", stdio: "pipe" }).trim();
-  git("init", "-q", "--initial-branch=main");
-  git("config", "user.name", "Synthetic"); git("config", "user.email", "synthetic@example.invalid");
-  const archive = execFileSync("git", ["archive", "HEAD", "clients/codex/plugins"], { cwd: repositoryRoot, maxBuffer: 256 * 1024 * 1024 });
-  execFileSync("tar", ["-x", "-C", workspace], { input: archive, maxBuffer: 256 * 1024 * 1024 });
-  git("add", "-A"); git("commit", "-qm", "published");
-  git("update-ref", "refs/remotes/origin/main", "HEAD");
-  return { workspace, git, commit: git("rev-parse", "HEAD"), options: { repository: workspace } };
+// The published ref as an in-process fake Git history holding this checkout's real generated
+// Codex product packages, read read-only from the one canonical checkout; its origin/main is
+// that commit. No repository is created and there is no live GitHub access.
+function canonicalCodexPackages() {
+  const listing = execFileSync("git", ["ls-tree", "-r", "-z", "HEAD", "--", "clients/codex/plugins"], { cwd: repositoryRoot, maxBuffer: 64 * 1024 * 1024 }).toString();
+  const rows = listing.split("\0").filter(Boolean).map(line => { const [header, path] = line.split("\t"); const [mode, kind, oid] = header.split(" "); return { mode, kind, oid, path }; });
+  const batch = execFileSync("git", ["cat-file", "--batch"], { cwd: repositoryRoot, input: rows.map(row => `${row.oid}\n`).join(""), maxBuffer: 256 * 1024 * 1024 });
+  const files = {};
+  let offset = 0;
+  for (const row of rows) {
+    const end = batch.indexOf(0x0a, offset), size = Number(batch.subarray(offset, end).toString().split(" ")[2]);
+    files[row.path] = { mode: row.mode, bytes: batch.subarray(end + 1, end + 1 + size) };
+    offset = end + 2 + size;
+  }
+  return files;
+}
+
+function publishedFixture() {
+  const world = new FakeGitWorld();
+  const workspace = "/synthetic/published";
+  const repository = world.repository("published", { root: workspace });
+  const commit = repository.commit({ files: canonicalCodexPackages(), message: "published" });
+  repository.updateRef("refs/remotes/origin/main", commit);
+  return { repository, commit, options: { repository: workspace, git: world.execSync } };
 }
 
 const fixture = () => [
@@ -69,8 +78,8 @@ test("Education export rejects mismatched products and independent connection de
   }
 });
 
-test("Education export retains accepted published-commit provenance and real package parity", t => {
-  const { commit: revision, options } = publishedFixture(t);
+test("Education export retains accepted published-commit provenance and real package parity", () => {
+  const { commit: revision, options } = publishedFixture();
   assert.throws(() => readPublishedProductEntries("main", "education-center", options), /exact 40-character/);
   assert.throws(() => readPublishedProductEntries("a".repeat(40), "education-center", options), /Command failed/);
   const entries = readPublishedProductEntries(revision, "education-center", options);
@@ -115,15 +124,17 @@ test("marketplace export rejects malformed names, missing files, ambiguous ident
   assert.throws(() => createMarketplaceUpdate(symlink, legacyName), /Unsupported/);
 });
 
-test("published release export refuses a commit that is not on published origin/main", t => {
-  const { workspace, git, options } = publishedFixture(t);
-  writeFileSync(join(workspace, "unpublished.txt"), "unpublished\n");
-  git("add", "-A"); git("commit", "-qm", "unpublished");
-  assert.throws(() => readPublishedBosEntries(git("rev-parse", "HEAD"), options), /Command failed/);
+test("published release export refuses a commit that is not on published origin/main", () => {
+  const { repository, commit, options } = publishedFixture();
+  const files = Object.fromEntries(repository.world.flatten(repository.world.commitInfo(commit).tree));
+  const unpublished = repository.commit({ files: { ...files, "unpublished.txt": "unpublished\n" }, message: "unpublished" });
+  assert.notEqual(unpublished, commit);
+  assert.throws(() => readPublishedBosEntries(unpublished, options), /Command failed/);
+  assert.ok(readPublishedBosEntries(commit, options).length > 3, "the published parent still reads");
 });
 
-test("published release export reads a published commit and preserves every real package entry", t => {
-  const { commit: revision, options } = publishedFixture(t);
+test("published release export reads a published commit and preserves every real package entry", () => {
+  const { commit: revision, options } = publishedFixture();
   const entries = readPublishedBosEntries(revision, options);
   assert.ok(entries.length > 3);
   const actual = readZipEntries(createMarketplaceUpdate(entries, legacyName).archive);

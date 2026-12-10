@@ -1,19 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtemp, realpath, cp, writeFile, readFile, chmod, mkdir, rm, lstat} from "node:fs/promises";
+import {mkdtemp, realpath, writeFile, readFile, chmod, rm, lstat} from "node:fs/promises";
 import {join} from "node:path";
-import {execFileSync} from "node:child_process";
 import {spawn} from "node:child_process";
 import {setTimeout as delay} from "node:timers/promises";
-import {fileURLToPath} from "node:url";
 import {planNotificationHost, installNotificationHost, verifyNotificationHost, recordNotificationHook,
   retireNotificationHost} from "../scripts/install-notification-host.mjs";
 import {NotificationHostError} from "../source/host-runtime/bos-journey-notifications/protected-files.mjs";
 import {acquireCompanionLease, callCompanion} from "../source/host-runtime/bos-journey-notifications/muse-companion-host.mjs";
 import {notificationFixture} from "./helpers/synthetic-notifications.mjs";
+import {hostSourceHistory, project} from "./helpers/notification-host-source.mjs";
 
-const project = fileURLToPath(new URL("..", import.meta.url));
-const git = (root, ...args) => execFileSync("git", ["-C", root, "-c", "user.name=Synthetic installer", "-c", "user.email=installer@example.invalid", ...args], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}).trim();
 function ownedChild(children,args){
   const child=spawn(process.execPath,args,{stdio:["pipe","pipe","pipe"]});
   const state={child,stdout:"",stderr:"",closed:false,error:null,code:null,signal:null};children.push(state);
@@ -38,25 +35,17 @@ function ownedChild(children,args){
 test("immutable published host closure installs atomically, verifies modes and preserves native lifecycle custody", async t => {
   const temporary = await realpath(await mkdtemp(join(await realpath("Vault/tmp"), "n"))),children=[];
   t.after(async()=>{const outcomes=await Promise.allSettled(children.map(child=>child.stop()));const failure=outcomes.find(row=>row.status==="rejected");if(failure)throw failure.reason;await rm(temporary,{recursive:true,force:true});});
-  const source = join(temporary, "source"), root = temporary; await mkdir(source, {mode: 0o700});
-  for (const name of ["source/host-runtime/bos-journey-notifications", "source/host-runtime/bos-shared-cache",
-    "source/platform/bos-workflow-orchestrator/scripts", "source/platform/bos-app-discovery/scripts",
-    "source/platform/bos-external-dependency-adapter/scripts", "source/platform/submit-feedback/scripts", "source/platform/ada/scripts"]) {
-    await mkdir(join(source, name, ".."), {recursive: true});
-    await cp(join(project, name), join(source, name), {recursive: true});
-  }
-  await mkdir(join(source, "scripts"), {mode: 0o700});
-  await cp(join(project, "scripts/install-notification-host.mjs"), join(source, "scripts/install-notification-host.mjs"));
-  await writeFile(join(source, "package.json"), JSON.stringify({name: "synthetic-host-fixture", version: "0.4.203", type: "module"}));
-  git(source, "init", "--initial-branch=main"); git(source, "add", "."); git(source, "commit", "-m", "Synthetic source fixture");
-  const revision = git(source, "rev-parse", "HEAD");
-  await assert.rejects(planNotificationHost({sourceRoot: source, revision}), NotificationHostError);
-  git(source, "update-ref", "refs/remotes/origin/main", revision);
-  const plan = await planNotificationHost({sourceRoot: source, revision});
+  // The canonical checkout is the install source, read in place; its published history is an
+  // in-process fake Git world (no repository is created) injected as the installer's runner.
+  const history = hostSourceHistory(), source = project, root = temporary, runGit = history.runGit;
+  const revision = history.revision;
+  await assert.rejects(planNotificationHost({sourceRoot: source, revision, runGit}), NotificationHostError);
+  history.publish(revision);
+  const plan = await planNotificationHost({sourceRoot: source, revision, runGit});
   assert.ok(plan.files.length >= 12); assert.ok(plan.files.every(file => !file.path.includes("Vault") && !file.path.includes("clients/")));
   assert.ok(plan.files.some(file => file.path.endsWith("muse-hook.sh") && file.mode === 0o755));
-  const install = await installNotificationHost({sourceRoot: source, root, revision});
-  assert.equal(install.native_hook_installed, false); assert.equal(install.version, "0.4.203");
+  const install = await installNotificationHost({sourceRoot: source, root, revision, runGit});
+  assert.equal(install.native_hook_installed, false); assert.equal(install.version, history.version);
   const destination = join(root, "releases", revision);
   assert.deepEqual(await verifyNotificationHost(destination), plan);
   assert.equal((await lstat(root)).mode & 0o777, 0o700);
@@ -64,10 +53,10 @@ test("immutable published host closure installs atomically, verifies modes and p
   const observation = enabled => ({id: "synthetic-hook", enabled, version: 1, script_path: install.hook_path, observed_at: new Date().toISOString(),
     poll_interval_secs: 5, script_timeout_secs: 60, prompt: install.hook_definition_plan.prompt, delivery: {surface: "main"}});
   assert.equal((await recordNotificationHook({root, observation: observation(true)})).enabled, true);
-  await assert.rejects(installNotificationHost({sourceRoot: source, root, revision}), NotificationHostError);
+  await assert.rejects(installNotificationHost({sourceRoot: source, root, revision, runGit}), NotificationHostError);
   // This exercises the actual installed entrypoint/lease/IPC/stdin boundary. The
   // selected loopback port has no service; it proves no authenticated SSE/wake.
-  const credential = join(root, "existing-credential"), context = "bos_ctx_v2_" + "2".repeat(64);
+  const credential = join(root, "existing-credential.txt"), context = "bos_ctx_v2_" + "2".repeat(64);
   await writeFile(credential, "synthetic-existing-key", {mode: 0o600});
   const monitor=ownedChild(children,[join(destination, "source/host-runtime/bos-journey-notifications/muse-companion-cli.mjs"),
     "monitor", "--root", root, "--credential-file", credential]);
@@ -82,7 +71,7 @@ test("immutable published host closure installs atomically, verifies modes and p
   }
   assert.equal(await monitor.done, 0, monitor.stderr); assert.ok(!monitor.stdout.includes(context)); assert.ok(!monitor.stdout.includes("synthetic-existing-key"));
   const release = await acquireCompanionLease(join(root, "run"));
-  await assert.rejects(installNotificationHost({sourceRoot: source, root, revision, observedHook: observation(false)}), NotificationHostError);
+  await assert.rejects(installNotificationHost({sourceRoot: source, root, revision, observedHook: observation(false), runGit}), NotificationHostError);
   await release();
   const name = plan.files.find(file => file.path.endsWith("notification-host.mjs")).path;
   const original = await readFile(join(destination, name));
@@ -94,21 +83,20 @@ test("immutable published host closure installs atomically, verifies modes and p
   assert.equal(await readFile(join(destination, "unknown-file"), "utf8"), "preserve"); await rm(join(destination, "unknown-file"));
   await chmod(join(destination, name), 0o600); await assert.rejects(verifyNotificationHost(destination), NotificationHostError);
   await chmod(join(destination, name), 0o644);
-  const changedSource = join(source, name); await writeFile(changedSource, Buffer.concat([original, Buffer.from("\n// Synthetic revision change\n")]));
-  git(source, "add", name); git(source, "commit", "-m", "Synthetic upgrade");
-  const next = git(source, "rev-parse", "HEAD"); git(source, "update-ref", "refs/remotes/origin/main", next);
-  const upgraded = await installNotificationHost({sourceRoot: source, root, revision: next, observedHook: observation(false)});
+  // A later published revision installs beside the first; the canonical bytes are read, never patched.
+  const next = history.commitAgain("Synthetic upgrade"); history.publish(next);
+  const upgraded = await installNotificationHost({sourceRoot: source, root, revision: next, observedHook: observation(false), runGit});
   assert.equal(upgraded.revision, next); assert.ok(await verifyNotificationHost(destination));
   assert.ok(await verifyNotificationHost(join(root, "releases", next)));
   // Rollback consumes the same published bytes and an inactive lease; no files are patched.
   // The source checkout must match its selected immutable revision.
-  git(source, "checkout", "--detach", revision);
-  await installNotificationHost({sourceRoot: source, root, revision});
+  history.repository.checkout(revision);
+  await installNotificationHost({sourceRoot: source, root, revision, runGit});
   await recordNotificationHook({root, observation: observation(false)});
   await retireNotificationHost({root, observedHook: observation(false)});
   assert.equal(JSON.parse(await readFile(join(root, "active.json"))).status, "retired");
   assert.ok(await verifyNotificationHost(destination));
-  const discussion=await installNotificationHost({sourceRoot:source,root,revision,observedHook:observation(false),mode:"feedback"});
+  const discussion=await installNotificationHost({sourceRoot:source,root,revision,observedHook:observation(false),mode:"feedback",runGit});
   assert.equal(discussion.native_hook_installed,false);
   assert.equal(discussion.hook_definition_plan.initial_state,"disabled");
   const selected=JSON.parse(await readFile(join(root,"active.json")));
@@ -123,7 +111,7 @@ test("immutable published host closure installs atomically, verifies modes and p
   const disabled=ownedChild(children,[join(destination,"source/host-runtime/bos-journey-notifications/muse-companion-cli.mjs"),
     "discussion-monitor","--root",root,"--credential-file",credential]);
   disabled.child.stdin.end("{}");assert.equal(await disabled.done,1);
-  const own=await installNotificationHost({sourceRoot:source,root,revision,mode:"onboarding"});
+  const own=await installNotificationHost({sourceRoot:source,root,revision,mode:"onboarding",runGit});
   assert.equal(own.hook_definition_plan.initial_state,"disabled");
   assert.match(own.hook_definition_plan.prompt,/metadata-only/u);
   assert.equal(JSON.parse(await readFile(join(root,"active.json"))).hook,null);

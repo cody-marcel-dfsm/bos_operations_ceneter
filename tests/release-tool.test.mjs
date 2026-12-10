@@ -1,23 +1,59 @@
-// tools/release.py against synthetic repositories: a bare local origin addressed by a GitHub
-// URL (rewritten with insteadOf), this checkout's installed Vitr, stub Vitr receipts and run
-// records, stub safety-check scripts and a local stand-in for GitHub's public REST API.
+// tools/release.py against synthetic history held in the in-process fake of Git's command
+// interface (tests/helpers/fake-git.mjs): tests never create a Git repository (owner direction,
+// Cody, 2026-12-10: "we don't have throw away repositories. you should have exactly 1 code line
+// on this machine."). The release tool's own code runs in-process under Vitr's Python with its
+// one Git runner pointed at the fake's CLI and its saved world; the synthetic origin is a second
+// fake repository addressed by a GitHub URL. Stub Vitr receipts and run records, stub
+// safety-check scripts and a local stand-in for GitHub's public REST API complete the fixture.
+// Working files are only .json and .txt under Vault/tmp/release-tool/.
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
-import { line, syntheticRepository, vitrPython } from "./helpers/vitr-fixture.mjs";
+import { FakeGitWorld } from "./helpers/fake-git.mjs";
+import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
 const run = promisify(execFile);
 const REPOSITORY = "synthetic/boc";
 const SSH_URL = `${["git", "github.com"].join("@")}:${REPOSITORY}.git`;
 const CLIENTS = { codex: "clients/codex/plugins", claude: "clients/claude/plugins", copilot: "clients/copilot/products",
   gemini: "clients/gemini/extensions", muse: "clients/muse/plugins" };
-const DIGEST = "import sys\nfrom pathlib import Path\nfrom vitr import config, gitio\nroot=Path(sys.argv[1]);c=config.load(root)\n" +
-  "print(gitio.code_digest(gitio.code_paths(gitio.tree(root, sys.argv[2]), c.code_include, c.code_exclude)))\n";
+const FAKE_GIT = join(line, "tests/helpers/fake-git.mjs");
+const SCRATCH = join(line, "Vault/tmp/release-tool");
+// The production module under Vitr's Python, with its Git runner set to the fake's CLI. The
+// code digest and protected effects run Vitr's own code in-process over the fake's tree.
+const HARNESS = `
+import importlib.util, json, subprocess, sys
+from pathlib import Path
+from vitr import config, gitio
+line, state, fake, mode, argument = sys.argv[1:6]
+spec = importlib.util.spec_from_file_location("release", Path(line) / "tools" / "release.py")
+release = importlib.util.module_from_spec(spec); spec.loader.exec_module(release)
+release.GIT = ["node", fake, state]
+def fake_git(root, *args, binary=False):
+    done = subprocess.run([*release.GIT, "-C", str(root), *args], capture_output=True)
+    if done.returncode != 0:
+        raise gitio.VitrError(f"git {' '.join(args)} failed: {done.stderr.decode(errors='replace').strip()}")
+    return done.stdout if binary else done.stdout.decode("utf-8")
+gitio.git = fake_git
+project = config.load(Path(line))
+release.code_digest = lambda root, commit: gitio.code_digest(gitio.code_paths(gitio.tree(root, commit), project.code_include, project.code_exclude))
+release.protected_effects = lambda root: tuple(project.protected_effects)
+if mode == "digest":
+    print(release.code_digest(Path.cwd(), argument))
+else:
+    sys.exit(release.main(json.loads(argument)))
+`;
+const SEAL = `
+import json, sys
+from vitr import spec
+fields = json.loads(sys.stdin.read())
+print(json.dumps(spec.sealed(fields), indent=2))
+`;
 
 const HOST_MANIFESTS = { codex: ".codex-plugin/plugin.json", claude: ".claude-plugin/plugin.json",
   gemini: "gemini-extension.json", muse: ".muse-plugin/plugin.json" };
@@ -26,9 +62,9 @@ async function writeVersions(fixture, version, { generated = version, host = ver
   await fixture.write("package-lock.json", JSON.stringify({ version: lock, packages: { "": { version: lock } } }));
   await fixture.write("package.json", JSON.stringify({ name: "bos-operations-center", version, scripts: {
     "check": "node -e \"process.exit(process.env.FAIL_CHECK==='check'?1:0)\"",
-    "check:privacy": "node -e \"require('fs').appendFileSync('.vitr/checks.log','privacy\\n');process.exit(process.env.FAIL_CHECK==='privacy'?1:0)\"",
+    "check:privacy": "node -e \"require('fs').appendFileSync('.vitr/checks.txt','privacy\\n');process.exit(process.env.FAIL_CHECK==='privacy'?1:0)\"",
     "check:publication": "node -e \"process.exit(process.env.FAIL_CHECK==='publication'?1:0)\"",
-    "check:history": "node -e \"require('fs').appendFileSync('.vitr/checks.log','history '+process.env.BOC_PUBLICATION_BASE+' '+process.env.BOC_PUBLICATION_SOURCE+'\\n');process.exit(process.env.FAIL_CHECK==='history'?1:0)\""
+    "check:history": "node -e \"require('fs').appendFileSync('.vitr/checks.txt','history '+process.env.BOC_PUBLICATION_BASE+' '+process.env.BOC_PUBLICATION_SOURCE+'\\n');process.exit(process.env.FAIL_CHECK==='history'?1:0)\""
   } }, null, 2));
   await fixture.write("package-manifest.json", JSON.stringify({ package: "bos-operations-center", version, ...extra }));
   await fixture.write("skill-release-manifest.json", JSON.stringify({ release: version }));
@@ -41,29 +77,66 @@ async function writeVersions(fixture, version, { generated = version, host = ver
 }
 
 async function releaseRepository(t) {
-  const fixture = await syntheticRepository(t, "boc-release-");
-  const origin = `${fixture.repo}.origin.git`;
-  t.after(() => run("rm", ["-rf", origin]));
-  execFileSync("git", ["init", "--quiet", "--bare", "--initial-branch=main", origin]);
-  await writeVersions(fixture, "1.0.0");
-  await fixture.write("tests/fixed.test.mjs", "import test from 'node:test';test('fixed',()=>{});\n");
-  const published = fixture.commit("published 1.0.0");
-  fixture.git("remote", "add", "origin", SSH_URL);
-  fixture.git("config", `url.${origin}.insteadOf`, SSH_URL);
-  fixture.git("push", "--quiet", "origin", "main");
-  fixture.git("fetch", "--quiet", "origin");
-  await mkdir(join(fixture.repo, ".vitr"), { recursive: true });
-  await symlink(join(line, ".vitr/venv"), join(fixture.repo, ".vitr/venv"));
-  await writeFile(join(fixture.repo, "tools/release.py"), await readFile(join(line, "tools/release.py")));
-  fixture.git("add", "tools/release.py");
-  fixture.git("commit", "--quiet", "-m", "release tool");
-  fixture.git("push", "--quiet", "origin", "main");
-  const remoteMain = () => execFileSync("git", ["--git-dir", origin, "rev-parse", "refs/heads/main"], { encoding: "utf8" }).trim();
-  const remoteRef = name => { try { return execFileSync("git", ["--git-dir", origin, "rev-parse", "--verify", "--quiet", name], { encoding: "utf8" }).trim(); } catch { return null; } };
-  const digest = commit => execFileSync(vitrPython, ["-I", "-c", DIGEST, fixture.repo, commit], { encoding: "utf8" }).trim();
+  ensureVitr();
+  await mkdir(SCRATCH, { recursive: true });
+  const directory = await mkdtemp(join(SCRATCH, "r-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  // The release root holds only what the tool and its npm scripts read from disk: package.json
+  // and the .vitr records. Every committed file lives in the fake's in-memory working tree.
+  const repo = join(directory, "root"), state = join(directory, "git-state.json");
+  await mkdir(join(repo, ".vitr"), { recursive: true });
+  let world = new FakeGitWorld();
+  world.repository("local", { root: repo }).setConfig("remote.origin.url", SSH_URL);
+  world.repository("origin", { bare: true, url: SSH_URL });
+  const local = () => world.repository("local"), origin = () => world.repository("origin");
+  const git = (...args) => world.execSync("git", ["-C", repo, ...args], { encoding: "utf8" }).trim();
+  const write = async (path, body) => {
+    local().write(path, body);
+    if (path === "package.json") await writeFile(join(repo, path), body);
+  };
+  const remove = path => local().write(path, null);
+  const commit = (message = "change") => local().commit({ message });
+  // A Python process reads and writes the saved world; the test reloads it afterwards.
+  const python = async (mode, argument, env = {}) => {
+    world.save(state);
+    try {
+      return await run(vitrPython, ["-I", "-c", HARNESS, line, state, FAKE_GIT, mode, argument],
+        { cwd: repo, env: { ...process.env, ...env }, maxBuffer: 16 * 1024 * 1024 });
+    } finally { world = FakeGitWorld.load(state); }
+  };
+  for (const [path, body] of [["vitr.toml", await readFile(join(line, "vitr.toml"))], [".gitignore", ".vitr/\n"],
+    ["README.md", "synthetic\n"], ["source.mjs", "export default false;\n"]]) await write(path, body);
+  const base = commit("base");
+  const seal = async (path, fields) => {
+    const document = { kind: "vitr-spec/1", title: "Synthetic change", change_class: "bug_fix", base,
+      scope: ["source.mjs", "tests/"], acceptance: [{ id: "A1", criterion: "Synthetic criterion" }],
+      tests: [{ id: "T1", layer: "unit", target: "tests/fixed.test.mjs", covers: ["A1"], purpose: "Synthetic proof" }],
+      data_types: [], findings: [], classifications: { api_version: "none", protected_effects: [], authentication: "none" },
+      references: [], verdict: "APPROVED", stamp: { vitr: "synthetic", engine: "synthetic", model: "synthetic", time: "2026-11-28T00:00:00Z" },
+      ...fields };
+    const sealed = execFileSync(vitrPython, ["-I", "-c", SEAL], { input: JSON.stringify(document), encoding: "utf8" });
+    await write(path, sealed);
+    return JSON.parse(sealed);
+  };
+  await writeVersions({ write }, "1.0.0");
+  await write("tests/fixed.test.mjs", "import test from 'node:test';test('fixed',()=>{});\n");
+  const published = commit("published 1.0.0");
+  git("push", "--quiet", "origin", "main");
+  git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main");
+  await write("tools/release.py", await readFile(join(line, "tools/release.py")));
+  commit("release tool");
+  git("push", "--quiet", "origin", "main");
+  const remoteMain = () => origin().refs.get("refs/heads/main");
+  const remoteRef = name => origin().refs.get(name) ?? null;
+  // Another machine moves origin's main: a new commit on top of it, made in the origin itself.
+  const moveRemoteMain = () => {
+    const head = remoteMain();
+    return origin().commit({ tree: world.commitInfo(head).tree, parents: [head], message: "moved", ref: "refs/heads/main" });
+  };
+  const digest = async commit => (await python("digest", commit)).stdout.trim();
   const release = async (args, env = {}) => {
     try {
-      const { stdout, stderr } = await run("python3", ["tools/release.py", ...args], { cwd: fixture.repo, env: { ...process.env, ...env } });
+      const { stdout, stderr } = await python("release", JSON.stringify(args), env);
       return { code: 0, output: stdout + stderr, record: JSON.parse(stdout) };
     } catch (error) {
       return { code: error.code, output: `${error.stdout}${error.stderr}` };
@@ -72,28 +145,28 @@ async function releaseRepository(t) {
   let runs = 0;
   // A completed Vitr review of `spec` for the candidate's code, as Vitr records it.
   const approve = async (spec, commit, { effects = [], approving = true, classifications = true, overrides = {}, time } = {}) => {
-    const id = `r${++runs}`;
-    await mkdir(join(fixture.repo, ".vitr/receipts"), { recursive: true });
-    await mkdir(join(fixture.repo, ".vitr/runs", id), { recursive: true });
+    const id = `r${++runs}`, code = await digest(commit);
+    await mkdir(join(repo, ".vitr/receipts"), { recursive: true });
+    await mkdir(join(repo, ".vitr/runs", id), { recursive: true });
     const record = { run: id, step: "review", status: "COMPLETE", verdict: "APPROVED", spec: spec.seal, commit,
-      request_sha256: `request-${id}`, code_sha256: digest(commit),
+      request_sha256: `request-${id}`, code_sha256: code,
       ...(classifications ? { classifications: { protected_effects: effects, authentication: "none" } } : {}),
       ...overrides };
-    await writeFile(join(fixture.repo, ".vitr/runs", id, "run.json"), JSON.stringify(record));
-    await writeFile(join(fixture.repo, ".vitr/receipts", `${id}.json`), JSON.stringify({ kind: "vitr-receipt/1", spec: spec.seal,
-      commit, code_sha256: digest(commit), request_sha256: approving ? `request-${id}` : "request-unrecorded",
+    await writeFile(join(repo, ".vitr/runs", id, "run.json"), JSON.stringify(record));
+    await writeFile(join(repo, ".vitr/receipts", `${id}.json`), JSON.stringify({ kind: "vitr-receipt/1", spec: spec.seal,
+      commit, code_sha256: code, request_sha256: approving ? `request-${id}` : "request-unrecorded",
       ...(time ? { time } : {}) }));
     return record;
   };
   // A releasable candidate: a code change, its spec, the advanced version.
   const candidate = async ({ version = "1.0.1", effects = [], generated, host, lock } = {}) => {
-    await fixture.write("source.mjs", `export default ${JSON.stringify(version)};\n`);
-    const spec = await fixture.seal(`specs/change-${version}.json`, { base: remoteMain(),
+    await write("source.mjs", `export default ${JSON.stringify(version)};\n`);
+    const spec = await seal(`specs/change-${version}.json`, { base: remoteMain(),
       classifications: { api_version: "none", protected_effects: effects, authentication: "none" } });
-    await writeVersions(fixture, version, { generated, host, lock });
-    return { spec, commit: fixture.commit(`release ${version}`) };
+    await writeVersions({ write }, version, { generated, host, lock });
+    return { spec, commit: commit(`release ${version}`) };
   };
-  return { ...fixture, origin, published, remoteMain, remoteRef, digest, release, approve, candidate };
+  return { repo, git, write, remove, commit, seal, local, origin, published, remoteMain, remoteRef, moveRemoteMain, digest, release, approve, candidate };
 }
 
 async function statusServer(t, respond) {
@@ -121,14 +194,14 @@ test("prepare checks versions, the receipt and the safety checks, then pushes th
   assert.equal(result.code, 0, result.output);
   assert.equal(result.record.branch, "release/1.0.1");
   assert.equal(result.record.baseline, baseline);
-  assert.equal(result.record.code_sha256, r.digest(commit));
+  assert.equal(result.record.code_sha256, await r.digest(commit));
   assert.deepEqual(result.record.safety_checks, ["check", "check:privacy", "check:publication", "check:history"]);
   assert.deepEqual(result.record.destination, { url: SSH_URL, repository: REPOSITORY });
   assert.equal("protected_effects" in result.record, false, "the release records no protected effects");
   assert.equal("owner_instruction" in result.record, false, "the release takes no owner record");
   assert.equal(r.remoteRef("refs/heads/release/1.0.1"), commit);
   assert.equal(r.remoteMain(), baseline, "prepare never moves main");
-  assert.match(await readFile(join(r.repo, ".vitr/checks.log"), "utf8"), new RegExp(`history ${baseline} ${commit}`));
+  assert.match(await readFile(join(r.repo, ".vitr/checks.txt"), "utf8"), new RegExp(`history ${baseline} ${commit}`));
   const again = await r.release(["prepare", "--candidate", commit]);
   assert.equal(again.code, 0, "preparing the same candidate again is idempotent");
 });
@@ -145,19 +218,19 @@ test("prepare refuses an unfit checkout or range without pushing", { timeout: 18
   };
   await refused(["prepare", "--candidate", "main"], /full 40-character/);
   await refused(["prepare", "--candidate", r.published], /not the current main commit/);
-  await writeFile(join(r.repo, "stray.txt"), "uncommitted\n");
+  await r.write("stray.txt", "uncommitted\n");
   await refused(["prepare", "--candidate", commit], /not clean/);
-  await run("rm", [join(r.repo, "stray.txt")]);
-  r.git("switch", "--quiet", "-c", "side");
+  r.remove("stray.txt");
+  r.local().checkout("HEAD", { branch: "side" });
   await refused(["prepare", "--candidate", commit], /canonical main/);
-  r.git("switch", "--quiet", "main");
+  r.local().checkout("main");
   for (const check of ["check", "privacy", "publication", "history"]) {
     const script = check === "check" ? "check" : `check:${check}`;
     await refused(["prepare", "--candidate", commit], new RegExp(`npm run ${script} failed; nothing was pushed`), { FAIL_CHECK: check });
   }
-  r.git("config", "remote.origin.pushurl", `${["git", "github.com"].join("@")}:other/repository.git`);
+  r.local().setConfig("remote.origin.pushurl", `${["git", "github.com"].join("@")}:other/repository.git`);
   await refused(["prepare", "--candidate", commit], /exactly one URL and no different push URL/);
-  r.git("config", "--unset", "remote.origin.pushurl");
+  r.local().config.delete("remote.origin.pushurl");
   await run("rm", ["-rf", join(r.repo, ".vitr/receipts")]);
   await refused(["prepare", "--candidate", commit], /No approved Vitr receipt/);
 });
@@ -170,11 +243,7 @@ test("prepare refuses an already published or diverged candidate", { timeout: 12
   assert.match(result.output, /already published main/);
   const { spec, commit } = await r.candidate();
   await r.approve(spec, commit);
-  const other = `${r.repo}-other`;
-  t.after(() => run("rm", ["-rf", other]));
-  execFileSync("git", ["clone", "--quiet", r.origin, other]);
-  execFileSync("git", ["-C", other, "-c", "user.name=a", "-c", "user.email=a@example.invalid", "commit", "--quiet", "--allow-empty", "-m", "moved"]);
-  execFileSync("git", ["-C", other, "push", "--quiet", "origin", "main"]);
+  r.moveRemoteMain();
   result = await r.release(["prepare", "--candidate", commit]);
   assert.notEqual(result.code, 0);
   assert.match(result.output, /does not fast-forward origin\/main/);
@@ -205,7 +274,7 @@ test("prepare enforces a last-component advance, consistent release versions and
   }
   ({ spec, commit } = await r.candidate({ version: "1.0.3" }));
   await r.approve(spec, commit);
-  execFileSync("git", ["--git-dir", r.origin, "update-ref", "refs/heads/release/1.0.3", r.published]);
+  r.origin().refs.set("refs/heads/release/1.0.3", r.published);
   result = await r.release(["prepare", "--candidate", commit]);
   assert.match(result.output, /release\/1\.0\.3 already exists/);
   assert.equal(r.remoteRef("refs/heads/release/1.0.3"), r.published);
@@ -223,7 +292,7 @@ test("the release tool has no version-plan or release-line path, and a declared 
   await r.write("package-manifest.json", JSON.stringify({ package: "bos-operations-center", version: "1.0.0", release_line_transitions: [transition] }));
   r.commit("declare a transition");
   r.git("push", "--quiet", "origin", "main");
-  r.git("fetch", "--quiet", "origin");
+  r.git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main");
   await r.write("source.mjs", "export default 'line';\n");
   let spec = await r.seal("specs/line.json", { base: r.remoteMain() });
   await writeVersions(r, "0.0.5", { extra: { release_line_transitions: [transition] } });
@@ -246,7 +315,7 @@ test("Vitr's receipt binds the candidate's code and needs its approving review r
   const r = await releaseRepository(t);
   const { spec, commit } = await r.candidate();
   const other = await r.approve(spec, r.published);
-  assert.notEqual(other.code_sha256, r.digest(commit));
+  assert.notEqual(other.code_sha256, await r.digest(commit));
   let result = await r.release(["prepare", "--candidate", commit]);
   assert.match(result.output, /No approved Vitr receipt covers this candidate's code/);
   await r.approve(spec, commit, { approving: false });
@@ -280,7 +349,7 @@ test("the newest approved receipt for the code admits it whatever specification 
   const { spec, commit } = await r.candidate();
   // A receipt whose specification is not a file in the range: the release reads no specification.
   const unrelated = await r.seal("specs/unrelated.json", { title: "Unrelated" });
-  await run("rm", ["-f", join(r.repo, "specs/unrelated.json")]);
+  r.remove("specs/unrelated.json");
   await r.approve(spec, commit, { time: "2026-12-05T10:00:00Z" });
   const newest = await r.approve(unrelated, commit, { time: "2026-12-05T11:00:00Z" });
   let result = await r.release(["prepare", "--candidate", commit]);
@@ -408,12 +477,8 @@ test("publish refuses when remote main moved after preparation", { timeout: 120_
   const { spec, commit } = await r.candidate();
   await r.approve(spec, commit);
   assert.equal((await r.release(["prepare", "--candidate", commit])).code, 0);
-  const moved = `${r.repo}-moved`;
-  t.after(() => run("rm", ["-rf", moved]));
-  execFileSync("git", ["clone", "--quiet", r.origin, moved]);
-  execFileSync("git", ["-C", moved, "-c", "user.name=a", "-c", "user.email=a@example.invalid", "commit", "--quiet", "--allow-empty", "-m", "moved"]);
-  execFileSync("git", ["-C", moved, "push", "--quiet", "origin", "main"]);
-  const movedMain = r.remoteMain();
+  const movedMain = r.moveRemoteMain();
+  assert.equal(r.remoteMain(), movedMain);
   const api = await statusServer(t, () => ({ workflow_runs: [workflowRun(commit, "release/1.0.1")] }));
   const result = await r.release(["publish", "--candidate", commit, "--deadline", "5", "--interval", "0.05"], { RELEASE_GITHUB_API: api });
   assert.notEqual(result.code, 0);
@@ -427,6 +492,6 @@ test("status reports where main stands against origin/main", { timeout: 60_000 }
   assert.equal((await r.release(["status"])).record.state, "PREPARE");
   r.commit("next");
   assert.equal((await r.release(["status"])).record.state, "PREPARE");
-  r.git("update-ref", "-d", "refs/remotes/origin/main");
+  r.local().refs.delete("refs/remotes/origin/main");
   assert.equal((await r.release(["status"])).record.state, "BASELINE_UNAVAILABLE");
 });

@@ -23,7 +23,7 @@ export async function importSkillCommand(args) {
   const { pin, target } = parseImportArguments(args);
   const repositoryRoot = (await exec("git", ["rev-parse", "--show-toplevel"])).stdout.trim();
   if ((await exec("git", ["branch", "--show-current"])).stdout.trim() !== "main" || !(await lstat(join(repositoryRoot, ".git"))).isDirectory()) throw new Error("Run imports from the destination's canonical main checkout; Git worktrees are unsupported");
-  const release = await fetchPinnedGitSkills(pin, { temporaryRoot: join(repositoryRoot, "Vault/tmp/skill-import/objects") });
+  const release = await fetchPinnedGitSkills(pin, { gitDirectory: join(repositoryRoot, ".git") });
   return materializeSkillImport(release, { repositoryRoot, target });
 }
 
