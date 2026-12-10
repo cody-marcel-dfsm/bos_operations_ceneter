@@ -10,6 +10,7 @@ import {NotificationHostError} from "../source/host-runtime/bos-journey-notifica
 import {acquireCompanionLease, callCompanion} from "../source/host-runtime/bos-journey-notifications/muse-companion-host.mjs";
 import {notificationFixture} from "./helpers/synthetic-notifications.mjs";
 import {hostSourceHistory, project} from "./helpers/notification-host-source.mjs";
+import {scratchRoot} from "./helpers/scratch.mjs";
 
 function ownedChild(children,args){
   const child=spawn(process.execPath,args,{stdio:["pipe","pipe","pipe"]});
@@ -33,7 +34,7 @@ function ownedChild(children,args){
   return state;
 }
 test("immutable published host closure installs atomically, verifies modes and preserves native lifecycle custody", async t => {
-  const temporary = await realpath(await mkdtemp(join(await realpath("Vault/tmp"), "n"))),children=[];
+  const temporary = await realpath(await mkdtemp(join(await realpath(scratchRoot()), "n"))),children=[];
   t.after(async()=>{const outcomes=await Promise.allSettled(children.map(child=>child.stop()));const failure=outcomes.find(row=>row.status==="rejected");if(failure)throw failure.reason;await rm(temporary,{recursive:true,force:true});});
   // The canonical checkout is the install source, read in place; its published history is an
   // in-process fake Git world (no repository is created) injected as the installer's runner.
