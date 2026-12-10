@@ -1,0 +1,79 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Planning contains the proposed API and MCP discovery first section before Platform invariants, defining operation names, input/output schemas, admitting authority and MCP discovery before UI design.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Review checks operation-first design and shared UI/API operations; implementation's workflow directs building each discovered operation before its UI. Existing ownership, authentication and execution boundaries remain intact.",
+      "id": "A2"
+    },
+    {
+      "criterion": "All generated planning, review and implementation skill copies across Codex, Claude, Copilot, Gemini and Muse contain the corresponding guidance. The focused regression fails against the original guidance and passes after regeneration.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The three skills and their reverse dependents advance through the existing deterministic skill-version command. Exact dependency pins, release-manifest inventories and generated archives match canonical sources.",
+      "id": "A4"
+    }
+  ],
+  "base": "cc34c85f028b306d23a7e44e72550cd0ee3d49ce",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/conclusions/2026-09-25-cross-client-product-description-parity.md",
+    ".agents/skills/operations-center-planning/SKILL.md",
+    ".agents/skills/operations-center-review/SKILL.md"
+  ],
+  "scope": [
+    "source/platform/planning/SKILL.md",
+    "source/platform/review/SKILL.md",
+    "source/platform/implementation/SKILL.md",
+    "source/**/SKILL.md — reverse-dependent version and requirement metadata only",
+    "clients/** — deterministic generated outputs only",
+    "skill-release-manifest.json",
+    "products/*/openai/*skills.zip — deterministic generated archives only",
+    "tests/api-discovery-first-plugin-skills.test.mjs"
+  ],
+  "seal": "882a50c32e28c4347e8fbc47e7d5fda196ab1cd5638b316c5d4b106d3bbe631e",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-10T15:35:28Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Assert the proposed source guidance and ordering, enumerate all five expected client surfaces without allowing an empty match, and verify every generated copy. Record actual fail-before/pass-after results.",
+      "target": "tests/api-discovery-first-plugin-skills.test.mjs"
+    },
+    {
+      "covers": [
+        "A4"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify deterministic skill advancement, exact dependency pins and canonical release-manifest consistency using existing versioning coverage; deterministic package checks additionally validate generated outputs.",
+      "target": "tests/versioned-skills.test.mjs"
+    }
+  ],
+  "title": "Apply API and MCP discovery first to customer BOS design skills",
+  "verdict": "APPROVED"
+}

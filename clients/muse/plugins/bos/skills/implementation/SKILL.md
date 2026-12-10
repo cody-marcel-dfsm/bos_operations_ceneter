@@ -2,7 +2,7 @@
 name: implementation
 description: Implement application-neutral Business Operating System platform changes while preserving tenant isolation, explicit app scope, PO/GO data boundaries, server-owned runtime behavior, and fail-closed execution. Use for shared BOS runtime, MCP, plugin, authentication-context, provider, migration, or cross-application infrastructure changes.
 metadata:
-  version: "0.0.18"
+  version: "0.0.19"
   requires: "{\"bos-mcp-client\":\"0.0.16\"}"
 ---
 
@@ -149,6 +149,7 @@ requested outcome.
 3. Identify the native BOS primitive and existing implementation pattern.
 4. Add or update a focused test that captures the required invariant.
 5. Implement the smallest application-neutral change.
+   Build each discovered operation first, then the UI on that operation.
 6. Keep routers, PO orchestration, GO persistence, providers, and clients within
    their documented responsibilities.
 7. Update shared documentation or skill guidance when the change establishes a

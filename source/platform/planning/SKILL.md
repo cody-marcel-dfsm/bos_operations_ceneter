@@ -2,7 +2,7 @@
 name: planning
 description: Plan application-neutral Business Operating System changes, migrations, integrations, validation, and rollout work. Use for BOS platform architecture, shared runtime, tenant scope, plugin infrastructure, MCP capability, authentication-context, PO/GO boundary, or cross-application planning that must remain reusable across Lead Director, Subscription Director, Education Center, and future BOS apps.
 metadata:
-  version: "0.0.16"
+  version: "0.0.17"
   requires: "{}"
 ---
 
@@ -22,6 +22,14 @@ metadata:
 8. Define dependency-ordered implementation, migration, and rollback tasks.
 9. Include focused unit, contract, integration, and client validation.
 10. Identify unresolved platform capabilities as implementation blockers.
+
+## API and MCP discovery first
+
+Every design starts from its API. State each capability as a discovered
+operation first: its name, input and output schema, and the authority that
+admits it, published through MCP discovery so the identity and every client
+reach it there. UIs feed off that API: a UI is designed after the operations it
+renders and calls the same operations any client calls.
 
 ## Platform invariants
 

@@ -2,7 +2,7 @@
 name: review
 description: Review Business Operating System platform changes for architecture, tenant isolation, application neutrality, authentication context, PO/GO boundaries, provider scope, tests, migrations, and release readiness. Use for BOS code, package, MCP, plugin, runtime, or cross-application change review.
 metadata:
-  version: "0.0.16"
+  version: "0.0.17"
   requires: "{}"
 ---
 
@@ -22,6 +22,13 @@ metadata:
 9. Trace the complete current user journey and reject any dependency on a
    future product, future package composition, or anticipated growth.
 10. Report actionable findings with exact file and line evidence.
+
+## API and MCP discovery first
+
+Confirm that a design states its discovered operations first: each operation's
+name, input and output schema and admitting authority, published through MCP
+discovery, before any UI the change adds or changes. Confirm that each UI
+renders and calls those same operations that any client calls.
 
 ## Hard gates
 

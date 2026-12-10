@@ -1025,12 +1025,12 @@
       }
     },
     "implementation": {
-      "version": "0.0.18",
+      "version": "0.0.19",
       "requires": {},
       "path": "source/platform/implementation",
       "files": {
         "SKILL.md": {
-          "sha256": "311e73961825b22eb775c861fd7be7aabfb2e08205b45cbd63636e4bae8ee7e4",
+          "sha256": "a03153311a18d882827106347e9a60df44ac72df7b0296e1e86c9bf0bf5cd2d3",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1039,7 +1039,7 @@
         }
       },
       "effective": {
-        "bos": "bb6daafa17edb320aeb09510e1c33e88c9bedf8ddf4298af750b6ab6dd581c3a"
+        "bos": "d07cc062bbda2bd3802e2a343b9349b4254d84002bafa83be5054cae66bb861f"
       }
     },
     "landing-page-copywriting": {
@@ -1186,12 +1186,12 @@
       }
     },
     "planning": {
-      "version": "0.0.16",
+      "version": "0.0.17",
       "requires": {},
       "path": "source/platform/planning",
       "files": {
         "SKILL.md": {
-          "sha256": "216ff1a19ce08206c6477f3360c6ae720573d5b9c20e6ecb16a1bcd7d84850bb",
+          "sha256": "9e97a03406a1aa67ac82516353f63baa7afa047881bcc65030f5ad7ea31c0a70",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1200,7 +1200,7 @@
         }
       },
       "effective": {
-        "bos": "dfdded7489f84536347fb9e4e1a19c04371c4ddfd01cf10afa91b00434a77d32"
+        "bos": "918f2b19e0f42e5405df775c34661a01427071283d37d44369e930d06fe4cdfa"
       }
     },
     "po-go-boundary-enforcement": {
@@ -1222,12 +1222,12 @@
       }
     },
     "review": {
-      "version": "0.0.16",
+      "version": "0.0.17",
       "requires": {},
       "path": "source/platform/review",
       "files": {
         "SKILL.md": {
-          "sha256": "d4dabac62cca1de33165cedfd20e046a5d208d2af4bce4e1bf649c440551c369",
+          "sha256": "b540f95d81c7657b9ec9f8adfd1a2bd0dfdaa38309612d599c1263ab3d3bcca2",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1236,7 +1236,7 @@
         }
       },
       "effective": {
-        "bos": "22ebeca222d6dce7f77addbad2531bf4b2c10fb894abe6f121094da29fe7c73e"
+        "bos": "5da20d8337668af5b3fee90222e3a154cbacabe9630c93cbb6ec1e8e7a149308"
       }
     },
     "sendgrid-campaign-operations": {
@@ -1289,14 +1289,14 @@
       }
     },
     "seo-improvement-loop": {
-      "version": "0.0.16",
+      "version": "0.0.17",
       "requires": {
-        "review": "0.0.16"
+        "review": "0.0.17"
       },
       "path": "source/capabilities/seo-improvement-loop",
       "files": {
         "SKILL.md": {
-          "sha256": "a38a68ae50ee17ca18986bc4a3a239756f7d52a4bf39af9d3437e08ce500cb8e",
+          "sha256": "c8cf34de084dee31c67d192aaa0e5f419c99c7c5539e84541a998d341bd41658",
           "mode": 420
         },
         "references/action-playbook.md": {
@@ -1321,7 +1321,7 @@
         }
       },
       "effective": {
-        "bos": "6f873b2ef621c0b9d015fbe3ee8d5075ff4a04d24fb1ff047dc62cedad8579e8"
+        "bos": "2638df347fd29bd252ee1c9818fd47729ec96f2357d2415c9d1e8e9bd25ec50d"
       }
     },
     "submit-feedback": {
