@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {mkdtemp, realpath, writeFile, readFile, chmod, rm, lstat} from "node:fs/promises";
 import {join} from "node:path";
 import {spawn} from "node:child_process";
-import {setTimeout as delay} from "node:timers/promises";
 import {planNotificationHost, installNotificationHost, verifyNotificationHost, recordNotificationHook,
   retireNotificationHost} from "../scripts/install-notification-host.mjs";
 import {NotificationHostError} from "../source/host-runtime/bos-journey-notifications/protected-files.mjs";
@@ -12,25 +11,22 @@ import {notificationFixture} from "./helpers/synthetic-notifications.mjs";
 import {hostSourceHistory, project} from "./helpers/notification-host-source.mjs";
 import {compactScratch} from "./helpers/scratch.mjs";
 
+// An owned installed host process. Readiness and closure are the child's own events: its
+// first stdout line reporting started:true, and its close. No timer paces either one.
 function ownedChild(children,args){
   const child=spawn(process.execPath,args,{stdio:["pipe","pipe","pipe"]});
   const state={child,stdout:"",stderr:"",closed:false,error:null,code:null,signal:null};children.push(state);
-  child.stdout.on("data",data=>{state.stdout+=data;});child.stderr.on("data",data=>{state.stderr+=data;});
-  child.on("error",error=>{state.error=error.code??error.name;});
-  child.stdin.on("error",error=>{state.error??=error.code??error.name;});
-  state.done=new Promise(resolve=>child.once("close",(code,signal)=>{state.closed=true;state.code=code;state.signal=signal;resolve(code);}));
   const diagnostic=()=>JSON.stringify({code:state.code,signal:state.signal,error:state.error,stderr:state.stderr.slice(0,2000)});
-  state.ready=async()=>{
-    for(let count=0;count<200;count++){
-      const lines=state.stdout.split("\n").slice(0,-1);
-      if(lines.some(line=>{try{return JSON.parse(line).started===true;}catch{return false;}}))return;
-      if(state.closed||state.error)throw new Error("Installed host exited before readiness: "+diagnostic());
-      await delay(10);
-    }
-    throw new Error("Installed host did not publish readiness within the original200x10ms wait: "+diagnostic());
-  };
-  const waitClose=async()=>{let timer;try{await Promise.race([state.done,new Promise(resolve=>{timer=setTimeout(resolve,5000);timer.unref?.();})]);}finally{clearTimeout(timer);}};
-  state.stop=async()=>{if(state.closed)return;child.kill("SIGTERM");await waitClose();if(!state.closed){child.kill("SIGKILL");await waitClose();}assert.ok(state.closed,"Owned installed host did not close after termination");};
+  let started,failed;const readiness=new Promise((resolve,reject)=>{started=resolve;failed=reject;});readiness.catch(()=>{});
+  const startedLine=line=>{try{return JSON.parse(line).started===true;}catch{return false;}};
+  child.stdout.on("data",data=>{state.stdout+=data;if(state.stdout.split("\n").slice(0,-1).some(startedLine))started();});
+  child.stderr.on("data",data=>{state.stderr+=data;});
+  child.on("error",error=>{state.error=error.code??error.name;failed(new Error("Installed host failed to start: "+diagnostic()));});
+  child.stdin.on("error",error=>{state.error??=error.code??error.name;});
+  state.done=new Promise(resolve=>child.once("close",(code,signal)=>{state.closed=true;state.code=code;state.signal=signal;
+    failed(new Error("Installed host exited before readiness: "+diagnostic()));resolve(code);}));
+  state.ready=()=>readiness;
+  state.stop=async()=>{if(state.closed)return;child.kill("SIGTERM");await state.done;assert.ok(state.closed,"Owned installed host did not close after termination");};
   return state;
 }
 test("immutable published host closure installs atomically, verifies modes and preserves native lifecycle custody", async t => {
@@ -68,7 +64,7 @@ test("immutable published host closure installs atomically, verifies modes and p
     assert.equal((await callCompanion(join(root, "run", "control.json"), "poll")).pending, false);
     assert.equal((await callCompanion(join(root, "run", "control.json"), "retire")).retired, true);
   } catch (error) {
-    await delay(50); throw new Error("Synthetic installed monitor readback failed: " + error.reason + "; " + monitor.stderr);
+    await monitor.stop(); throw new Error("Synthetic installed monitor readback failed: " + error.reason + "; " + monitor.stderr);
   }
   assert.equal(await monitor.done, 0, monitor.stderr); assert.ok(!monitor.stdout.includes(context)); assert.ok(!monitor.stdout.includes("synthetic-existing-key"));
   const release = await acquireCompanionLease(join(root, "run"));
