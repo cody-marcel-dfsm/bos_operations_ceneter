@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "c269808f2f0eeadc78cc21c751ee755b1d87d010";
+const PIN = "51cb3f786a609b0990a4d6be76a08c25e643b6ae";
 const read = path => readFile(join(line, path), "utf8");
 const python = (program, ...args) => execFileSync(vitrPython, ["-I", "-c", program, ...args], { encoding: "utf8" });
 
@@ -89,7 +89,7 @@ test("the wrapper installs by the installed distribution's provenance, not the m
   assert.equal(wrapper.run().status, 0);
   assert.deepEqual(await wrapper.pipCalls(), [], "a matching marker over the pinned installation installs nothing");
 
-  for (const provenance of ["b722edfbd8ad5b1baf0c91e89725737f09146d37\n", "", "not json\n"]) {
+  for (const provenance of ["0".repeat(40) + "\n", "", "not json\n"]) {
     await writeFile(wrapper.installed, provenance);
     await wrapper.reset();
     result = wrapper.run();
