@@ -29,7 +29,7 @@
       "id": "A7"
     }
   ],
-  "base": "e59d05d83b2b5d5fd6b5dd0b0271a97b203accfb",
+  "base": "d0ecac973b0d1ea1f76d079693861a8159ea7680",
   "change_class": "deep_bug_fix",
   "classifications": {
     "authentication": "none",
@@ -51,24 +51,23 @@
       "id": "F001",
       "kind": "defect",
       "origin": "initial",
-      "reproduction": "The proposal describes owner direction and implementation paths but cites no governing document sections, despite the proposal-review requirement to identify the design it follows.",
-      "required_behavior": "Add document-and-section references connecting this change to maintainer-tool ownership, deterministic builds, spending constraints and explicit model/effort propagation; identify historical inherited-selection guidance as superseded.",
+      "reproduction": "The proposal's Problem, Cause and Recommended change sections contain no document-and-section references. The governing passages are Vault/docs/CONSTITUTION.md principles 9, 22, 25 and 26 and Vault/docs/architecture.md 'Knowledge and review' (maintainer tooling ownership). Historical inherited-selection wording in AGENTS.md 'Validation delivery limits' and the ship-it 'Model use' section is superseded by this direction and is not cited as such.",
+      "required_behavior": "The proposal cites Vault/docs/CONSTITUTION.md principles 9, 22, 25 and 26, Vault/docs/architecture.md 'Knowledge and review', and the AGENTS.md 'Review with Vitr' and 'Review and release process' sections as governing. It identifies the inherited-model ship-it wording and the low/medium AGENTS.md wording as superseded. It connects model/effort propagation to deterministic builds and spending constraints.",
       "risk": "medium",
       "state": "open",
-      "summary": "The proposal omits governing-design citations."
+      "summary": "The proposal omits governing-design citations. It describes owner direction and implementation paths but cites no constitution principle or AGENTS.md section, so it is not shown to follow its governing design."
     }
   ],
   "kind": "vitr-spec/1",
   "references": [
-    "AGENTS.md — Review with Vitr / Model mode; Validation delivery limits",
     "Vault/docs/CONSTITUTION.md — principles 9, 22, 25 and 26",
     "Vault/docs/architecture.md — Knowledge and review; repository-maintainer tooling ownership",
-    "Vault/docs/issues/ISSUE_HISTORY.md — current Vitr adoption and maintainer validation history",
-    "Vault/docs/issues/2026-10-17-native-review-artifact-custody.md",
-    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
-    "Vault/docs/issues/2026-10-21-committed-family-validation.md"
+    "AGENTS.md — Review with Vitr / Model mode; Validation delivery limits",
+    "vitr.toml [reviewer] engines, models and efforts (verified present)",
+    "scripts/model-mode.mjs, scripts/marketplace-reviewer-model.mjs, tools/native_auth_issuer.py, tools/native_auth_acceptance.py, tests/model-mode.test.mjs (verified: explicit gpt-6-luna and none selections present)",
+    "Vault/docs/issues/ISSUE_HISTORY.md — current Vitr adoption and maintainer validation history"
   ],
-  "replaces": "a655a01d073d334140e70d80b91ec6cee006c2a9c3fafd31b5361d653eca3d14",
+  "replaces": "5cd1cba52bfb7274d8a8a64d5eee9372bc17e9cb942fdfc95dfe97457cc4f69f",
   "scope": [
     "AGENTS.md",
     "vitr.toml",
@@ -89,13 +88,14 @@
     "tests/agent-driven-journey-live-verifier.test.mjs",
     "tests/native-auth-acceptance.test.mjs",
     "tests/native_auth_acceptance_test.py",
-    "tests/build-project.test.mjs"
+    "tests/build-project.test.mjs",
+    "tests/helpers/scratch.mjs"
   ],
-  "seal": "5cd1cba52bfb7274d8a8a64d5eee9372bc17e9cb942fdfc95dfe97457cc4f69f",
+  "seal": "d35bd09f42ac0ea9a35174debe9cfe93554dad19e5fb74474f0152f03ea2f02c",
   "stamp": {
-    "engine": "codex",
-    "model": "gpt-6-luna",
-    "time": "2026-12-10T21:01:14Z",
+    "engine": "claude",
+    "model": "claude-haiku-5-5",
+    "time": "2026-12-10T21:04:15Z",
     "vitr": "0.0.1.dev0"
   },
   "tests": [
@@ -157,7 +157,7 @@
       ],
       "id": "T6",
       "layer": "unit",
-      "purpose": "Run Python acceptance tests checking issuer and collector command arguments against shared constants while preserving semantic evidence rejection.",
+      "purpose": "Run the Python acceptance tests in tests/native_auth_acceptance_test.py checking issuer and collector command arguments against shared constants while preserving semantic evidence rejection.",
       "target": "tests/native-auth-acceptance.test.mjs"
     },
     {

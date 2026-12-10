@@ -17,10 +17,12 @@ import native_auth_issuer as issuer
 import native_auth_observation as observation
 import native_auth_semantics as semantics
 
-# Working files live under the one checkout's Vault/tmp/native-auth-acceptance/, removed per test.
-_COMMON = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=Path(__file__).resolve().parent,
-                         check=True, capture_output=True, text=True).stdout.strip()
-SCRATCH = Path(_COMMON).parent / 'Vault' / 'tmp' / 'native-auth-acceptance'
+# Working files live under Vault/tmp/native-auth-acceptance/ of the work tree the tests run from
+# (Vitr's writable candidate copy during its confined run, the canonical checkout otherwise),
+# removed per test.
+_TOP = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=Path(__file__).resolve().parent,
+                      check=True, capture_output=True, text=True).stdout.strip()
+SCRATCH = Path(_TOP) / 'Vault' / 'tmp' / 'native-auth-acceptance'
 SCRATCH.mkdir(parents=True, exist_ok=True)
 
 TARGET = {'project': 'synthetic-project', 'region': 'us-central1', 'service': 'synthetic-service',
