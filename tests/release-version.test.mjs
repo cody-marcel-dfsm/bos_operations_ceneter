@@ -248,6 +248,9 @@ test("an already-prepared release must advance only the last component of publis
   const history = publishedHistory(root);
   await writeFile(join(root, "source/component/SKILL.md"), component + "Changed.\n");
   history.repository.commit({ message: "unpublished change" });
+  // Origin, read through ls-remote for the prepared version's release branch.
+  const origin = history.world.repository("origin", { bare: true, url: "https://example.invalid/synthetic.git" });
+  history.repository.setConfig("remote.origin.url", "https://example.invalid/synthetic.git");
   const bump = () => versionNext({ root, status: statusOf("PREPARE"), runGit: history.runGit });
   assert.match(await bump(), /Bumped release 0\.0\.211 -> 0\.0\.212/);
   assert.match(await readFile(join(root, "README.md"), "utf8"), /release: `0\.0\.212`\. If `0\.0\.211`/);
@@ -257,6 +260,14 @@ test("an already-prepared release must advance only the last component of publis
     await assert.rejects(versionNext({ root, args, status: statusOf("PREPARE"), runGit: history.runGit }), /takes no arguments/);
   }
   assert.equal(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version, "0.0.212");
+  // A prepared version whose release branch already exists on origin (its CI failed) is never
+  // reused: the fix-forward advances the last component again, from the prepared version.
+  assert.match(await bump(), /Release 0\.0\.212 is already prepared/, "no release branch yet: the prepared version stays");
+  origin.refs.set("refs/heads/release/0.0.212", history.repository.headCommit());
+  assert.match(await bump(), /Bumped release 0\.0\.212 -> 0\.0\.213/);
+  assert.match(await readFile(join(root, "README.md"), "utf8"), /release: `0\.0\.213`\. If `0\.0\.212`/);
+  assert.match(await bump(), /Release 0\.0\.213 is already prepared/);
+  assert.equal(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version, "0.0.213");
   // A prepared version that changes another component cannot pass as prepared.
   for (const version of ["0.1.0", "1.0.0", "0.1.212"]) {
     await setVersion(version);

@@ -160,7 +160,11 @@ export async function versionNext({ root = scriptRoot, args = [], status = relea
         throw new Error("Prepared active product release versions are inconsistent");
       }
     }
-    return `Release ${current.version} is already prepared.`;
+    // A prepared version whose release branch already exists on origin was handed to CI (and
+    // failed, or was published elsewhere); release refs are never reused, so the fix-forward
+    // advances the last component again from it.
+    const taken = runGit("git", ["ls-remote", "origin", `refs/heads/release/${current.version}`], { cwd: root, encoding: "utf8" }).trim();
+    if (!taken) return `Release ${current.version} is already prepared.`;
   }
   const result = await bumpReleaseVersion({ root });
   return `Bumped release ${result.previous} -> ${result.version} for ${result.activeProducts.join(", ")}.`;

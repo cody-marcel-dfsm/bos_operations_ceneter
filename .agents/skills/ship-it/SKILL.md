@@ -213,7 +213,8 @@ requested outcome.
    customer archives, or ad-hoc release-manifest artifacts. The owner-requested
    `skill-release-manifest.json` is a canonical build output.
 4. Commit the version and generated packages. `npm run version:next` reports an
-   already prepared version and reuses it.
+   already prepared version and reuses it; once that version's `release/<version>`
+   branch exists on origin (its CI failed), it advances the last component again.
 
 ## Validate and review the committed candidate
 
