@@ -585,6 +585,10 @@ const COMMANDS = {
       if (!values?.length) return { status: 1 };
       return { stdout: lines(args.includes("--get") ? [values.at(-1)] : values) };
     }
+    if (args.includes("--list") || args.includes("-l")) {
+      const rows = [...this.config].flatMap(([key, values]) => values.map(value => args.includes("--name-only") ? key : `${key}=${value}`));
+      return { stdout: lines(rows) };
+    }
     if (args.includes("--get-regexp")) {
       const pattern = new RegExp(positional[0], "u");
       return { stdout: lines([...this.config].filter(([key]) => pattern.test(key)).flatMap(([key, values]) => values.map(value => `${key} ${value}`))) };

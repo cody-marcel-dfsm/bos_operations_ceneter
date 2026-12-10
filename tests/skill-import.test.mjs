@@ -325,8 +325,9 @@ async function canonicalCheckout(t) {
     shallow: canonical.shallow, fetchHead: canonical.fetchHead, files: [...canonical.files].map(([path, row]) => [path, row.mode, row.bytes.toString("base64")]),
     repositories: [...world.repositories.keys()].sort() });
   const calls = [];
-  const git = async (file, args, options) => { calls.push(args); return world.exec(file, args, options); };
-  return { base, fixture, world, canonical, state, calls, git, before: state() };
+  const environments = [];
+  const git = async (file, args, options) => { calls.push(args); environments.push(options?.env ?? {}); return world.exec(file, args, options); };
+  return { base, fixture, world, canonical, state, calls, environments, git, before: state() };
 }
 
 test("the importer fetches the exact pin into the canonical object database without a ref, depth or FETCH_HEAD", async t => {
@@ -334,15 +335,50 @@ test("the importer fetches the exact pin into the canonical object database with
   const release = await fetchPinnedGitSkills(fixture.pin, { gitDirectory: canonical.gitDir, git });
   assert.deepEqual(Object.keys(release.skills), ["alpha", "beta"]);
   assert.equal(release.pin.commit, fixture.pin.commit);
-  assert.deepEqual(calls[0], ["-c", "core.hooksPath=/dev/null", "--git-dir", canonical.gitDir, "-c", "protocol.file.allow=never", "-c", "protocol.ext.allow=never",
-    "-c", "credential.helper=", "fetch", "--no-tags", "--no-write-fetch-head", fixture.pin.repository, fixture.pin.commit]);
-  assert.deepEqual(calls[1].slice(4), ["rev-parse", "--verify", "--quiet", `${fixture.pin.commit}^{commit}`]);
+  assert.deepEqual(calls[0].slice(4), ["config", "--local", "--includes", "--name-only", "--list"]);
+  assert.deepEqual(calls[1], ["-c", "core.hooksPath=/dev/null", "--git-dir", canonical.gitDir, "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
+    "-c", "protocol.file.allow=never", "-c", "protocol.ext.allow=never", "-c", "credential.helper=", "-c", "http.extraHeader=",
+    "fetch", "--no-tags", "--no-write-fetch-head", fixture.pin.repository, fixture.pin.commit]);
+  assert.deepEqual(calls[2].slice(4), ["rev-parse", "--verify", "--quiet", `${fixture.pin.commit}^{commit}`]);
   for (const args of calls) {
     assert.equal(args[3], canonical.gitDir, "every Git command reads the canonical object database");
     assert.equal(args.some(arg => /^--(depth|deepen|shallow-)/u.test(arg) || arg === "init" || arg === "clone" || arg === "--bare"), false, args.join(" "));
     assert.equal(args.some(arg => /^\+|:refs\//u.test(arg)), false, "no destination ref");
   }
   assert.equal(state(), before, "no ref, HEAD, configuration, working file, shallow state, FETCH_HEAD or repository changed");
+});
+
+test("the checkout's own configuration never shapes the import transport", async t => {
+  const { fixture, canonical, state, calls, environments, git } = await canonicalCheckout(t);
+  // The caller's askpass, SSH, proxy and injected-configuration variables never reach Git.
+  const saved = { ...process.env };
+  t.after(() => { for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]; Object.assign(process.env, saved); });
+  Object.assign(process.env, { GIT_ASKPASS: "/synthetic/askpass", SSH_ASKPASS: "/synthetic/askpass", GIT_SSH_COMMAND: "synthetic-ssh",
+    GIT_PROXY_COMMAND: "synthetic-proxy", GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "url.ssh://example.test/.insteadOf", GIT_CONFIG_VALUE_0: "https://example.test/",
+    GIT_CONFIG_PARAMETERS: "'http.extraheader'='Authorization: synthetic'" });
+  await fetchPinnedGitSkills(fixture.pin, { gitDirectory: canonical.gitDir, git });
+  for (const env of environments) {
+    for (const key of ["GIT_ASKPASS", "SSH_ASKPASS", "GIT_SSH_COMMAND", "GIT_PROXY_COMMAND", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0", "GIT_CONFIG_PARAMETERS"])
+      assert.equal(key in env, false, key);
+    assert.equal(env.GIT_CONFIG_GLOBAL, "/dev/null"); assert.equal(env.GIT_CONFIG_NOSYSTEM, "1"); assert.equal(env.GIT_TERMINAL_PROMPT, "0");
+  }
+  // Local URL rewrites, HTTP settings (extra headers included) and credential settings refuse
+  // the import before any fetch, and the checkout stays exactly as it was.
+  for (const [key, value] of [["url.ssh://git@example.test/.insteadOf", "https://example.test/"], ["url.https://other.example/.insteadOf", "https://example.test/"],
+    ["http.extraHeader", "Authorization: synthetic"], ["http.https://example.test/.extraHeader", "Authorization: synthetic"],
+    ["credential.helper", "store"], ["credential.https://example.test.username", "synthetic"], ["core.askPass", "/synthetic/askpass"]]) {
+    canonical.setConfig(key, value);
+    const before = state();
+    calls.length = 0;
+    await assert.rejects(fetchPinnedGitSkills(fixture.pin, { gitDirectory: canonical.gitDir, git }), /configuration would shape the import transport/, key);
+    assert.equal(calls.some(args => args.includes("fetch")), false, `${key}: nothing was fetched`);
+    assert.equal(state(), before, key);
+    canonical.config.delete(key);
+  }
+  // The checkout's other settings, such as its own SSH command for its origin, are untouched and permitted:
+  // the import admits only HTTPS, so no SSH command can run.
+  canonical.setConfig("core.sshCommand", "ssh -i synthetic");
+  await fetchPinnedGitSkills(fixture.pin, { gitDirectory: canonical.gitDir, git });
 });
 
 test("a failed, timed-out or unresolved fetch leaves the canonical checkout unchanged and deletes nothing", async t => {

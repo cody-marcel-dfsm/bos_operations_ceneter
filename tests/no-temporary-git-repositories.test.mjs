@@ -42,8 +42,10 @@ export function repositoryCreation(text, { writes = true } = {}) {
     else if (writes && new RegExp(String.raw`["'\x60](?:${WRITING})["'\x60]`, "u").test(argv)) add("spawn-write", match);
     else if (writes && /["'`]config["'`]\s*,\s*(?!["'`]--(?:get|list))/u.test(argv)) add("spawn-config", match);
   }
-  // A shell command line that runs git init or git clone.
-  for (const match of text.matchAll(/(?:^|[\s;&|("'`])git\s+(?:-[-\w.=]+(?:\s+[^\s-][^\s]*)?\s+)*(?:init|clone)\b(?=\s|$|["'`])/gmu)) {
+  // A shell command line that runs git init, clone or worktree add and, in tests, commit, tag
+  // or a configuration write.
+  const shellCommands = writes ? String.raw`init|clone|worktree\s+add|commit|tag|config(?!\s+--(?:get|list)|\s+-l\b)` : String.raw`init|clone|worktree\s+add`;
+  for (const match of text.matchAll(new RegExp(String.raw`(?:^|[\s;&|("'\x60])git\s+(?:-[-\w.=]+(?:\s+[^\s-][^\s]*)?\s+)*(?:${shellCommands})\b(?=\s|$|["'\x60])`, "gmu"))) {
     if (/(?:execSync|exec|spawn|run|system)\s*\(\s*["'`][^"'`]*$/u.test(text.slice(Math.max(0, match.index - 80), match.index + 1)) || /^\s*git\s/u.test(match[0])) add("shell", match);
   }
   // A wrapper this file defines over the real git executable, called with a forbidden subcommand.
@@ -103,6 +105,10 @@ test("the scan detects direct, shell, wrapper and argument-list repository creat
     `subprocess.run(["git", "clone", url, path])`,
     `execSync("git init -q " + path);`,
     `git clone https://example.invalid/r.git\n`,
+    `execSync("git worktree add /synthetic/another-line");`,
+    `execSync("git commit -am synthetic");`,
+    `execSync("git -C root tag v1");`,
+    `execSync("git config user.name Synthetic");`,
     `pip install "vitr @ git+https://example.invalid/vitr@${"0".repeat(40)}"`,
   ];
   for (const text of offending) assert.ok(repositoryCreation(text).length, `undetected: ${text}`);
@@ -114,11 +120,16 @@ test("the scan detects direct, shell, wrapper and argument-list repository creat
     `const text = \`remote: \${remote}\`; // data that names a clone URL`,
     `subprocess.run([*GIT, "-C", str(root), "config", "--get-all", key])`,
     `pip install "vitr @ https://example.invalid/vitr/archive/${"0".repeat(40)}.tar.gz"`,
+    `execSync("git config --get remote.origin.url");`,
+    `execSync("git log --format=%H -- tag");`,
+    `execSync("git ls-files scripts");`,
   ];
   for (const text of permitted) assert.deepEqual(repositoryCreation(text), [], text);
   // Outside tests a configuration write to the one checkout is permitted; creation never is.
   assert.deepEqual(repositoryCreation(`spawnSync("git", ["config", "--local", "core.hooksPath", ".githooks"]);`, { writes: false }), []);
   assert.ok(repositoryCreation(`spawnSync("git", ["init", "--bare", directory]);`, { writes: false }).length);
+  assert.ok(repositoryCreation(`execSync("git worktree add /synthetic/another-line");`, { writes: false }).length);
+  assert.deepEqual(repositoryCreation(`execSync("git config core.hooksPath .githooks");`, { writes: false }), []);
 });
 
 test("fail before, pass after: every original offending source is detected and its current source is clean", () => {

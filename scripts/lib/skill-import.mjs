@@ -48,10 +48,14 @@ export function resolveSkillClosure(manifest, name, version) {
 }
 
 // `runner` is the Git runner: promisified execFile by default; tests inject a fake.
+// Every import Git command runs without global or system configuration, terminal prompts or
+// the caller's askpass, SSH, proxy and injected-configuration variables.
+const transportEnvironment = ["GIT_ASKPASS", "SSH_ASKPASS", "GIT_SSH", "GIT_SSH_COMMAND", "GIT_PROXY_COMMAND", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG"];
+const importEnvironment = () => Object.fromEntries(Object.entries({ ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" })
+  .filter(([key]) => !transportEnvironment.includes(key) && !/^GIT_CONFIG_(?:KEY|VALUE)_\d+$/u.test(key)));
 async function git(directory, args, options = {}, runner = exec) {
   return runner("git", ["-c", "core.hooksPath=/dev/null", "--git-dir", directory, ...args], {
-    timeout: 120000, maxBuffer: maxBytes, encoding: "buffer",
-    env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" }, ...options
+    timeout: 120000, maxBuffer: maxBytes, encoding: "buffer", ...options, env: importEnvironment()
   });
 }
 
@@ -116,11 +120,23 @@ export async function readPinnedGitSkills(directory, pin, { deadline = Date.now(
 // index, working files and configuration stay as they were. A failed or timed-out fetch
 // leaves the shared object database as Git left it: unreferenced objects are Git's ordinary
 // garbage, and the importer deletes nothing there.
+//
+// The checkout's own configuration never shapes the import's transport: the fetch admits only
+// HTTPS (every other protocol, so any rewrite to SSH or a local path, is refused), resets
+// credential helpers and extra headers, runs without the caller's askpass, SSH or proxy
+// commands, and refuses before fetching when the checkout's local configuration (includes
+// expanded) carries a URL rewrite, an HTTP setting, a credential setting or an askpass/proxy
+// command, so an HTTPS pin can be neither redirected nor given the checkout's authorization.
+export const importTransportConfig = /^(?:url\..*\.(?:insteadof|pushinsteadof)|http\..*|credential(?:\..*)?|core\.(?:askpass|gitproxy))$/iu;
 export async function fetchPinnedGitSkills(pin, { gitDirectory, deadline = Date.now() + importTimeoutMs, git: runner = exec } = {}) {
   validateImportPin(pin);
   if (typeof gitDirectory !== "string" || !gitDirectory) throw new Error("Skill import requires the canonical checkout's Git directory");
   const run = args => git(gitDirectory, args, { timeout: remaining(deadline) }, runner);
-  await run(["-c", "protocol.file.allow=never", "-c", "protocol.ext.allow=never", "-c", "credential.helper=", "fetch", "--no-tags", "--no-write-fetch-head", pin.repository, pin.commit]);
+  const local = (await run(["config", "--local", "--includes", "--name-only", "--list"])).stdout.toString("utf8").split("\n").filter(Boolean);
+  const shaping = local.filter(key => importTransportConfig.test(key));
+  if (shaping.length) throw new Error(`The canonical checkout's configuration would shape the import transport: ${[...new Set(shaping)].sort().join(", ")}`);
+  await run(["-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "protocol.file.allow=never", "-c", "protocol.ext.allow=never",
+    "-c", "credential.helper=", "-c", "http.extraHeader=", "fetch", "--no-tags", "--no-write-fetch-head", pin.repository, pin.commit]);
   const resolved = (await run(["rev-parse", "--verify", "--quiet", `${pin.commit}^{commit}`])).stdout.toString().trim();
   if (resolved !== pin.commit) throw new Error("Fetched commit differs from the requested immutable pin");
   return readPinnedGitSkills(gitDirectory, pin, { deadline, git: runner });

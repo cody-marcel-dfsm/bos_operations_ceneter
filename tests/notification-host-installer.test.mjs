@@ -34,7 +34,7 @@ function ownedChild(children,args){
   return state;
 }
 test("immutable published host closure installs atomically, verifies modes and preserves native lifecycle custody", async t => {
-  const temporary = await realpath(await mkdtemp(join(await realpath(scratchRoot()), "n"))),children=[];
+  const temporary = await realpath(await mkdtemp(join(await realpath(scratchRoot("host-installer")), "n"))),children=[];
   t.after(async()=>{const outcomes=await Promise.allSettled(children.map(child=>child.stop()));const failure=outcomes.find(row=>row.status==="rejected");if(failure)throw failure.reason;await rm(temporary,{recursive:true,force:true});});
   // The canonical checkout is the install source, read in place; its published history is an
   // in-process fake Git world (no repository is created) injected as the installer's runner.
