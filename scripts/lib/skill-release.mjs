@@ -241,6 +241,8 @@ export function assertSkillVersionTransition(current, previous) {
   for (const [name, row] of Object.entries(current.skills)) {
     const old = previous.skills[name];
     if (!old) continue;
+    // A restarted lineage never moves back onto a retired label.
+    if (retiredAfterRestart(name, row.version, old.version)) throw new Error(`${name}: retired skill label ${row.version} cannot follow restarted ${old.version}`);
     if (restartedBelowRetiredVersion(name, row.version, old.version)) continue;
     const order = compareVersions(row.version, old.version);
     const changed = stableJson(row.files) !== stableJson(old.files) || stableJson(row.requires) !== stableJson(old.requires) ||
