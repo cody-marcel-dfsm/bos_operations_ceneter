@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 import { CLAUDE_CLEAN_CONFIRMATION, cleanInstallClaude } from "../scripts/clean-install-claude.mjs";
@@ -8,7 +8,7 @@ import { GEMINI_CLEAN_CONFIRMATION, cleanInstallGemini } from "../scripts/clean-
 import { pathExists, root } from "../scripts/lib/package-model.mjs";
 
 async function temporaryHome(context, prefix) {
-  const home = await mkdtemp(join(tmpdir(), prefix));
+  const home = await mkdtemp(join(scratchRoot("portable-clean-install"), prefix));
   context.after(() => rm(home, { recursive: true, force: true }));
   return home;
 }

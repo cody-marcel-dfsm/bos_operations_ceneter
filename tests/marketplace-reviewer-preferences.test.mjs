@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {readReviewerPreferences} from '../scripts/marketplace-reviewer-preferences.mjs';
 import {readPluginPreferences} from '../source/platform/bos-mcp-client/scripts/customer-preferences.mjs';
 import {withGradingContext,failedNativeCaseReceipt} from '../scripts/marketplace-native-run.mjs';
 
 test('reviewer reads only each calling plugin using the verified helper and preserves stored defaults',async()=>{
- const directory=await mkdtemp(join(tmpdir(),'reviewer-preferences-test-'));
+ const directory=await mkdtemp(join(scratchRoot("marketplace-reviewer-preferences"),'reviewer-preferences-test-'));
  try{
   for(const product of ['bos','education-center','my-crm']){
    const file=join(directory,product+'.json');
@@ -31,7 +31,7 @@ test('reviewer reads only each calling plugin using the verified helper and pres
 });
 
 test('absent defaults are actual reads; malformed, foreign and unverified preferences fail closed',async()=>{
- const directory=await mkdtemp(join(tmpdir(),'reviewer-preferences-test-'));
+ const directory=await mkdtemp(join(scratchRoot("marketplace-reviewer-preferences"),'reviewer-preferences-test-'));
  try{
   const file=join(directory,'preferences.json');let reads=0;
   const dependencies={verify:async()=>{},locate:async()=>file,load:async()=>({readPluginPreferences:async product=>{reads++;return readPluginPreferences(product,file,[]);}})};

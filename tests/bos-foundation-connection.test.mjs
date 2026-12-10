@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from 'node:path';
 import test from 'node:test';
 import { root, readJson, pathExists, validateProduct } from '../scripts/lib/package-model.mjs';
@@ -52,7 +52,7 @@ for (const [field, value, code] of [
   ['authorization_scope_policy', 'ALL_APPLICATIONS', 'authorization_scope_policy']
 ]) {
   test(`foundation dependency rejects ${field} regression`, async () => {
-    const packageRoot = await mkdtemp(join(tmpdir(), 'bos-foundation-negative-'));
+    const packageRoot = await mkdtemp(join(scratchRoot("bos-foundation-connection"), 'bos-foundation-negative-'));
     try {
       const metadata = await readJson(join(root, 'clients/codex/plugins/education-center/.bos-product.json'));
       await writeFile(join(packageRoot, '.bos-product.json'), JSON.stringify({...metadata, [field]: value}));
@@ -64,7 +64,7 @@ for (const [field, value, code] of [
 }
 
 test('foundation contract rejects a second host connection', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'bos-foundation-contract-'));
+  const directory = await mkdtemp(join(scratchRoot("bos-foundation-connection"), 'bos-foundation-contract-'));
   try {
     const contract = await readJson(join(root, 'contracts/product-mcp-connections.v2.json'));
     contract.connections.push({...contract.connections[0], name:'education-center'});
@@ -98,7 +98,7 @@ test('published v2 JSON Schema validates all generated dependent metadata', asyn
       const changed = structuredClone(metadata);
       changed.authentication_handoff.recognized_condition_categories = conditions;
       assert.equal(validate(changed), false);
-      const directory = await mkdtemp(join(tmpdir(), 'bos-condition-negative-'));
+      const directory = await mkdtemp(join(scratchRoot("bos-foundation-connection"), 'bos-condition-negative-'));
       try {
         await writeFile(join(directory, '.bos-product.json'), JSON.stringify(changed));
         const result = await verifyExternalProductPackage({root, packageRoot: directory});
@@ -113,7 +113,7 @@ test('published v2 JSON Schema validates all generated dependent metadata', asyn
 
 test('v2 verifier enforces the complete closed authentication handoff schema', async () => {
   const metadata = await readJson(join(root, 'clients/codex/plugins/education-center/.bos-product.json'));
-  const directory = await mkdtemp(join(tmpdir(), 'bos-full-schema-negative-'));
+  const directory = await mkdtemp(join(scratchRoot("bos-foundation-connection"), 'bos-full-schema-negative-'));
   try {
     metadata.authentication_handoff.unpublished_field = true;
     await writeFile(join(directory, '.bos-product.json'), JSON.stringify(metadata));

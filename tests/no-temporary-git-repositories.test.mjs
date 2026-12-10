@@ -139,3 +139,51 @@ test("fail before, pass after: every original offending source is detected and i
     assert.deepEqual(repositoryCreation(readFileSync(join(root, path), "utf8"), { writes: path.startsWith("tests/") }), [], `the current ${path} is clean`);
   }
 });
+
+// Owner direction, 2026-12-10: test working files live only in the one checkout's
+// Vault/tmp/<workflow>/ (tests/helpers/scratch.mjs) and are removed when their test ends; tests
+// and the test runner never acquire the system temporary directory. Synthetic "/tmp/..." strings
+// that are only data, and TMPDIR values a test sets to a Vault/tmp directory, are allowed.
+export function systemTemporaryUse(text) {
+  const found = [];
+  const add = (form, match) => found.push([form, match[0].trim().slice(0, 120)]);
+  for (const match of text.matchAll(/\btmpdir\s*\(|\bos\.tmpdir\b|\{[^}]*\btmpdir\b[^}]*\}\s*(?:from\s*["']node:os["']|=\s*(?:await\s+)?(?:import|require)\(\s*["'](?:node:)?os["'])/gu)) add("tmpdir", match);
+  for (const match of text.matchAll(/\bgettempdir\s*\(|\btempfile\.(?:TemporaryDirectory|mkdtemp|mkstemp|NamedTemporaryFile|TemporaryFile|SpooledTemporaryFile)\((?![^)]*\bdir\s*=)[^)]*\)/gu)) add("tempfile", match);
+  for (const match of text.matchAll(/\bmkdtemp(?:Sync)?\(\s*(?:join\(\s*)?["'`]\/(?:var\/)?tmp\b/gu)) add("system-path", match);
+  return found;
+}
+
+const SYSTEM_TEMPORARY_BEFORE = "0330b31186823dcf26f61adb0904b5d0e71fd6c9";
+const SYSTEM_TEMPORARY_OFFENDERS = ["tests/marketplace-reviewer-host.test.mjs", "tests/notification-host.test.mjs",
+  "tests/helpers/temporary-directory.mjs", "tests/test-temp-cleanup.test.mjs", "tests/native_auth_acceptance_test.py",
+  "tests/package-model.test.mjs", "tests/customer-data-privacy.test.mjs", "tests/context-selection.test.mjs", "scripts/run-tests.mjs"];
+
+test("no test, test helper or the test runner uses the system temporary directory", () => {
+  const files = [...scanned().filter(path => path.startsWith("tests/")), "scripts/run-tests.mjs", self];
+  const offenders = files.flatMap(path => systemTemporaryUse(readFileSync(join(root, path), "utf8")
+    .replace(path === self ? /\/\/ fixtures:start[\s\S]*?\/\/ fixtures:end/gu : /$^/u, "")).map(([form, excerpt]) => `${path}: ${form}: ${excerpt}`));
+  assert.deepEqual(offenders, []);
+});
+
+test("the system-temporary scan detects each acquisition form and allows data strings and Vault TMPDIR", () => {
+  // fixtures:start
+  for (const text of [
+    `import { tmpdir } from "node:os";`, `const { tmpdir } = await import('node:os');`, `mkdtemp(join(tmpdir(), "x-"))`,
+    `const root = os.tmpdir();`, `with tempfile.TemporaryDirectory() as tmp:`, `tempfile.mkdtemp(prefix="x")`,
+    `tempfile.gettempdir()`, `mkdtempSync("/tmp/x-")`, `await mkdtemp(join("/var/tmp", "x-"))`
+  ]) assert.ok(systemTemporaryUse(text).length, text);
+  for (const text of [
+    `const scratch = scratchRoot("package-model");`, `tempfile.TemporaryDirectory(dir=SCRATCH)`,
+    `{ candidate_acceptance: "/tmp/evidence.json" }`, `env: { TMPDIR: root }`, `join(process.env.TMPDIR, "leaked-")`,
+    `"video-ads@bos-education-center installed /tmp/video-ads"`
+  ]) assert.deepEqual(systemTemporaryUse(text), [], text);
+  // fixtures:end
+});
+
+test("fail before, pass after: the former system-temporary users are detected and now clean", () => {
+  for (const path of SYSTEM_TEMPORARY_OFFENDERS) {
+    const before = execFileSync("git", ["cat-file", "blob", `${SYSTEM_TEMPORARY_BEFORE}:${path}`], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    assert.ok(systemTemporaryUse(before).length, `the original ${path} is detected`);
+    assert.deepEqual(systemTemporaryUse(readFileSync(join(root, path), "utf8")), [], `the current ${path} is clean`);
+  }
+});

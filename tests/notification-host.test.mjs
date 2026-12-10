@@ -1,22 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtemp, realpath, writeFile, readFile, readdir, chmod, symlink, rename, rm} from "node:fs/promises";
-import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {setTimeout as delay} from "node:timers/promises";
 import fsPromises from "node:fs/promises";
 import {syncBuiltinESMExports} from "node:module";
 import {createNotificationHost} from "../source/host-runtime/bos-journey-notifications/notification-host.mjs";
 import {createCompanionBridge, callCompanion, acquireCompanionLease, readCompanionControl} from "../source/host-runtime/bos-journey-notifications/muse-companion-host.mjs";
 import {NotificationHostError, protectedRead, atomicPrivateJson} from "../source/host-runtime/bos-journey-notifications/protected-files.mjs";
 import {notificationFixture, ready, changed, encodeFrame} from "./helpers/synthetic-notifications.mjs";
+import {compactScratch} from "./helpers/scratch.mjs";
 
 const context = "bos_ctx_v2_" + "1".repeat(64), secret = "synthetic-existing-key";
-const until = async condition => { for (let n = 0; n < 300; n++) { if (await condition()) return; await delay(10); } throw new Error("Synthetic host condition timed out"); };
+// The synthetic event stream the host reads. Every pause is an event: a chunk the test
+// pushes, the host's abort, or the host asking for the next chunk once it has processed
+// every frame it was given (`idle`). Nothing here is paced by a clock.
+function createFeed() {
+  const queued = [], idleWaiters = [];
+  let resume = null, waiting = false;
+  return {
+    push(chunk) { queued.push(chunk); waiting = false; resume?.(); },
+    // Resolves once the host has consumed every pushed chunk and asks for more.
+    idle() { return waiting && !queued.length ? Promise.resolve() : new Promise(resolve => idleWaiters.push(resolve)); },
+    async *stream(signal, first) {
+      if (first) yield first;
+      while (!signal.aborted) {
+        if (queued.length) { yield queued.shift(); continue; }
+        waiting = true; for (const resolve of idleWaiters.splice(0)) resolve();
+        await new Promise(resolve => { resume = resolve; signal.addEventListener("abort", resolve, {once: true}); });
+        resume = null;
+      }
+    }
+  };
+}
+// One macrotask turn: every promise chain already able to settle has settled.
+const settled = () => new Promise(resolve => setImmediate(resolve));
 async function fixture(t, {fetch: customFetch, lifetimeMs = 30000} = {}) {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "bnh-")));
-  const credential = join(root, "existing-credential"); await writeFile(credential, secret + "\n", {mode: 0o600});
-  const {contract} = notificationFixture(), chunks = [], requests = [];
+  const root = await realpath(compactScratch("nh"));
+  const credential = join(root, "existing-credential.txt"); await writeFile(credential, secret + "\n", {mode: 0o600});
+  const {contract} = notificationFixture(), feed = createFeed(), requests = [];
   let current = true, source = true, fetches = 0;
   const fetchImpl = customFetch ?? (async (url, options) => {
     requests.push({url, options});
@@ -26,20 +47,19 @@ async function fixture(t, {fetch: customFetch, lifetimeMs = 30000} = {}) {
     if (!url.includes("journey-notifications?")) return new Response(JSON.stringify({identity: "synthetic-journey", status: "completed", outcome: {}}), {headers: {"content-type": "application/json"}});
     fetches++;
     const first = fetches === 1;
-    return {status: 200, url, headers: {"content-type": "text/event-stream"}, body: (async function* () {
-      yield Buffer.from(encodeFrame(ready(["synthetic-journey"], first ? "nc_first" : null)));
-      while (!options.signal.aborted) {
-        if (chunks.length) yield Buffer.from(chunks.shift()); else await delay(5);
-      }
-    })()};
+    return {status: 200, url, headers: {"content-type": "text/event-stream"},
+      body: feed.stream(options.signal, Buffer.from(encodeFrame(ready(["synthetic-journey"], first ? "nc_first" : null))))};
   });
   const host = await createNotificationHost({root, credentialPath: credential, origin: "https://service.example.invalid", contextHandle: context,
     sourceContract: contract, identities: ["synthetic-journey"], taskIntent: "Continue the synthetic registered journey through its returned actions.", lifetimeMs, assertCurrent: async () => current,
     assertSourceCurrent: async () => source, scheduleWake: async () => ({accepted: false}), fetchImpl});
   let running;
   t.after(async () => { try { await host.retire(); await running?.catch(() => {}); } finally { await rm(root, {recursive: true, force: true}); } });
-  return {root, credential, host, requests, chunks, contract, retireTask: () => { current = false; }, retireSource: () => { source = false; },
-    async start() { running = host.run(); void running.catch(() => {}); await until(async () => (await host.poll()).pending); }};
+  return {root, credential, host, requests, feed, contract, retireTask: () => { current = false; }, retireSource: () => { source = false; },
+    push: chunk => feed.push(Buffer.from(chunk)),
+    run() { running = host.run(); void running.catch(() => {}); return running; },
+    // The host has processed the ready frame and asks for the next chunk.
+    async start() { this.run(); await feed.idle(); assert.equal((await host.poll()).pending, true); }};
 }
 
 test("real private queue retains pending through state read until explicit worker acceptance", async t => {
@@ -55,9 +75,10 @@ test("real private queue retains pending through state read until explicit worke
 test("an overlapping later hint survives the previous worker ticket", async t => {
   const f = await fixture(t); await f.start();
   const first = await f.host.readPending();
-  f.chunks.push(encodeFrame(changed("synthetic-journey", "nc_second")));
+  f.push(encodeFrame(changed("synthetic-journey", "nc_second")));
   const [partition] = await readdir(join(f.root, "queue"));
-  await until(async () => JSON.parse(await readFile(join(f.root, "queue", partition, "pending.json"), "utf8")).cursor === "nc_second");
+  await f.feed.idle();
+  assert.equal(JSON.parse(await readFile(join(f.root, "queue", partition, "pending.json"), "utf8")).cursor, "nc_second");
   assert.equal(await f.host.acknowledge(first.deliveries[0].ticket), false);
   assert.equal((await f.host.poll()).pending, true);
   const second = await f.host.readPending(); assert.equal(await f.host.acknowledge(second.deliveries[0].ticket), true);
@@ -92,12 +113,12 @@ test("concurrent retirement callers await one durable record and retain pending 
   const pendingPath = join(queueDirectory, "pending.json");
   const pendingBefore = await readFile(pendingPath, "utf8");
   const original = fsPromises.rename;
-  let release;
+  let release, reached;
   let writes = 0;
-  const gate = new Promise(done => { release = done; });
+  const gate = new Promise(done => { release = done; }), writing = new Promise(done => { reached = done; });
   fsPromises.rename = async (from, to) => {
     if (to === recordPath && JSON.parse(await readFile(from, "utf8")).status === "retired") {
-      writes++; await gate;
+      writes++; reached(); await gate;
     }
     return original(from, to);
   };
@@ -105,11 +126,13 @@ test("concurrent retirement callers await one durable record and retain pending 
   let first, second, guarded;
   try {
     first = f.host.retire();
-    await until(() => writes === 1);
+    await writing; assert.equal(writes, 1);
     let secondSettled = false, guardSettled = false;
     second = f.host.retire().then(() => { secondSettled = true; });
     guarded = assert.rejects(f.host.assertCurrent(), NotificationHostError).then(() => { guardSettled = true; });
-    await delay(20);
+    // Both callers chain on the one published retirement promise within microtasks; after a
+    // full turn neither has settled, because the durable write is still held.
+    await settled();
     assert.equal(JSON.parse(await readFile(recordPath, "utf8")).status, "active");
     assert.equal(secondSettled, false, "concurrent retire waits for durable retirement");
     assert.equal(guardSettled, false, "a rejecting guard waits for durable retirement");
@@ -135,7 +158,8 @@ test("private file reading refuses symlinks, unsafe modes and duplicate creation
 test("redirect and unauthorized responses disclose no native error or credential", async t => {
   for (const status of [302, 401, 403]) await t.test(String(status), async t => {
     const f = await fixture(t, {fetch: async () => ({status, headers: {location: "https://elsewhere.example.invalid"}})});
-    const run = f.host.run(); await delay(30); await f.host.retire(); await run;
+    // The host retires itself on the refused response; run ends on that event.
+    await f.host.run(); await f.host.retire();
     await assert.rejects(f.host.poll(), error => error instanceof NotificationHostError && !String(error).includes(secret));
   });
 });
@@ -178,7 +202,9 @@ test("bounded lifetime retires volatile authority while durable state remains", 
   assert.equal(typeof deadlines[0].handle.unref,"function");
   logicalNow=actualNow+1001;deadlines[0].expire();
   const path=join(f.root, `${f.host.binding.registrationRef}.json`);
-  await until(async()=>JSON.parse(await readFile(path,"utf8")).status==="retired");
+  // Every guard after expiry rejects only once the durable retirement record is written.
+  await assert.rejects(f.host.assertCurrent(), NotificationHostError);
+  assert.equal(JSON.parse(await readFile(path,"utf8")).status,"retired");
   await assert.rejects(f.host.acknowledge(value.deliveries[0].ticket), NotificationHostError);
   const record = JSON.parse(await readFile(path));
   assert.equal(record.status, "retired");
@@ -190,7 +216,16 @@ test("volatile input mutation cannot replace the selected route or watch", async
   await f.start(); assert.ok(f.requests[0].url.includes("/journey-notifications?identity=synthetic-journey"));
 });
 test("complete EOF reconnects with the committed cursor and duplicate replay coalesces", async t => {
-  let streams = 0;
+  // A fake clock for the reconnect delay: the host's 1000 ms reconnect sleep is captured when
+  // it is scheduled and fired by the test; every other timer runs unchanged.
+  const actualTimeout = globalThis.setTimeout, reconnects = [];
+  let scheduled; const reconnectScheduled = new Promise(resolve => { scheduled = resolve; });
+  t.mock.method(globalThis, "setTimeout", (callback, milliseconds, ...args) => {
+    if (milliseconds !== 1000) return actualTimeout(callback, milliseconds, ...args);
+    const handle = actualTimeout(() => {}, 0x7fffffff); clearTimeout(handle);
+    reconnects.push(() => callback(...args)); scheduled(); return handle;
+  });
+  let streams = 0, drained; const secondDrained = new Promise(resolve => { drained = resolve; });
   const f = await fixture(t, {fetch: async (url, options) => {
     if (!url.includes("journey-notifications?")) return new Response(JSON.stringify({identity: "synthetic-journey", status: "completed", outcome: {}}), {headers: {"content-type": "application/json"}});
     const count = ++streams;
@@ -198,10 +233,12 @@ test("complete EOF reconnects with the committed cursor and duplicate replay coa
     return {status: 200, url, headers: {"content-type": "text/event-stream"}, body: (async function* () {
       const bytes = Buffer.from(encodeFrame(ready(["synthetic-journey"], count === 1 ? "nc_first" : null)) + encodeFrame(changed("synthetic-journey", "nc_change")));
       yield bytes.subarray(0, 17); yield bytes.subarray(17);
-      if (count > 1) while (!options.signal.aborted) await delay(5);
+      // The host asks for more after processing both frames of the second stream.
+      if (count > 1) { drained(); await new Promise(resolve => options.signal.addEventListener("abort", resolve, {once: true})); }
     })()};
   }});
-  await f.start(); await until(() => streams === 2); await delay(50);
+  f.run(); await reconnectScheduled; assert.equal(streams, 1); assert.equal(reconnects.length, 1);
+  reconnects[0](); await secondDrained; assert.equal(streams, 2);
   const record = JSON.parse(await readFile(join(f.root, `${f.host.binding.registrationRef}.json`)));
   const pending = JSON.parse(await readFile(join(f.root, "queue", record.queuePartition, "pending.json")));
   assert.equal(pending.generation, 2); assert.equal(pending.cursor, "nc_change");

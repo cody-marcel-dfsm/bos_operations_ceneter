@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createConnection} from 'node:net';
 import {mkdtemp,writeFile,rm,lstat,mkdir,readdir,realpath} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {serveReviewerHost,reviewerHostReceipt} from '../scripts/marketplace-reviewer-host.mjs';
 import {digest} from '../scripts/marketplace-prompt-catalog.mjs';
 import {reviewerConfigurationDigest} from '../scripts/marketplace-native-run.mjs';
 import {temporaryDirectory} from './helpers/temporary-directory.mjs';
+import {compactScratch} from './helpers/scratch.mjs';
 
 test('host preserves the exact legacy receipt and keeps diagnostics private',()=>{
   const item={prompt:'Exact configured prompt'},catalog={configuration_sha256:'current-configuration'};
@@ -18,8 +18,10 @@ test('host preserves the exact legacy receipt and keeps diagnostics private',()=
   assert.equal(Object.hasOwn(result,'diagnostics'),true);
 });
 
-test('private test capability binds the configured reviewer, exact case and independently checked release',async()=>{
-  const directory=await mkdtemp(join(tmpdir(),'reviewer-host-unit-'));let host;
+test('private test capability binds the configured reviewer, exact case and independently checked release',async t=>{
+  // The host binds its socket under TMPDIR; here that is a fresh directory of the one checkout's Vault/tmp.
+  await atTemporaryRoot(t,undefined,async root=>{
+  const directory=await mkdtemp(join(root,'unit-'));let host;
   try {
     const authority={schema:'synthetic-reviewer-authority/v1',synthetic_only:true,reviewer_login_url:'https://dfsm.ai/app?entry=openai&org_id=synthetic',review_organization:'Synthetic',review_application:'Synthetic App',review_installation:'Synthetic Installation',review_role:'Reviewer'};
     const bytes=JSON.stringify(authority),file=join(directory,'authority.json');await writeFile(file,bytes);
@@ -39,6 +41,7 @@ test('private test capability binds the configured reviewer, exact case and inde
     assert.equal((await invoke({...request,release_expected:{...release,release_commit:'b'.repeat(40)}})).reason,'reviewer_host_execution_or_release_failed');
     assert.equal(calls,1);
   }finally{if(host)await host.close();await rm(directory,{recursive:true,force:true});}
+  });
 });
 
 async function syntheticConfig(directory){
@@ -46,9 +49,11 @@ async function syntheticConfig(directory){
   const bytes=JSON.stringify(authority),file=join(directory,'authority.json');await writeFile(file,bytes);
   return {...authority,fixture_authority_file:file,fixture_authority_sha256:createHash('sha256').update(bytes).digest('hex')};
 }
-// Runs with TMPDIR at a fresh root, of exactly `length` bytes when given, restoring the caller's TMPDIR.
+// Runs with TMPDIR at a fresh root in Vault/tmp/rh/ (compact, so a padded root still fits the
+// socket limit on a long checkout path), of exactly `length` bytes when given, restoring the
+// caller's TMPDIR and removing the root when the test ends.
 async function atTemporaryRoot(t,length,run){
-  const base=await realpath(await temporaryDirectory(t,'r'));let root=base;
+  const base=await realpath(compactScratch('rh'));t.after(()=>rm(base,{recursive:true,force:true}));let root=base;
   if(length!==undefined){
     const padding=length-Buffer.byteLength(base)-1;
     assert.ok(padding>0,`the test temporary root ${base} leaves no room for a ${length}-byte root`);

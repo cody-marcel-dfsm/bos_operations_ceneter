@@ -11,10 +11,12 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 
+let checkout;
+// Vault/tmp/<workflow>/ of the one checkout; each test removes what it creates there.
 export function scratchRoot(workflow) {
-  if (!/^[a-z][a-z0-9-]{0,23}$/u.test(workflow ?? "")) throw new Error("A short workflow name is required");
-  const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: here, encoding: "utf8" }).trim();
-  const directory = join(dirname(common), "Vault", "tmp", workflow);
+  if (!/^[a-z][a-z0-9-]{0,47}$/u.test(workflow ?? "")) throw new Error("A workflow name is required");
+  checkout ??= dirname(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: here, encoding: "utf8" }).trim());
+  const directory = join(checkout, "Vault", "tmp", workflow);
   mkdirSync(directory, { recursive: true });
   return directory;
 }

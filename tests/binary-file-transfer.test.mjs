@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {join} from 'node:path';
 import test from 'node:test';
 import {createBosExternalDependencyAdapter, readDiscoveredHttpResponse} from '../source/platform/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs';
@@ -127,7 +127,7 @@ test('streamed opaque download, ordinary local save and discovered durable uploa
       res.end();
     });
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-    const directory=await mkdtemp(join(tmpdir(),'bos-byte-roundtrip-'));
+    const directory=await mkdtemp(join(scratchRoot("binary-file-transfer"),'bos-byte-roundtrip-'));
     try{
       const download=contact();download.execution.uri='/bos/apps/synthetic/api/v1/files/download';
       const upload=contact();upload.operation='synthetic_file_upload';upload.effect='write';delete upload.execution.response;

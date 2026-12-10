@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test, {after} from "node:test";
 import { pathToFileURL } from "node:url";
@@ -479,7 +479,7 @@ test("generated BOS clients preserve identity-v2 public context and discovered-h
 });
 
 test("extracted BOS archive executes Draft 2020-12 journey helpers without repository dependencies", async (context) => {
-  const extracted = await mkdtemp(join(tmpdir(), "bos-journey-archive-"));
+  const extracted = await mkdtemp(join(scratchRoot("journey-package-parity"), "bos-journey-archive-"));
   context.after(() => rm(extracted, { recursive: true, force: true }));
   await run("unzip", [
     "-q",

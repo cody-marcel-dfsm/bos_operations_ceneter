@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtemp, rm, readFile, writeFile, stat, symlink, realpath, rename, cp} from "node:fs/promises";
 import {join} from "node:path";
-import {tmpdir} from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {createNativeReadContract, validateNativeNotificationBatch, validateNativeJourneyState} from "../source/platform/bos-workflow-orchestrator/scripts/native-callback-contract.mjs";
 import {createNativeContinuationStore} from "../source/platform/bos-workflow-orchestrator/scripts/native-callback-store.mjs";
 import {currentNativeTask} from "../source/platform/bos-workflow-orchestrator/scripts/native-callback-continuation.mjs";
@@ -47,7 +47,7 @@ function catalog(selected = context) {
 }
 
 async function fixture(t, settings = {}) {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "bos-native-continuation-")));
+  const root = await realpath(await mkdtemp(join(scratchRoot("native-callback-continuation"), "bos-native-continuation-")));
   t.after(() => rm(root, {recursive: true, force: true}));
   let now = Date.parse("2026-10-18T20:00:00Z");
   const config = {root, taskIdentity: "synthetic_current_task", sourceKey: "a".repeat(64), clock: () => now};

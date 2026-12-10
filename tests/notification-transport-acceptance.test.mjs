@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {mkdtemp, writeFile, rm, symlink} from "node:fs/promises";
-import {tmpdir} from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
@@ -49,7 +49,7 @@ for (const [name, change] of [
 ]) test(`captured wire rejects ${name}`, async () => {const value = observation(); change(value); await assert.rejects(validateNotificationWireTranscript(value));});
 
 test("bounded JSON reader rejects oversized files, symlinks and invalid UTF-8", async t => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-wire-reader-")); t.after(() => rm(directory, {recursive: true, force: true}));
+  const directory = await mkdtemp(join(scratchRoot("notification-transport-acceptance"), "boc-wire-reader-")); t.after(() => rm(directory, {recursive: true, force: true}));
   const file = join(directory, "wire.json"); await writeFile(file, JSON.stringify(observation()));
   assert.equal((await readBoundedJson(file)).document.identity, syntheticIdentity);
   await symlink(file, join(directory, "link.json")); await assert.rejects(readBoundedJson(join(directory, "link.json")));
@@ -70,7 +70,7 @@ test("live acceptance only permits one terminal empty-input/output client node",
 });
 
 async function liveFixture(t, {wrongScope = false, wrongReplay = false, revocationFails = false, missingAuthority = false, foreignAction = false, writeGetter = false} = {}) {
-  const directory = await mkdtemp(join(tmpdir(), "boc-notification-live-")); t.after(() => rm(directory, {recursive: true, force: true}));
+  const directory = await mkdtemp(join(scratchRoot("notification-transport-acceptance"), "boc-notification-live-")); t.after(() => rm(directory, {recursive: true, force: true}));
   const document = clientDocument(), authority = {schema: "synthetic-reviewer-authority/v1", synthetic_only: true,
     reviewer_login_url: "https://dfsm.ai/synthetic-reviewer", review_organization: "Synthetic acceptance", review_application: "LeadDirector",
     review_installation: "Synthetic installation", review_role: "Director", allowed_effects: ["read", "write"],

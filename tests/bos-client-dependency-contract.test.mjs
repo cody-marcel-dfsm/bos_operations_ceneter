@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { build } from "esbuild";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -48,7 +48,7 @@ const cacheRequest = {
 };
 
 async function temporaryCache(context) {
-  const path = await mkdtemp(join(tmpdir(), "bos-contract-cache-"));
+  const path = await mkdtemp(join(scratchRoot("bos-client-dependency-contract"), "bos-contract-cache-"));
   context.after(() => rm(path, { recursive: true, force: true }));
   return path;
 }
@@ -107,7 +107,7 @@ test("public executable inventory covers recursively resolved local imports and 
 });
 
 test("a helper-only change invalidates manifest verification and changes the bundle digest", async context => {
-  const fixture = await mkdtemp(join(tmpdir(),"bos-executable-manifest-"));
+  const fixture = await mkdtemp(join(scratchRoot("bos-client-dependency-contract"),"bos-executable-manifest-"));
   context.after(()=>rm(fixture,{recursive:true,force:true}));
   await cp(contractRoot,join(fixture,"contracts/bos-client-dependency.v1"),{recursive:true});
   await mkdir(join(fixture,"scripts"),{recursive:true});

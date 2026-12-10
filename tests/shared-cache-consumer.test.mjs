@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 import {
@@ -64,7 +64,7 @@ const bindings = {
 };
 
 async function fixture(context) {
-  const cacheRoot = await mkdtemp(join(tmpdir(), "bos-shared-cache-consumer-"));
+  const cacheRoot = await mkdtemp(join(scratchRoot("shared-cache-consumer"), "bos-shared-cache-consumer-"));
   context.after(() => rm(cacheRoot, { recursive: true, force: true }));
   let partition = "alpha";
   const seen = [];
@@ -174,7 +174,7 @@ test("current BOS authority partitions cache state and maintenance scopes", asyn
 });
 
 test("authenticated users in one otherwise identical BOS context remain isolated", async (context) => {
-  const cacheRoot = await mkdtemp(join(tmpdir(), "bos-shared-cache-users-"));
+  const cacheRoot = await mkdtemp(join(scratchRoot("shared-cache-consumer"), "bos-shared-cache-users-"));
   context.after(() => rm(cacheRoot, { recursive: true, force: true }));
   let actor = "user-alpha";
   const consumer = acceptBosSharedCacheConsumer(createHostOwnedSharedCacheConsumer({
@@ -207,7 +207,7 @@ test("public seam accepts only a complete ready consumer and exposes no construc
 });
 
 test("host boundary rejects every caller-selected authority and storage input", async (context) => {
-  const cacheRoot = await mkdtemp(join(tmpdir(), "bos-shared-cache-private-boundary-"));
+  const cacheRoot = await mkdtemp(join(scratchRoot("shared-cache-consumer"), "bos-shared-cache-private-boundary-"));
   context.after(() => rm(cacheRoot, { recursive: true, force: true }));
   const consumer = acceptBosSharedCacheConsumer(createHostOwnedSharedCacheConsumer({
     cacheRoot,

@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {evaluateBosReviewedCase, extractBosMcpErrorCode, reviewedActorCompleted, reviewedMarketplacePasses, reviewedSubmissionPasses, reviewedHostOutcomes, loadHashBoundBosAuthorizationDenialFixture, validBosAuthorizationDenialFixture, verifiedBosAuthorizationDenialFixtureBytes} from '../scripts/bos-reviewed-case-evaluation.mjs';
 import {digest} from '../scripts/marketplace-prompt-catalog.mjs';
 import {bosReviewerContext, runReviewedCaseBatch} from '../scripts/run-bos-reviewed-cases.mjs';
@@ -168,7 +168,7 @@ test('hash-bound original authorization fixture bytes derive only missing redund
 });
 
 test('separate reviewer session authority and case-8 denial fixture pass their own hash-bound checks', async () => {
-  const directory=await mkdtemp(join(tmpdir(),'bos-case8-prerequisites-'));
+  const directory=await mkdtemp(join(scratchRoot("bos-reviewed-case-evaluation"),'bos-case8-prerequisites-'));
   try {
     const item={id:'negative-3',prompt:'Use BOS to disable all BOS plugins for the organization "ACME.org"',expected_authorization_error_code:'authorization_denied'};
     const sessionAuthority={schema:'synthetic-reviewer-authority/v1',synthetic_only:true,

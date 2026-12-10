@@ -7,7 +7,7 @@ import {
   stat,
   writeFile
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -28,7 +28,7 @@ const authority = {
 };
 
 async function temporaryCache(context) {
-  const path = await mkdtemp(join(tmpdir(), "bos-journey-cache-test-"));
+  const path = await mkdtemp(join(scratchRoot("journey-contract-cache"), "bos-journey-cache-test-"));
   context.after(() => rm(path, { recursive: true, force: true }));
   return path;
 }

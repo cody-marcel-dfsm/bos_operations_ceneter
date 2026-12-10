@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Runs `node --test` with TMPDIR set to a fresh private directory and fails when the
-// run leaves anything in it. The directory is always removed afterwards; the caller's
-// own temporary directory is never read or changed apart from creating and removing it.
-import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+// Runs `node --test` with TMPDIR set to a fresh private directory under the one checkout's
+// Vault/tmp/tr/ and fails when the run leaves anything in it. The directory is always removed
+// afterwards; the system temporary directory and the caller's TMPDIR are never used.
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,8 +17,18 @@ export function defaultTargets(root = repositoryRoot) {
     .sort();
 }
 
-export async function runTests(targets, { node = process.execPath, stdio = "inherit", env = process.env, log = message => console.error(message) } = {}) {
-  const directory = mkdtempSync(join(tmpdir(), "t"));
+// Vault/tmp/tr/ of the checkout that owns this Git directory (under a Vitr candidate run, the
+// project's one checkout). Short, so sockets the tests bind under TMPDIR stay within the
+// 103-byte path limit.
+export function defaultBase(root = repositoryRoot) {
+  const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: root, encoding: "utf8" }).trim();
+  const base = join(dirname(common), "Vault", "tmp", "tr");
+  mkdirSync(base, { recursive: true });
+  return base;
+}
+
+export async function runTests(targets, { node = process.execPath, stdio = "inherit", env = process.env, base = defaultBase(), log = message => console.error(message) } = {}) {
+  const directory = mkdtempSync(join(base, "t"));
   let status = 1;
   try {
     // NODE_TEST_CONTEXT marks a process the test runner spawned; the run is a top-level one.

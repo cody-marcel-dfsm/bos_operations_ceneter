@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { access, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 import {
@@ -582,7 +582,7 @@ test("overlapping queries share immutable objects while authority indexes stay s
 // Stop the acquirer immediately after whichever primitive makes the lock path appear, read the
 // lock exactly as a competing writer would at that instant, then let the acquirer continue.
 async function observeLockPublication(t) {
-  const root = await mkdtemp(join(tmpdir(), "bos-lock-"));
+  const root = await mkdtemp(join(scratchRoot("document-cache"), "bos-lock-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const path = join(root, "mutation.lock");
   const real = await import("node:fs/promises");

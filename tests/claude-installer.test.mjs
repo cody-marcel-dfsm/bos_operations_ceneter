@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 import { installClaudeLocal } from "../scripts/install-claude-local.mjs";
@@ -20,7 +20,7 @@ function installed(id, enabled = true) {
 }
 
 async function independentMyCrm(context) {
-  const installPath = await mkdtemp(join(tmpdir(), "my-crm-claude-"));
+  const installPath = await mkdtemp(join(scratchRoot("claude-installer"), "my-crm-claude-"));
   context.after(() => rm(installPath, { recursive: true, force: true }));
   const skills = ["my-crm-record-operations", "my-crm-customer-journey"];
   for (const skill of skills) {

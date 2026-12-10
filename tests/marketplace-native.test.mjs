@@ -10,7 +10,7 @@ import {permission,observe,sanitized,selectReviewerContext} from '../scripts/mar
 import {installedPath,observedDocument,documentDigests,createInstalledAcceptance,installedValidatorModes} from '../scripts/marketplace-native-resources.mjs';
 import {readFile,mkdtemp,mkdir,writeFile,rm,symlink,realpath} from 'node:fs/promises';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {reviewerErrorDiagnostic,reviewerErrorMetadata,reviewerModelDiagnostics} from '../scripts/marketplace-reviewer-diagnostics.mjs';
 import {failedNativeCaseReceipt,partialCaseDiagnostics} from '../scripts/marketplace-native-run.mjs';
 
@@ -221,7 +221,7 @@ test('canary fails closed and observed identity binds the exact selected role',(
  assert.deepEqual(foreignProviderResult,{result:{error:{required_authorizations:[{authorization_kind:'api_key',status:'configuration_required'}]}}});
 });
 test('published installed resources reject traversal and symlink escapes',async()=>{
- const dir=await mkdtemp(join(tmpdir(),'native-resource-test-'));
+ const dir=await mkdtemp(join(scratchRoot("marketplace-native"),'native-resource-test-'));
  try {await mkdir(join(dir,'package/skills'),{recursive:true});await writeFile(join(dir,'outside.md'),'private');await writeFile(join(dir,'package/skills/reference.md'),'public');await symlink(join(dir,'outside.md'),join(dir,'package/skills/escape.md'));
  assert.equal(await installedPath(join(dir,'package'),'skills/reference.md'),await realpath(join(dir,'package/skills/reference.md')));
  await assert.rejects(installedPath(join(dir,'package'),'../outside.md'));await assert.rejects(installedPath(join(dir,'package'),'skills/escape.md'));
@@ -321,7 +321,7 @@ test('failed published prerequisites block reads and exact-bound writes before d
 });
 
 test('native reviewer authority requires structured exact scope before execution',async()=>{
- const directory=await mkdtemp(join(tmpdir(),'native-authority-test-'));
+ const directory=await mkdtemp(join(scratchRoot("marketplace-native"),'native-authority-test-'));
  try{
   const file=join(directory,'authority.json');const config={synthetic_only:true,reviewer_login_url:'https://dfsm.ai/synthetic',review_organization:'Synthetic',review_application:'App',review_installation:'Installation',review_role:'Reviewer',fixture_authority_file:file};
   const authority={...config,schema:'synthetic-reviewer-authority/v1'};delete authority.fixture_authority_file;
@@ -470,7 +470,7 @@ test('negative grading permits exact local governance evidence and rejects every
 
 test('independent grading retries one native process failure with the unchanged evidence',async()=>{
  const {judgeEvidence}=await import('../scripts/marketplace-native-run.mjs');
- const directory=await mkdtemp(join(tmpdir(),'reviewer-grade-retry-'));
+ const directory=await mkdtemp(join(scratchRoot("marketplace-native"),'reviewer-grade-retry-'));
  try{
   const inputs=[],calls=[];
   const runCodexImpl=async(args,input,timeout)=>{

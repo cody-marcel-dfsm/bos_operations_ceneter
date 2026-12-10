@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test, {after} from "node:test";
 import { fileURLToPath } from "node:url";
@@ -678,7 +678,7 @@ test("api.contract.get rejects drift, private data, and contradictory node class
 });
 
 test("published BOS ZIP runs api.contract.get validation without repository dependencies", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "bos-api-contract-package-"));
+  const directory = await mkdtemp(join(scratchRoot("journey-discovery"), "bos-api-contract-package-"));
   try {
     const archive = fileURLToPath(
       new URL("../products/bos/openai/bos-skills.zip", import.meta.url)

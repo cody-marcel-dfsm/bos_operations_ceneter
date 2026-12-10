@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 import {
@@ -40,7 +40,7 @@ const settings = {
 };
 
 test("confirmed Education Center settings persist outside the plugin and repair a replaced overlay", async () => {
-  const root = await mkdtemp(join(tmpdir(), "education-settings-"));
+  const root = await mkdtemp(join(scratchRoot("customer-settings-persistence"), "education-settings-"));
   const durablePath = join(root, "local", "customer-settings.json");
   const overlayPath = join(root, "plugin", "config", "customer-settings.json");
   const initializationPath = join(root, "plugin", "config", "customer-settings.initialization.json");
@@ -62,7 +62,7 @@ test("confirmed Education Center settings persist outside the plugin and repair 
 });
 
 test("a valid confirmed overlay seeds only its Education Center durable counterpart", async () => {
-  const root = await mkdtemp(join(tmpdir(), "education-overlay-"));
+  const root = await mkdtemp(join(scratchRoot("customer-settings-persistence"), "education-overlay-"));
   const durablePath = join(root, "education-center", "customer-settings.json");
   const overlayPath = join(root, "plugin", "config", "customer-settings.json");
   try {
@@ -77,7 +77,7 @@ test("a valid confirmed overlay seeds only its Education Center durable counterp
 });
 
 test("missing or invalid counterparts retain first-run confirmation", async () => {
-  const root = await mkdtemp(join(tmpdir(), "education-missing-"));
+  const root = await mkdtemp(join(scratchRoot("customer-settings-persistence"), "education-missing-"));
   const durablePath = join(root, "local", "customer-settings.json");
   const overlayPath = join(root, "plugin", "config", "customer-settings.json");
   try {
@@ -93,7 +93,7 @@ test("missing or invalid counterparts retain first-run confirmation", async () =
 });
 
 test("legacy confirmed overlays normalize optional sections and role_code without confirmation", async () => {
-  const root = await mkdtemp(join(tmpdir(), "education-legacy-"));
+  const root = await mkdtemp(join(scratchRoot("customer-settings-persistence"), "education-legacy-"));
   const durablePath = join(root, "local", "customer-settings.json");
   const overlayPath = join(root, "plugin", "config", "customer-settings.json");
   const legacy = {

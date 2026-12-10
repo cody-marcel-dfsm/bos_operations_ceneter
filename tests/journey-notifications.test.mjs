@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtemp, rm, readdir, stat} from "node:fs/promises";
-import {tmpdir} from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {join} from "node:path";
 import {createServer} from "node:http";
 import {isDeepStrictEqual} from "node:util";
@@ -13,7 +13,7 @@ import {notificationFixture, ready, changed, bytes, encodeFrame} from "./helpers
 const collect = async input => { const out = []; for await (const frame of input) out.push(frame); return out; };
 const parse = (text, maxFrameBytes = 65536) => collect(parseNotificationSse(bytes(text), {maxFrameBytes}));
 async function queue(t, options = {}) {
-  const root = await mkdtemp(join(tmpdir(), "bos-notifications-"));
+  const root = await mkdtemp(join(scratchRoot("journey-notifications"), "bos-notifications-"));
   t.after(() => rm(root, {recursive: true, force: true}));
   const configuration = {root, binding: {authorityKey: "a".repeat(64), connectionRef: "connection", taskRef: "task", pendingWorkRef: "pending"},
     identities: ["one", "two"], contractKey: "b".repeat(64), replayMaxEvents: 10000,

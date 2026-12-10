@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
@@ -49,7 +49,7 @@ const externalHandoff = {
 };
 
 async function createExternalCodexProduct(overrides = {}, serverOverrides = {}) {
-  const packageRoot = await mkdtemp(join(tmpdir(), "bos-external-product-"));
+  const packageRoot = await mkdtemp(join(scratchRoot("product-mcp-contract"), "bos-external-product-"));
   const metadata = {
     schema_version: "1",
     name: "sample-crm",
@@ -88,7 +88,7 @@ async function createExternalCodexProduct(overrides = {}, serverOverrides = {}) 
 }
 
 async function createExternalClaudeProduct(connectorLines = []) {
-  const packageRoot = await mkdtemp(join(tmpdir(), "bos-external-claude-product-"));
+  const packageRoot = await mkdtemp(join(scratchRoot("product-mcp-contract"), "bos-external-claude-product-"));
   const metadata = {
     schema_version: "1",
     name: "sample-crm",
@@ -150,7 +150,7 @@ test("product MCP contract preserves BOS ownership and exact scope", async () =>
 
 test("product MCP contract rejects any widened authorization scope policy", async () => {
   const contract = await readJson(`${root}/contracts/product-mcp-connections.v1.json`);
-  const directory = await mkdtemp(join(tmpdir(), "bos-product-contract-"));
+  const directory = await mkdtemp(join(scratchRoot("product-mcp-contract"), "bos-product-contract-"));
   try {
     const contractPath = join(directory, "product-mcp-connections.v1.json");
     await writeFile(contractPath, `${JSON.stringify({

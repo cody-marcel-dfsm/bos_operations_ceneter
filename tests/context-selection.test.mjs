@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { resolveContext } from '../source/platform/bos-mcp-client/scripts/context-selection.mjs';
 import { validateCustomerSettings } from '../scripts/install-package.mjs';
+import { scratchRoot } from "./helpers/scratch.mjs";
 const context = (org, role = 'Staff', install = 'Main', isDefault = role === 'Staff') => ({
   context_handle: `bos_ctx_v2_${createHash('sha256').update(`${org}:${role}:${install}`).digest('hex')}`,
   organization_name: org,
@@ -116,10 +117,9 @@ test('customer settings accepts bounded labels and rejects authority and executa
 
 test('plugin preferences persist outside product roots and remain isolated', async () => {
   const { mkdtemp, rm, stat } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { savePluginPreferences, readPluginPreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
-  const root = await mkdtemp(join(tmpdir(), 'bos-default-test-'));
+  const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-default-test-'));
   try {
     const bosPath = join(root, 'BOS', 'plugins', 'bos', 'customer-preferences.json');
     const crmPath = join(root, 'BOS', 'plugins', 'my-crm', 'customer-preferences.json');
@@ -160,10 +160,9 @@ test('active Education Center composition detects default migration on every cli
 
 test('legacy confirmed organization survives upgrade without rewriting its file', async () => {
   const { mkdtemp, writeFile, readFile, rm } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { readPreferences, savePreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
-  const root = await mkdtemp(join(tmpdir(), 'bos-legacy-default-'));
+  const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-legacy-default-'));
   try {
     const current = join(root, 'current.json'), legacy = join(root, 'legacy.json');
     const original = JSON.stringify({ schema_version: 'bos-client-preferences/v1', default_organization_label: 'North', updated_at: '2026-08-31T02:43:33Z' });
@@ -180,10 +179,9 @@ test('legacy confirmed organization survives upgrade without rewriting its file'
 
 test('legacy shared preference migrates only to the BOS plugin namespace', async () => {
   const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { readPluginPreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
-  const root = await mkdtemp(join(tmpdir(), 'bos-shared-default-'));
+  const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-shared-default-'));
   try {
     const missingBos = join(root, 'plugins', 'bos', 'customer-preferences.json');
     const missingCrm = join(root, 'plugins', 'my-crm', 'customer-preferences.json');
@@ -199,10 +197,9 @@ test('legacy shared preference migrates only to the BOS plugin namespace', async
 
 test('legacy current role code is converted only in memory and rematched as a safe label', async () => {
   const { mkdtemp, writeFile, readFile, rm } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { readPreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
-  const root = await mkdtemp(join(tmpdir(), 'bos-current-default-'));
+  const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-current-default-'));
   try {
     const path = join(root, 'customer-preferences.json');
     const original = JSON.stringify({

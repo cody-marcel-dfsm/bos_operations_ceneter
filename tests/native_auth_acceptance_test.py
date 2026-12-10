@@ -3,6 +3,7 @@ import base64
 import copy
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -15,6 +16,12 @@ import native_auth_evidence as evidence
 import native_auth_issuer as issuer
 import native_auth_observation as observation
 import native_auth_semantics as semantics
+
+# Working files live under the one checkout's Vault/tmp/native-auth-acceptance/, removed per test.
+_COMMON = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=Path(__file__).resolve().parent,
+                         check=True, capture_output=True, text=True).stdout.strip()
+SCRATCH = Path(_COMMON).parent / 'Vault' / 'tmp' / 'native-auth-acceptance'
+SCRATCH.mkdir(parents=True, exist_ok=True)
 
 TARGET = {'project': 'synthetic-project', 'region': 'us-central1', 'service': 'synthetic-service',
           'resource_url': 'https://dfsm.ai/mcp/apps/bos/platform', 'server': 'BOS-Platform'}
@@ -137,7 +144,7 @@ class NativeSemanticsTests(unittest.TestCase):
 
 class OwnerCustodyTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.temp = tempfile.TemporaryDirectory(dir=SCRATCH); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.addCleanup(patch.stopall)
         patch.object(native, 'ROOT', self.root).start()
@@ -273,7 +280,7 @@ class ObservationTests(unittest.TestCase):
         self.assertIn('gpt-6.1-sol', args)
 
     def test_child_output_and_timeout_are_bounded_and_retained(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
             directory = Path(tmp)
             output = observation.process([sys.executable, '-c', 'print("owned")'], directory, 'ok', cwd=tmp)
             self.assertEqual(output, b'owned\n')

@@ -4,13 +4,13 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp, mkdir, writeFile, readFile, readdir, rm, stat, symlink} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
-import {tmpdir} from 'node:os';
+import { scratchRoot } from "./helpers/scratch.mjs";
 const exec = promisify(execFile);
 const root = resolve(import.meta.dirname, '..');
 const builder = join(root, 'source/verticals/education-center/education-center-invoice-operations/scripts/build_bh_invoice.mjs');
 const node = process.env.BOS_ARTIFACT_NODE;
 const modules = process.env.BOS_ARTIFACT_MODULES;
-const fixture = async t => {const dir=await mkdtemp(join(tmpdir(),'bos-private-artifacts-'));t.after(()=>rm(dir,{recursive:true,force:true}));return dir;};
+const fixture = async t => {const dir=await mkdtemp(join(scratchRoot("security-artifact-output"),'bos-private-artifacts-'));t.after(()=>rm(dir,{recursive:true,force:true}));return dir;};
 const input = () => ({date_submitted:'2026-10-22',center_name:'=1+1',address:'=1+1',billing_contact_name:'=1+1',phone_number:'=1+1',invoice_reference_number:'=1+1',rate_per_day:10,period_start:'2026-10-19',period_end:'2026-10-23',rows:['=1+1','+1+1','-1+1','@SUM(1,1)','\t=1+1','00123'].map(value=>({employee_name:value,employer:value,case_number:value,number_of_children:2,date_of_care:'2026-10-20',hours_of_care:7,other_comments:value}))});
 const cellsScript = `import sys,json,zipfile,xml.etree.ElementTree as E
 n={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, unlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 import { isolatedTestCohort } from "./helpers/isolated-test-cohort.mjs";
@@ -94,7 +94,7 @@ test("isolated cohort preserves spawn errors and bounded output, then completes 
 });
 
 test("isolated cohort cancellation settles queued jobs and kills its owned process group", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "cohort-cancel-"));
+  const directory = await mkdtemp(join(scratchRoot("isolated-test-cohort"), "cohort-cancel-"));
   const file = join(directory, "owned.json");
   const abort = new AbortController();
   const leader = `const {spawn}=require('node:child_process');
@@ -120,7 +120,7 @@ test("isolated cohort cancellation settles queued jobs and kills its owned proce
 });
 
 test("isolated cohort deadlines stop the owned group and retain later case execution", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "cohort-deadline-"));
+  const directory = await mkdtemp(join(scratchRoot("isolated-test-cohort"), "cohort-deadline-"));
   const file = join(directory, "owned.json");
   const leader = `const {spawn}=require('node:child_process');
     const child=spawn(process.execPath,['-e',"process.on('SIGTERM',()=>{});setInterval(()=>{},1000)"],{stdio:'ignore'});

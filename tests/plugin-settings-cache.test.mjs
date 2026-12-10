@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -38,7 +38,7 @@ const snapshot = {
 };
 
 async function temporaryCache(context) {
-  const path = await mkdtemp(join(tmpdir(), "bos-plugin-settings-cache-test-"));
+  const path = await mkdtemp(join(scratchRoot("plugin-settings-cache"), "bos-plugin-settings-cache-test-"));
   context.after(() => rm(path, { recursive: true, force: true }));
   return path;
 }

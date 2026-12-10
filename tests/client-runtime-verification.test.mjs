@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import test from "node:test";
 import { inspectAntigravityRuntime } from "../scripts/verify-antigravity-runtime.mjs";
@@ -38,7 +38,7 @@ async function createMyCrmPackage(path, { tools = myCrmTools } = {}) {
 }
 
 async function sandboxHome(context, prefix) {
-  const path = await mkdtemp(join(tmpdir(), prefix));
+  const path = await mkdtemp(join(scratchRoot("client-runtime-verification"), prefix));
   context.after(() => rm(path, { recursive: true, force: true }));
   return path;
 }

@@ -12,7 +12,7 @@ import {
   symlink,
   writeFile
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -66,7 +66,7 @@ async function seedIndependentMyCrm(home, sandbox) {
 }
 
 test("Antigravity shell installer resolves the repository independently of cwd", async (context) => {
-  const sandbox = await mkdtemp(join(tmpdir(), "bos-antigravity-shell-"));
+  const sandbox = await mkdtemp(join(scratchRoot("gemini-antigravity-installer"), "bos-antigravity-shell-"));
   context.after(() => rm(sandbox, { recursive: true, force: true }));
   const cwd = join(sandbox, "unrelated-working-directory");
   const home = join(sandbox, "home");
@@ -93,7 +93,7 @@ test("Antigravity shell installer resolves the repository independently of cwd",
 });
 
 test("Antigravity clean installer requires exact destructive confirmation", async (context) => {
-  const sandbox = await mkdtemp(join(tmpdir(), "bos-antigravity-confirmation-"));
+  const sandbox = await mkdtemp(join(scratchRoot("gemini-antigravity-installer"), "bos-antigravity-confirmation-"));
   context.after(() => rm(sandbox, { recursive: true, force: true }));
   const home = join(sandbox, "home");
   const priorPlugin = join(home, ".gemini", "config", "plugins", "bos");
@@ -118,7 +118,7 @@ test("Antigravity clean installer requires exact destructive confirmation", asyn
 });
 
 test("Antigravity shell installer removes prior BOS entries and preserves unrelated plugins", async (context) => {
-  const sandbox = await mkdtemp(join(tmpdir(), "bos-antigravity-clean-"));
+  const sandbox = await mkdtemp(join(scratchRoot("gemini-antigravity-installer"), "bos-antigravity-clean-"));
   context.after(() => rm(sandbox, { recursive: true, force: true }));
   const home = join(sandbox, "home");
   const pluginsRoot = join(home, ".gemini", "config", "plugins");
@@ -141,7 +141,7 @@ test("Antigravity shell installer removes prior BOS entries and preserves unrela
 });
 
 test("Antigravity shell installer replaces broken current-product symlinks", async (context) => {
-  const sandbox = await mkdtemp(join(tmpdir(), "bos-antigravity-broken-"));
+  const sandbox = await mkdtemp(join(scratchRoot("gemini-antigravity-installer"), "bos-antigravity-broken-"));
   context.after(() => rm(sandbox, { recursive: true, force: true }));
   const home = join(sandbox, "home");
   const pluginsRoot = join(home, ".gemini", "config", "plugins");
@@ -160,7 +160,7 @@ test("Antigravity shell installer replaces broken current-product symlinks", asy
 });
 
 test("Antigravity preflight preserves existing plugins when any active source is malformed", async (context) => {
-  const sandbox = await mkdtemp(join(tmpdir(), "bos-antigravity-preflight-"));
+  const sandbox = await mkdtemp(join(scratchRoot("gemini-antigravity-installer"), "bos-antigravity-preflight-"));
   context.after(() => rm(sandbox, { recursive: true, force: true }));
   const fakeRepository = join(sandbox, "repository");
   const scriptsRoot = join(fakeRepository, "scripts");
@@ -280,7 +280,7 @@ test("Antigravity preflight preserves existing plugins when any active source is
 });
 
 test("Antigravity preflight preserves existing plugins when disabled inventory is malformed", async (context) => {
-  const sandbox = await mkdtemp(join(tmpdir(), "bos-antigravity-disabled-preflight-"));
+  const sandbox = await mkdtemp(join(scratchRoot("gemini-antigravity-installer"), "bos-antigravity-disabled-preflight-"));
   context.after(() => rm(sandbox, { recursive: true, force: true }));
   const fakeRepository = join(sandbox, "repository");
   const scriptsRoot = join(fakeRepository, "scripts");

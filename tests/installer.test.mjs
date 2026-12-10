@@ -12,7 +12,7 @@ import {
   stat,
   writeFile
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import {
@@ -1050,7 +1050,7 @@ test("unsafe target outside selected home is rejected", async t => {
     inspectInstallation({
       home,
       product: "bos",
-      target: join(tmpdir(), "outside-bos")
+      target: join(scratchRoot("installer"), "outside-bos")
     }),
     /Target must be the marketplace product directory/
   );

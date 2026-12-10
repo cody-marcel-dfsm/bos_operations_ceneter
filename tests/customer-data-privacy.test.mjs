@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
-import {tmpdir} from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import {join, relative} from "node:path";
 import test from "node:test";
 import crypto from "node:crypto";
@@ -160,7 +160,7 @@ test("native CPU profiles receive complete text checks while malformed or opaque
   for (const bytes of [Buffer.from([0xff]), Buffer.from("hidden\0bytes"), Buffer.from("{}"), Buffer.from("not a profile")]) {
     assert.equal(isCpuProfileTextArtifact("fixture.cpuprofile", bytes), false);
   }
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-cpu-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-cpu-"));
   const path = join(directory, "fixture.cpuprofile"), opaque = join(directory, "opaque.cpuprofile");
   profile.nodes[0].callFrame.functionName = ["person", "production-domain.invalidated"].join("@");
   try {
@@ -178,7 +178,7 @@ test("CPU profile privacy retains escaped and overwritten strings plus original 
   assert(cpuProfilePrivacyText(raw).startsWith(raw + "\n"));
   assert(customerDataFindings(cpuProfilePrivacyText(raw), "fixture.cpuprofile", new Set([sha256("starttime 1e 000")]))
     .some(value => value.includes("identifier digest")));
-  const directory = await mkdtemp(join(tmpdir(), "boc-profile-strings-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-profile-strings-"));
   const paths = ["escaped", "overwritten", "safe", "phone"].map(name => join(directory, name + ".cpuprofile"));
   const address = ["person", "production-domain.invalidated"].join("@").replace("@", "\\u0040");
   const encoded = raw.replace('"functionName":"synthetic"', `"functionName":"${address}"`);
@@ -199,7 +199,7 @@ test("CPU profile privacy retains escaped and overwritten strings plus original 
 });
 
 test("privacy archive collection retains text and opaque binary admission", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-archive-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-archive-"));
   const path = join(directory, "fixture.zip");
   try {
     await writeFile(path, createDeterministicZip([
@@ -228,7 +228,7 @@ test("proposed text drafts require a known source type and valid control-free UT
 });
 
 test("operational output is strict UTF-8 text and retains complete privacy checks", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-operational-privacy-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-operational-privacy-"));
   const paths = [];
   try {
     for (const extension of operationalSuffixes) {
@@ -258,7 +258,7 @@ test("operational output is strict UTF-8 text and retains complete privacy check
 });
 
 test("terminal color output preserves raw evidence and checks rendered and escaped identifier values", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-terminal-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-terminal-"));
   const address = ["person", "production-domain.invalidated"].join("@");
   const phone = ["202", "867", "5309"].join("-");
   const color = value => value.slice(0, 3) + "\x1b[36;1m" + value.slice(3) + "\x1b[0m";
@@ -280,7 +280,7 @@ test("terminal color output preserves raw evidence and checks rendered and escap
 });
 
 test("multi-record operational JSON inspects escaped strings and duplicate members without losing raw evidence", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-operational-records-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-operational-records-"));
   const address = ["person", "production-domain.invalidated"].join("@");
   const phone = ["202", "867", "5309"].join("-");
   const phrase = "synthetic blocked operational phrase";
@@ -337,7 +337,7 @@ test("multi-record operational JSON inspects escaped strings and duplicate membe
 });
 
 test("archived operational records use the same escaped-value and strict-byte policy", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-record-archive-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-record-archive-"));
   const path = join(directory, "records.zip");
   const encoded = JSON.stringify(["person", "production-domain.invalidated"].join("@")).replace("@", "\\u0040");
   try {
@@ -354,7 +354,7 @@ test("archived operational records use the same escaped-value and strict-byte po
 });
 
 test("malformed record recovery cannot consume later valid escaped values", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-record-recovery-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-record-recovery-"));
   const address = ["person", "production-domain.invalidated"].join("@");
   const phone = ["202", "867", "5309"].join("-");
   const phrase = "synthetic blocked record recovery";
@@ -611,7 +611,7 @@ test("own HTTP GitHub check-run metadata verifies nested PR IDs while preserving
 });
 
 test("privacy scanner includes untracked candidates and rejects unreviewed binaries", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-gate-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-gate-"));
   const candidate = join(directory, "customer-screenshot.png");
   await writeFile(candidate, Buffer.from("unreviewed-binary-fixture"));
   try {
@@ -625,7 +625,7 @@ test("privacy scanner includes untracked candidates and rejects unreviewed binar
 });
 
 test("privacy scanner reads text logs and diffs instead of rejecting them as binaries", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-text-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-text-"));
   const candidates = ["workflow-output.log", "workflow-output.diff", "workflow-output.patch"]
     .map((name) => join(directory, name));
   try {
@@ -641,7 +641,7 @@ test("privacy scanner reads text logs and diffs instead of rejecting them as bin
 
 test("fixture privacy scope requires explicit paths and retains customer and binary rejection", async () => {
   await assert.rejects(fixturePrivacyFailures([]), /nonempty bounded/);
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-fixtures-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-fixtures-"));
   const text = join(directory, "synthetic.md.proposed"), binary = join(directory, "synthetic.mjs.proposed");
   try {
     await writeFile(text, ["person", "production-domain.invalidated"].join("@"));
@@ -671,7 +671,7 @@ test("millisecond timing values leave the phone check while phones under other k
 });
 
 test("operational evidence byte counts pass the complete file scan while a phone value fails", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-bytes-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-bytes-"));
   const counts = join(directory, "resources.stdout.log"), phone = join(directory, "contact.stdout.log");
   try {
     await writeFile(counts, JSON.stringify({host:{cpus:8,free_bytes:4877 * 2 ** 20,total_bytes:15756 * 2 ** 20},reserve_bytes:2 * 2 ** 30})+"\n");
@@ -724,7 +724,7 @@ test("TAP metadata recognition preserves contact, malformed, email and digest ch
 });
 
 test("complete operational-file scanning recognizes split TAP byte counts and rejects contacts", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "boc-privacy-tap-bytes-"));
+  const directory = await mkdtemp(join(scratchRoot("customer-data-privacy"), "boc-privacy-tap-bytes-"));
   const counts = join(directory, "resources.stdout.log"), contact = join(directory, "contact.stdout.log");
   const value = String(4827 * 10 ** 6 + 744560);
   try {

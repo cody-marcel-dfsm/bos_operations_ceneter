@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 
 import {
   assertIndependentProductsReady,
@@ -24,7 +24,7 @@ const dependency = {
 };
 
 async function packageRoot(context, { tools = dependency.required_runtime_verification_tools } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "independent-product-"));
+  const root = await mkdtemp(join(scratchRoot("independent-product-dependencies"), "independent-product-"));
   context.after(() => rm(root, { recursive: true, force: true }));
   for (const skill of dependency.required_skills) {
     await mkdir(join(root, "skills", skill), { recursive: true });

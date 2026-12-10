@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
@@ -770,7 +770,7 @@ test("review outreach is limited to consented existing families", async () => {
 });
 
 test("SendGrid client trace validates the governed 229-recipient acceptance path", async () => {
-  const temporary = await mkdtemp(join(tmpdir(), "sendgrid-client-trace-"));
+  const temporary = await mkdtemp(join(scratchRoot("package-model"), "sendgrid-client-trace-"));
   try {
     const tracePath = join(temporary, "trace.json");
     const metrics = (requested, suppressed, prepared, accepted, delivered) => ({
@@ -1286,7 +1286,7 @@ test("camp enrollment reports render the accepted weekly image and deduped famil
     `${root}/source/verticals/education-center/education-center-class-operations/scripts/render_week_calendar.py`;
   await access(renderer);
 
-  const temporary = await mkdtemp(join(tmpdir(), "camp-roster-calendar-"));
+  const temporary = await mkdtemp(join(scratchRoot("package-model"), "camp-roster-calendar-"));
   try {
     const input = join(temporary, "week.json");
     const output = join(temporary, "week.svg");
@@ -1567,7 +1567,7 @@ test("Bright Horizons report prompts deterministically generate the reimbursemen
 });
 
 test("Bright Horizons builder validates the distributed template and reimbursement totals", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "bos-bh-invoice-"));
+  const directory = await mkdtemp(join(scratchRoot("package-model"), "bos-bh-invoice-"));
   const inputPath = join(directory, "input.json");
   await writeFile(inputPath, JSON.stringify({
     date_submitted: "2026-08-11",

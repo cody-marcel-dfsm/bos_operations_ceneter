@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { defaultTargets, runTests } from "../scripts/run-tests.mjs";
+import { defaultBase, defaultTargets, runTests } from "../scripts/run-tests.mjs";
 import { temporaryDirectory } from "./helpers/temporary-directory.mjs";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -53,7 +52,6 @@ async function assertOnlySentinel(root) {
 const cleanTest = `
 import test from "node:test";
 import { writeFile, mkdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { temporaryDirectory } from ${JSON.stringify(helperUrl)};
 test("clean", async t => {
@@ -61,7 +59,7 @@ test("clean", async t => {
   await mkdir(join(directory, "nested", "deeper"), { recursive: true });
   await writeFile(join(directory, "nested", "deeper", "image.png"), "png");
   if (process.env.NODE_DISABLE_COMPILE_CACHE !== "1") throw new Error("compile cache is enabled");
-  if (process.env.TMPDIR !== tmpdir()) throw new Error("TMPDIR is not the temporary directory");
+  if (!process.env.TMPDIR?.includes("/Vault/tmp/tr/t")) throw new Error("TMPDIR is not the run's Vault/tmp/tr directory");
 });
 `;
 
@@ -85,7 +83,7 @@ import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { temporaryDirectory } from ${JSON.stringify(helperUrl)};
 for (const outcome of ["passes", "fails"]) test(outcome, async t => {
-  const directory = await temporaryDirectory(t, outcome + "-");
+  const directory = await temporaryDirectory(t, "helper-" + outcome + "-");
   await mkdir(join(directory, "a", "b"), { recursive: true });
   await writeFile(join(directory, "a", "b", ".hidden"), "x");
   if (outcome === "fails") throw new Error("deliberate failure");
@@ -96,6 +94,9 @@ for (const outcome of ["passes", "fails"]) test(outcome, async t => {
   assert.notEqual(result.code, 0);
   assert.match(result.stdout, /deliberate failure/);
   await assertOnlySentinel(root);
+  // The helper's directories live in the one checkout's Vault/tmp/temporary-directory/ and are gone.
+  const scratch = join(defaultBase(), "..", "temporary-directory");
+  assert.deepEqual((await readdir(scratch)).filter(name => /^helper-(passes|fails)-/u.test(name)), []);
 });
 
 test("the runner passes a clean run, disables the compile cache and keeps the caller's TMPDIR", async t => {
@@ -105,6 +106,7 @@ test("the runner passes a clean run, disables the compile cache and keeps the ca
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.doesNotMatch(result.stderr, /left/);
   await assertOnlySentinel(root);
+  assert.match(defaultBase(), /\/Vault\/tmp\/tr$/u);
 });
 
 test("the runner fails a run that leaks and names every entry, dotfiles included", async t => {
@@ -113,11 +115,10 @@ test("the runner fails a run that leaks and names every entry, dotfiles included
     "leak.test.mjs": `
 import test from "node:test";
 import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 test("passes but leaks", async () => {
-  await mkdtemp(join(tmpdir(), "leaked-"));
-  await writeFile(join(tmpdir(), ".hidden-leak"), "x");
+  await mkdtemp(join(process.env.TMPDIR, "leaked-"));
+  await writeFile(join(process.env.TMPDIR, ".hidden-leak"), "x");
 });
 `
   });
@@ -141,14 +142,8 @@ test("the runner fails a failing run that leaks nothing", async t => {
 });
 
 test("the runner fails when node --test cannot start and removes its directory", async t => {
-  const root = await callerRoot(t), previous = process.env.TMPDIR, messages = [];
-  process.env.TMPDIR = root;
-  let status;
-  try {
-    status = await runTests(["unused.test.mjs"], { node: join(repositoryRoot, "missing", "node"), stdio: "ignore", log: message => messages.push(message) });
-  } finally {
-    if (previous === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = previous;
-  }
+  const root = await callerRoot(t), messages = [];
+  const status = await runTests(["unused.test.mjs"], { node: join(repositoryRoot, "missing", "node"), stdio: "ignore", base: root, log: message => messages.push(message) });
   assert.equal(status, 1);
   assert.match(messages.join("\n"), /could not start node --test/);
   await assertOnlySentinel(root);
