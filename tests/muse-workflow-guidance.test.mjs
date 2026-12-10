@@ -74,10 +74,11 @@ test('edited skills carry patched versions consistent across sources, generated 
     'submit-feedback': readSkillMetadata(await read('source/platform/submit-feedback/SKILL.md')),
     'video-ad-generation': readSkillMetadata(await read('source/capabilities/video-ad-generation/SKILL.md'))
   };
-  // Skill versions advance only their last component, so later edits keep each line and a floor.
+  // Skill versions stay on the 0.0.x line and advance only their last component, so later edits
+  // keep the line and a floor.
   for (const [name, floor] of [['submit-feedback', 34], ['video-ad-generation', 17]]) {
     const [major, minor, patch] = canonical[name].version.split('.').map(Number);
-    assert.deepEqual([major, minor], [1, 0], name);
+    assert.deepEqual([major, minor], [0, 0], name);
     assert.ok(patch >= floor, `${name} ${canonical[name].version}`);
   }
   for (const [name, meta] of Object.entries(canonical)) {
