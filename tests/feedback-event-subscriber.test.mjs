@@ -3,7 +3,7 @@
 // protocol behavior only, never live service availability or native host wake.
 import assert from "node:assert/strict";
 import {mkdtemp,writeFile,readFile,rm,mkdir,readdir} from "node:fs/promises";
-import {scratchRoot} from "./helpers/scratch.mjs";
+import {compactScratch} from "./helpers/scratch.mjs";
 import {join} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {realpath} from "node:fs/promises";
@@ -24,8 +24,8 @@ const project=new URL("../",import.meta.url).pathname;
 const until=async(predicate,limit=600)=>{for(let n=0;n<limit;n++){if(await predicate())return;await delay(10);}throw Error("Synthetic subscriber condition timed out");};
 
 async function subscriber(t,options={}){
-  const root=await mkdtemp(join(scratchRoot("event-subscriber"),"fs-"));
-  const s=await standIn(t,root),credential=join(root,"credential");await writeFile(credential,secret,{mode:0o600});
+  const root=compactScratch("hs");
+  const s=await standIn(t,root),credential=join(root,"credential.txt");await writeFile(credential,secret,{mode:0o600});
   const fetchImpl=(url,init)=>new Promise((resolve,reject)=>{const req=request(url,{method:init.method,headers:init.headers,ca:s.cert,signal:init.signal},async res=>{
     const chunks=[];for await(const chunk of res)chunks.push(chunk);resolve(new Response(Buffer.concat(chunks),{status:res.statusCode,headers:res.headers}));});req.on("error",reject);req.end(init.body);});
   class TrustedLoopbackSocket extends WebSocket{constructor(url,protocols,init){super(url,protocols,{...init,ca:s.cert});}}
@@ -142,10 +142,10 @@ test("revocation, credential change and registration lifetime end retire with a 
 });
 
 test("installed discussion-subscribe: subscriber mode plans no hook and its stdout wakes once per committed event",async t=>{
-  const temporary=await realpath(await mkdtemp(join(scratchRoot("event-subscriber"),"fi-")));t.after(()=>rm(temporary,{recursive:true,force:true}));
+  const temporary=await realpath(compactScratch("hs"));t.after(()=>rm(temporary,{recursive:true,force:true}));
   // Keep the installed host directly under Vault/tmp: CI checkout prefixes can
   // otherwise exceed the protected bridge's portable Unix socket path limit.
-  const root=await realpath(await mkdtemp(join(scratchRoot("event-subscriber"),"h")));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await realpath(compactScratch("hs"));t.after(()=>rm(root,{recursive:true,force:true}));
   assert(Buffer.byteLength(join(root,"run","0".repeat(16)))<=103,"Installed subscriber fixture requires a compact private socket root");
   // The canonical checkout is the install source, read in place; its published history is an
   // in-process fake Git world (no repository is created) injected as the installer's runner.

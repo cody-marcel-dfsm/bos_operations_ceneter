@@ -5,6 +5,7 @@
 // created or changed.
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,4 +17,18 @@ export function scratchRoot(workflow) {
   const directory = join(dirname(common), "Vault", "tmp", workflow);
   mkdirSync(directory, { recursive: true });
   return directory;
+}
+
+// A fresh, compact directory Vault/tmp/<workflow>/<four characters> for fixtures that bind
+// private sockets: with a two-character workflow name a CI checkout prefix such as
+// /home/runner/work/<repository>/<repository>/ still leaves "<directory>/run/<16 characters>"
+// within the 103-byte AF_UNIX path budget.
+export function compactScratch(workflow) {
+  if (!/^[a-z]{2}$/u.test(workflow ?? "")) throw new Error("A two-letter workflow name is required");
+  const parent = scratchRoot(workflow);
+  for (;;) {
+    const directory = join(parent, randomBytes(3).toString("base64url").toLowerCase().replace(/[^a-z0-9]/gu, "x"));
+    try { mkdirSync(directory, { mode: 0o700 }); return directory; }
+    catch (error) { if (error.code !== "EEXIST") throw error; }
+  }
 }
