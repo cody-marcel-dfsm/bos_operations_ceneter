@@ -1,0 +1,189 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Notification-host tests synchronize frame processing through feed-drained events, retirement through its durable completion, concurrent waiting through the gated write and one setImmediate turn, and reconnect through a test-fired timer. Fixed sleeps and clock-based polling no longer pace these tests; existing queue, cursor, retirement and IPC assertions remain.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Migrated test working directories reside beneath the canonical checkout's Vault/tmp workflow directories, resolved through read-only Git common-directory discovery, and each allocated working directory is removed when its test ends. Workflow names support up to 48 characters; compact socket fixtures use the specified two-letter workflows.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The runner creates a fresh Vault/tmp/tr/t* TMPDIR for each run, preserves caller-owned directories, disables compile-cache writes, reports and fails on every leftover entry including dotfiles, and removes its directory after success, failure or spawn error. Its base override supports isolated runner tests.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The systemTemporaryUse guard scans test sources, helpers and scripts/run-tests.mjs for the proposed system-temporary acquisition forms, permits synthetic path data and checkout-local TMPDIR values, detects representative former offending sources at commit 0330b31186823dcf26f61adb0904b5d0e71fd6c9, and accepts their repaired counterparts.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Notification and reviewer socket fixtures remain within the portable socket-path budget under the stated CI checkout prefix, retaining private IPC and existing path-limit rejection checks. Production temporary-directory selection and host behavior remain unchanged.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Native-auth Python fixtures allocate and clean up directories beneath Vault/tmp/native-auth-acceptance. Their Node wrapper executes the Python suite and requires a successful process, a positive test count and complete success without skips, expected failures or unexpected successes; these synthetic results make no live native-authentication claim.",
+      "id": "A6"
+    },
+    {
+      "criterion": "The Muse workflow-guidance version assertion requires the owner-approved 0.0.x skill line, retaining last-component floors of 34 for submit-feedback and 17 for video-ad-generation. Existing canonical/generated version, dependency, release-manifest, guidance and isolation assertions remain. The former 1.0.x expectation fails against the restarted metadata and the corrected expectation passes; this correction changes no skill or package version.",
+      "id": "A7"
+    }
+  ],
+  "base": "7a277c997fec35d0c34f97d67b58f2491b2f2a0f",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md"
+  ],
+  "replaces": "9125efaa9505adf3eedc3a867682657d542677c3fbf49fade6c262096b4fb334",
+  "scope": [
+    "scripts/run-tests.mjs",
+    "tests/helpers/scratch.mjs",
+    "tests/helpers/temporary-directory.mjs",
+    "tests/binary-file-transfer.test.mjs",
+    "tests/bos-client-dependency-contract.test.mjs",
+    "tests/bos-foundation-connection.test.mjs",
+    "tests/bos-reviewed-case-evaluation.test.mjs",
+    "tests/claude-installer.test.mjs",
+    "tests/client-runtime-verification.test.mjs",
+    "tests/context-selection.test.mjs",
+    "tests/customer-data-privacy.test.mjs",
+    "tests/customer-settings-persistence.test.mjs",
+    "tests/developer-link.test.mjs",
+    "tests/document-cache.test.mjs",
+    "tests/gemini-antigravity-installer.test.mjs",
+    "tests/independent-product-dependencies.test.mjs",
+    "tests/installer.test.mjs",
+    "tests/isolated-test-cohort.test.mjs",
+    "tests/journey-contract-cache.test.mjs",
+    "tests/journey-discovery.test.mjs",
+    "tests/journey-notifications.test.mjs",
+    "tests/journey-package-parity.test.mjs",
+    "tests/marketplace-native.test.mjs",
+    "tests/marketplace-reviewer-host.test.mjs",
+    "tests/marketplace-reviewer-preferences.test.mjs",
+    "tests/muse-workflow-guidance.test.mjs",
+    "tests/native-auth-acceptance.test.mjs",
+    "tests/native-callback-continuation.test.mjs",
+    "tests/native_auth_acceptance_test.py",
+    "tests/no-temporary-git-repositories.test.mjs",
+    "tests/notification-host.test.mjs",
+    "tests/notification-transport-acceptance.test.mjs",
+    "tests/package-model.test.mjs",
+    "tests/plugin-settings-cache.test.mjs",
+    "tests/portable-clean-install.test.mjs",
+    "tests/product-mcp-contract.test.mjs",
+    "tests/security-artifact-output.test.mjs",
+    "tests/shared-cache-consumer.test.mjs",
+    "tests/test-temp-cleanup.test.mjs"
+  ],
+  "seal": "0dcbf241f1cf056607e863ca4815d0ef353a357672619c56ac5f97e59d3424bd",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-10T17:29:03Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A2",
+        "A4"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Prove the acquisition guard, permitted examples and historical fail-before/current-pass reproduction while preserving the existing single-repository guard.",
+      "target": "tests/no-temporary-git-repositories.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Exercise event-driven processing, durable retirement, controlled reconnect and protected socket boundaries.",
+      "target": "tests/notification-host.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A5"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify compact checkout-local reviewer fixtures preserve private IPC and path-length behavior.",
+      "target": "tests/marketplace-reviewer-host.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A3"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Exercise helper cleanup and runner success, failure, leak reporting, caller preservation and spawn-error cleanup.",
+      "target": "tests/test-temp-cleanup.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A6"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "Run the Python custody and semantics regressions through node-complete with strict complete-success requirements.",
+      "target": "tests/native-auth-acceptance.test.mjs"
+    },
+    {
+      "covers": [
+        "A5"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "Retain focused installer compatibility coverage for the unchanged notification host.",
+      "target": "tests/notification-host-installer.test.mjs"
+    },
+    {
+      "covers": [
+        "A2"
+      ],
+      "id": "T7",
+      "layer": "unit",
+      "purpose": "Verify package-model fixtures continue to work from checkout-local scratch directories.",
+      "target": "tests/package-model.test.mjs"
+    },
+    {
+      "covers": [
+        "A2"
+      ],
+      "id": "T8",
+      "layer": "unit",
+      "purpose": "Verify migrated privacy fixtures preserve their existing detection and isolation assertions.",
+      "target": "tests/customer-data-privacy.test.mjs"
+    },
+    {
+      "covers": [
+        "A7"
+      ],
+      "id": "T9",
+      "layer": "unit",
+      "purpose": "Verify the corrected skill-version line and retained patch floors alongside canonical/generated guidance, dependency and manifest consistency.",
+      "target": "tests/muse-workflow-guidance.test.mjs"
+    }
+  ],
+  "title": "Use event-driven notification tests and checkout-local test scratch directories",
+  "verdict": "APPROVED"
+}
