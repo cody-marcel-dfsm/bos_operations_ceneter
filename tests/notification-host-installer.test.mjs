@@ -29,6 +29,28 @@ function ownedChild(children,args){
   state.stop=async()=>{if(state.closed)return;child.kill("SIGTERM");await state.done;assert.ok(state.closed,"Owned installed host did not close after termination");};
   return state;
 }
+// Helper cases. Each child is an inline Node program whose output is sequenced by its own stdin,
+// so readiness is observed purely from events.
+const childProgram=text=>["--input-type=module","-e",text];
+test("owned-child readiness resolves only on a complete started line split across stdout chunks", async t => {
+  const children=[];t.after(()=>Promise.all(children.map(child=>child.stop())));
+  const owned=ownedChild(children,childProgram(`process.stdout.write('{"ready":false}\\n{"star');
+    process.stdin.once("data",()=>{process.stdout.write('ted":true}\\n');});`));
+  let resolved=false;const ready=owned.ready().then(()=>{resolved=true;});
+  await new Promise(resolve=>owned.child.stdout.once("data",resolve));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(resolved,false,"a partial line must not count as readiness");
+  owned.child.stdin.write("next\n");await ready;assert.equal(resolved,true);
+  await owned.stop();assert.equal(owned.closed,true);assert.equal(owned.signal,"SIGTERM");
+});
+test("owned-child readiness rejects with diagnostics when the child exits or fails to spawn first", async t => {
+  const children=[];t.after(()=>Promise.all(children.map(child=>child.stop())));
+  const exited=ownedChild(children,childProgram(`process.stderr.write("synthetic startup failure");process.stdout.write('{"started":false}\\n');process.exit(3);`));
+  await assert.rejects(exited.ready(),error=>/exited before readiness/u.test(error.message)&&/synthetic startup failure/u.test(error.message)&&/"code":3/u.test(error.message));
+  const scratch=compactScratch("hi");t.after(()=>rm(scratch,{recursive:true,force:true}));
+  const missing=ownedChild(children,[join(scratch,"missing-entry.mjs")]);
+  await assert.rejects(missing.ready(),/exited before readiness|failed to start/u);
+});
 test("immutable published host closure installs atomically, verifies modes and preserves native lifecycle custody", async t => {
   const temporary = await realpath(compactScratch("hi")),children=[];
   t.after(async()=>{const outcomes=await Promise.allSettled(children.map(child=>child.stop()));const failure=outcomes.find(row=>row.status==="rejected");if(failure)throw failure.reason;await rm(temporary,{recursive:true,force:true});});
