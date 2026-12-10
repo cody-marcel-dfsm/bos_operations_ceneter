@@ -1,0 +1,98 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Readiness resolves from a complete stdout JSON line with started:true, including lines split across stdout chunks, and rejects with diagnostics on spawn failure or closure before readiness.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Owned-child cleanup sends SIGTERM to a running child and awaits its close event; readback failures stop the child before reporting captured stderr.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The installer test contains no setTimeout or delay use and preserves its installation, verification, lifecycle, and confidentiality assertions.",
+      "id": "A3"
+    },
+    {
+      "criterion": "All three selected test files pass under Vitr's current pinned candidate runner, with socket fixtures within platform path limits.",
+      "id": "A4"
+    }
+  ],
+  "base": "dbf0da0b8bf0f0f550f4de434c934c5554ecacd9",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The proposal identifies the governing documents and relevant sections."
+      ],
+      "affected_paths": [],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal describes the test repair without identifying the governing documents or sections it follows.",
+      "required_behavior": "Cite AGENTS.md sections on focused bug-fix validation and validation delivery limits, and the constitution's evidence-based approval principle.",
+      "risk": "low",
+      "state": "open",
+      "summary": "The proposal omits governing-design citations."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "tests/notification-host-installer.test.mjs",
+    "tests/marketplace-reviewer-host.test.mjs",
+    "tests/notification-host.test.mjs",
+    "source/host-runtime/bos-journey-notifications/muse-companion-cli.mjs",
+    "tools/vitr.pin"
+  ],
+  "scope": [
+    "tests/notification-host-installer.test.mjs"
+  ],
+  "seal": "bcb18fe60d8859f736376fec5874df2320f626b5b9a73b4485ffceaf3bd69d86",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-10T17:05:59Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise event-driven readiness and termination, retain installer lifecycle coverage, and add deterministic helper cases for fragmented readiness and startup failure. Preserve actual fail-before/pass-after evidence for the former polling failure.",
+      "target": "tests/notification-host-installer.test.mjs"
+    },
+    {
+      "covers": [
+        "A4"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify reviewer socket startup, path limits, protected permissions, and cleanup in the candidate environment.",
+      "target": "tests/marketplace-reviewer-host.test.mjs"
+    },
+    {
+      "covers": [
+        "A4"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify companion IPC and socket path compatibility in the candidate environment.",
+      "target": "tests/notification-host.test.mjs"
+    }
+  ],
+  "title": "Event-driven installed notification host readiness",
+  "verdict": "APPROVED"
+}
