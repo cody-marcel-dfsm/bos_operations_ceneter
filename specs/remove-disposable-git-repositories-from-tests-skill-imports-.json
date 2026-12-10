@@ -1,47 +1,47 @@
 {
   "acceptance": [
     {
-      "criterion": "Tests and repository-owned tools create no Git repository, clone, bare repository or additional worktree. A deterministic guard scans tests/, scripts/ and tools/, including extensionless shebang scripts, detects existing direct and wrapper-based creation forms and git+ package URLs, and rejects real-Git commit, tag and configuration writes in tests. Negative fixtures prove detection, permitted read-only forms remain accepted, and original offending sources provide a fail-before/pass-after reproduction.",
+      "criterion": "Tests and repository-owned tools create no Git repository, clone, bare repository or additional Git worktree. A deterministic guard scans tests/, scripts/ and tools/, including extensionless shebang scripts, and detects direct, wrapper and shell creation forms, including git worktree add and git+ package URLs. In tests it also rejects real-Git commit, tag and configuration writes through direct, wrapper and shell forms. Negative fixtures prove detection, permitted reads remain accepted, and original offending sources provide fail-before/pass-after reproduction.",
       "id": "A1"
     },
     {
-      "criterion": "Git-dependent modules accept explicit injected runners while ordinary execution defaults to real Git. The test-only fake provides content-addressed Git objects, refs, remotes, history and an in-memory working tree, preserves binary output and failure status, rejects unsupported commands, and supports the release tool through a JSON-backed CLI.",
+      "criterion": "Git-dependent modules accept explicit injected runners while ordinary execution defaults to real Git. The test-only fake provides content-addressed Git objects, refs, remotes, history and an in-memory working tree, preserves binary output and failure status, rejects unsupported commands and supports the release tool through a JSON-backed CLI.",
       "id": "A2"
     },
     {
-      "criterion": "Rewritten tests retain marketplace provenance, package-byte and mode checks, publication-history rejection, installed-validator behavior, version-history checks and privacy/archive coverage. Fixtures use synthetic identities; execution of canonical validators remains exercised.",
+      "criterion": "Rewritten tests retain marketplace provenance, package-byte and mode checks, publication-history rejection, installed-validator execution, version-history enforcement and privacy/archive coverage. Fixtures use synthetic identities and continue exercising canonical validators.",
       "id": "A3"
     },
     {
-      "criterion": "Skill fetching validates the immutable HTTPS pin before execution, resolves the canonical checkout, and fetches into its object database using --no-tags and --no-write-fetch-head, without depth or a destination ref. Existing transport restrictions, credential isolation, hook suppression, finite deadlines and content-validation bounds remain effective.",
+      "criterion": "Skill fetching validates the immutable credential-free HTTPS pin before execution, resolves the canonical checkout and fetches into its object database using --no-tags and --no-write-fetch-head, without depth or a destination ref. Every import Git command isolates global/system configuration, suppresses hooks and terminal prompts, strips caller askpass, SSH, proxy-command and injected Git configuration variables, and retains finite deadlines and content bounds. Before fetching, expanded local configuration is read without modification and any URL rewrite, http.* setting, credential setting, core.askPass or core.gitProxy causes refusal. Fetch admits only HTTPS, explicitly refuses file/ext and resets credential.helper and http.extraHeader.",
       "id": "A4"
     },
     {
-      "criterion": "Successful, failed and timed-out imports leave HEAD, refs, index, working files, repository configuration, shallow state and FETCH_HEAD unchanged. No importer cleanup removes shared objects. Exact commit/release/version checks, inventory and mode checks, unsafe-entry rejection, authored-work preservation and replacement rollback remain enforced.",
+      "criterion": "Successful, failed, refused and timed-out imports leave HEAD, refs, index, working files, repository configuration, shallow state and FETCH_HEAD unchanged. No importer cleanup removes shared objects. Exact commit/release/version checks, inventory and mode checks, unsafe-entry rejection, authored-work preservation and replacement rollback remain enforced. The private Import and custody design records the amended object-store and transport-isolation contract.",
       "id": "A5"
     },
     {
-      "criterion": "Every Git invocation in tools/release.py uses the injectable runner. Tests exercise production release logic and preserve clean canonical-main admission, remote identity checks, candidate/version/receipt validation, deterministic safety checks, exact release-ref publication, CI-result checking, leased main publication and read-back, including failure and concurrent-remote-change cases.",
+      "criterion": "Every Git invocation in tools/release.py uses the injectable runner. Tests exercise production release logic and preserve clean canonical-main admission, remote identity checks, candidate/version/receipt validation, deterministic safety checks, exact release-ref publication, CI-result checking, leased main publication and read-back, including failures and concurrent remote changes.",
       "id": "A6"
     },
     {
-      "criterion": "Build-project tests exercise repository-owned classification, specification sealing and node-complete verdicts without synthetic repositories. Real node:test output proves passing tests are accepted and failed, cancelled, skipped, TODO and empty runs are rejected. Package wiring continues to select Vitr's deterministic build-context check.",
+      "criterion": "Build-project tests exercise repository-owned classification, specification sealing and node-complete verdicts without synthetic repositories. Real node:test output proves passing tests are accepted and failed, cancelled, skipped, TODO and empty runs are rejected. Package wiring continues selecting Vitr's deterministic build-context check.",
       "id": "A7"
     },
     {
-      "criterion": "Disposable test files are confined to Vault/tmp/<workflow>/ and use only .txt, .md or .json. Other fixture content remains in memory or is read from the canonical checkout without mutation. Installer, subscriber and bootstrap tests preserve custody, mode, tamper-rejection and lifecycle coverage without materializing another source tree or altering installed customer products. Private artifacts remain untracked and unpackaged.",
+      "criterion": "Disposable files tests write themselves remain under the canonical checkout's Vault/tmp/<workflow>/ and use .txt, .md or .json, with exactly three bounded fixture exceptions: the notification host installer's own installed closure used for custody and lifecycle tests; ZIP inputs required by the privacy scanner's filename-based archive decoding; and a Vitr bootstrap fixture containing the wrapper, pin, runner files and stub python3 required to exercise root-relative bootstrap behavior. Each fixture is confined to its workflow directory and removed at test completion. Other fixture content stays in memory or is read from canonical source without mutation. Socket-bearing host tests resolve the canonical checkout read-only through the run's Git directory. Tests create no additional source tree beyond those explicit output/bootstrap fixtures, alter no installed customer product and retain mode, tamper-rejection and lifecycle coverage. Private artifacts stay untracked and unpackaged.",
       "id": "A8"
     },
     {
-      "criterion": "tools/vitr.pin and its test assertion use commit 0e67deeb7b2b982f0a55f63e58c65f8da024ad53. tools/vitr check and tools/vitr test execute successfully with that installation without creating another repository. Candidate test execution uses the project's Git directory with a separate candidate working tree and index; tests perform no real-Git commits, tags or configuration writes. Runner integration exercises this checkout's guard test and an empty permitted fixture, preserving empty-run rejection.",
+      "criterion": "tools/vitr.pin and its assertion use commit 0e67deeb7b2b982f0a55f63e58c65f8da024ad53. tools/vitr check and tools/vitr test execute successfully with that installation without creating another repository. Candidate execution uses the project's Git directory with a separate plain candidate directory and candidate index, creating no Git worktree registration. Tests perform no real-Git commits, tags or configuration writes. Runner integration exercises this checkout's guard test and an empty permitted fixture, preserving empty-run rejection.",
       "id": "A9"
     },
     {
-      "criterion": "tools/vitr installs Vitr from https://github.com/cody-marcel-dfsm/vitr/archive/<pin>.tar.gz, never a Git package URL or clone. It reinstalls when the pin/runner marker differs or installed direct_url.json provenance is missing, unreadable, malformed or names another source; matching provenance and marker produce no installation. Installation failure exits 1 with the specified pin diagnostic and leaves the marker unchanged. Vitr and its bootstrap state remain maintainer-only and excluded from customer packages.",
+      "criterion": "tools/vitr installs Vitr from https://github.com/cody-marcel-dfsm/vitr/archive/<pin>.tar.gz, never a Git package URL or clone. It reinstalls when the pin/runner marker differs or direct_url.json provenance is missing, unreadable, malformed or names another source; matching provenance and marker produce no installation. Installation failure exits 1 with the specified pin diagnostic and leaves the marker unchanged. Vitr and bootstrap state remain maintainer-only and excluded from customer packages.",
       "id": "A10"
     }
   ],
-  "base": "465b7584716fc1dd7b3f086efd1ad88e308dd1db",
+  "base": "a477d3cde02c7e0b7edb709479c3cecb82e807e7",
   "change_class": "deep_bug_fix",
   "classifications": {
     "authentication": "none",
@@ -62,12 +62,14 @@
     "Vault/docs/design/versioned-skill-source-packages.md",
     "Vault/docs/issues/ISSUE_HISTORY.md",
     "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
     "Vault/decisions/2026-08-11-canonical-codex-marketplace-layout.md",
     "Vault/decisions/2026-08-29-codex-package-owned-mcp.md",
     "Vault/decisions/2026-09-08-product-owned-mcp-connections.md",
     "vitr.toml"
   ],
-  "replaces": "8dab18e46451d3202329c893e8fecf3f8d3d844f0e97b5461ad3d8d7a559de60",
+  "replaces": "4f116d27022c3d66ba05d720ea90ca545b78e10bffd248d66916de8402c45c97",
   "scope": [
     "tests/helpers/",
     "tests/no-temporary-git-repositories.test.mjs",
@@ -102,11 +104,11 @@
     "tools/vitr.pin",
     "Vault/docs/design/versioned-skill-source-packages.md"
   ],
-  "seal": "4f116d27022c3d66ba05d720ea90ca545b78e10bffd248d66916de8402c45c97",
+  "seal": "25e5c5370fc13db1de629e024e7de940d24761fe80c7f537d72e6318316efe51",
   "stamp": {
     "engine": "codex",
     "model": "gpt-6.1-sol",
-    "time": "2026-12-10T16:20:18Z",
+    "time": "2026-12-10T16:35:37Z",
     "vitr": "0.0.1.dev0"
   },
   "tests": [
@@ -118,7 +120,7 @@
       ],
       "id": "T1",
       "layer": "unit",
-      "purpose": "Prove prohibited-command detection, original-source reproduction, fake Git behavior and fixture confinement.",
+      "purpose": "Prove direct, wrapper, shell and git+ detection, original-source reproduction, fake Git behavior and fixture confinement.",
       "target": "tests/no-temporary-git-repositories.test.mjs"
     },
     {
@@ -172,7 +174,7 @@
       ],
       "id": "T6",
       "layer": "unit",
-      "purpose": "Preserve subscriber protocol, immutable installation custody and lifecycle checks.",
+      "purpose": "Preserve subscriber protocol, immutable installation custody and lifecycle checks without another source tree.",
       "target": "tests/feedback-event-subscriber.test.mjs"
     },
     {
@@ -184,7 +186,7 @@
       ],
       "id": "T7",
       "layer": "unit",
-      "purpose": "Verify restricted fetch arguments and unchanged repository state across success, failure and timeout; retain integrity, conflict and rollback checks.",
+      "purpose": "Verify exact fetch and protocol arguments, stripped environment, each expanded-local-config refusal, unchanged repository state across success, refusal, failure and timeout, and retained integrity, conflict and rollback checks.",
       "target": "tests/skill-import.test.mjs"
     },
     {
@@ -194,7 +196,7 @@
       ],
       "id": "T8",
       "layer": "unit",
-      "purpose": "Preserve immutable closure admission, modes, atomic installation, tamper detection and lifecycle custody.",
+      "purpose": "Preserve immutable closure admission, modes, atomic installation, tamper detection and actual installed-entrypoint lifecycle within the bounded fixture exception.",
       "target": "tests/notification-host-installer.test.mjs"
     },
     {
@@ -216,7 +218,7 @@
       ],
       "id": "T10",
       "layer": "unit",
-      "purpose": "Preserve privacy coverage, archive inspection, cache custody and negative security cases.",
+      "purpose": "Preserve privacy coverage, real archive inspection, cache custody and negative security cases using confined ZIP fixtures.",
       "target": "tests/privacy-coverage.test.mjs"
     },
     {
@@ -238,7 +240,7 @@
       ],
       "id": "T12",
       "layer": "unit",
-      "purpose": "Exercise production release control flow, receipt rejection, CI failures, remote identity, stale leases and exact read-back.",
+      "purpose": "Exercise production release control flow, receipt rejection, CI failures, remote identity, stale leases and exact read-back through injected Git.",
       "target": "tests/release-tool.test.mjs"
     },
     {
@@ -248,7 +250,7 @@
       ],
       "id": "T13",
       "layer": "unit",
-      "purpose": "Verify classification, sealing, deterministic build wiring and real node:test verdicts.",
+      "purpose": "Verify classification, sealing, deterministic build wiring and verdicts from real node:test output without synthetic repositories.",
       "target": "tests/build-project.test.mjs"
     },
     {
@@ -261,7 +263,7 @@
       ],
       "id": "T14",
       "layer": "unit",
-      "purpose": "Verify the pin, clone-free archive bootstrap, provenance-driven reinstall, matching-install no-op, failure semantics, runner integration and package isolation.",
+      "purpose": "Verify the pin, archive bootstrap, missing/unreadable/malformed/foreign provenance reinstall, matching-install no-op, installation failure semantics, real runner integration, fixture cleanup and package isolation.",
       "target": "tests/vitr-adoption.test.mjs"
     }
   ],
