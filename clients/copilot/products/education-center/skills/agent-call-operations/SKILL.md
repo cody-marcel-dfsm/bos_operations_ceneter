@@ -2,8 +2,8 @@
 name: agent-call-operations
 description: Find an Education Center lead and initiate one governed outbound Agent Call through the tenant-scoped BOS MCP. Use when an authorized adult staff member asks to call, phone, contact by voice, or start an AI or agent call to a lead, parent, guardian, trial family, or prospect, including requests that identify the lead by name or phone number.
 metadata:
-  version: "0.0.36"
-  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-settings-initialization\":\"0.0.36\",\"education-center-customer-initialization\":\"0.0.16\",\"education-center-service-routing\":\"0.0.36\"}"
+  version: "0.0.37"
+  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-settings-initialization\":\"0.0.37\",\"education-center-customer-initialization\":\"0.0.17\",\"education-center-service-routing\":\"0.0.37\"}"
 ---
 
 

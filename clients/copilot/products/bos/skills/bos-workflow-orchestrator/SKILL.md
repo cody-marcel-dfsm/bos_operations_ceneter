@@ -2,8 +2,8 @@
 name: bos-workflow-orchestrator
 description: Explain, compose, or operate governed deterministic workflows across the user's installed BOS service mesh, including ad hoc dynamic workflows created for the current objective. Use for multi-step or cross-service outcomes, custom journeys, requests to explain an organization's automation plugin, dependency resolution, approvals, recovery, and completion verification.
 metadata:
-  version: "0.0.24"
-  requires: "{\"bos-app-discovery\":\"0.0.19\",\"bos-mcp-client\":\"0.0.16\",\"bos-visual-output\":\"0.0.17\"}"
+  version: "0.0.25"
+  requires: "{\"bos-app-discovery\":\"0.0.20\",\"bos-mcp-client\":\"0.0.17\",\"bos-visual-output\":\"0.0.18\"}"
 ---
 
 
@@ -286,10 +286,14 @@ discovered lifecycle and preserve receipt-based recovery and effect approvals.
    identity for every step. Preserve the Router-to-PO-to-GO boundary for every
    mutation.
 4. Resolve platform prerequisites through current live-declared BOS operations.
+   Apply `bos-mcp-client`'s recovery ownership guidance using the same host BOS
+   binding and fresh scoped discovery. Keep authorized configuration repair
+   with its implementing owner and continue independent actionable steps.
 5. Obtain explicit user approval immediately before any setting, enablement, or
    connection mutation that was inferred or proposed. An unambiguous user
    instruction naming the exact target and value supplies approval for that
-   bounded action. Apply the mutation-safety contract from `bos-mcp-client`.
+   bounded action. Preserve that authorization through recovery for the same
+   target, value, and effects. Apply the mutation-safety contract from `bos-mcp-client`.
 6. Refresh context and live discovery after a platform state change. Resolve
    each domain step through live BOS discovery, then invoke the exact advertised
    deterministic HTTPS method and path using the current schema and the

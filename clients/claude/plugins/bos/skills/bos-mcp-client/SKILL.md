@@ -2,8 +2,8 @@
 name: bos-mcp-client
 description: Use first for every BOS API or connected-data request, including feedback reads. Resolve bos_get_context from the live host tool catalog and allow bounded tool startup before diagnosing missing access; then use the existing authenticated connection. Also handles BOS discovery, transport recovery, provider authorization and sign-out.
 metadata:
-  version: "0.0.16"
-  requires: "{\"bos-external-dependency-adapter\":\"0.0.16\"}"
+  version: "0.0.17"
+  requires: "{\"bos-external-dependency-adapter\":\"0.0.17\"}"
 ---
 
 
@@ -159,6 +159,28 @@ For `bos-identity-mcp/v2`, accept only context choices containing the opaque
 fields. Use the sole server-returned default for otherwise ambiguous roles in
 one selected organization/application/installation; an explicit lower-role
 choice remains task-local. Never persist the handle.
+
+## Recovery ownership
+
+Use the existing host BOS binding, obtain fresh authorized context, discover the
+selected app/provider operation, and follow its current status and exact recovery
+action. A successful context call establishes the current BOS identity; missing
+provider configuration or credentials in a local SDK does not invalidate it.
+Keep provider readiness, host transport readiness, and identity state distinct.
+
+Carry the user's existing authorization through necessary routine recovery.
+For authorized implementation, the implementing agent owns configuration and
+credential-wiring repair in the owning repository through its existing
+infrastructure identity and managed-credential mechanisms. Preserve this
+repository's server-handoff boundary and host/server credential custody;
+customer runtime skills receive no credentials. Current host or service results
+determine whether direct user consent or secure credential entry is required.
+
+Preserve the affected request and continue independently authorized actionable
+work during recovery. Report the exact failed operation and returned recovery
+requirement, scoped to the affected path. A status-only request supplies no
+configuration-mutation authority. Existing denials, revocation, tenant scope,
+mutation confirmation, and service-owned reconciliation remain binding.
 
 ## External dependent-product authentication handoff
 

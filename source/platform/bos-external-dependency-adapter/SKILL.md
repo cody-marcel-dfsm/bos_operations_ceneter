@@ -2,7 +2,7 @@
 name: bos-external-dependency-adapter
 description: Provide the installed BOS product's authenticated dependency seam to external BOS-family plugins without giving those plugins tokens, context handles, authority selectors, or a second connection.
 metadata:
-  version: "0.0.16"
+  version: "0.0.17"
   requires: "{}"
 ---
 

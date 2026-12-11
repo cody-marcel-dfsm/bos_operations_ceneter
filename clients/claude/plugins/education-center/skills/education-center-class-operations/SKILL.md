@@ -2,8 +2,8 @@
 name: education-center-class-operations
 description: Handle Education Center class rosters, schedules, capacity, camp enrollment reports, family contact rosters, and camp-assignment scenarios through tenant-scoped BOS data plus Care.com confirmations from the configured customer mailbox. Use when asked for students enrolled in a class or camp by day, family phone numbers, classes, camps, enrollment reports, rosters, attendance dates, open seats, Bright Horizons or Care.com placement, or assigning students to camps.
 metadata:
-  version: "0.0.36"
-  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-settings-initialization\":\"0.0.36\",\"bos-visual-output\":\"0.0.17\",\"camp-capacity-planning\":\"0.0.36\",\"education-center-customer-initialization\":\"0.0.16\",\"education-center-invoice-operations\":\"0.0.36\",\"education-center-service-routing\":\"0.0.36\",\"email-account-routing\":\"0.0.16\"}"
+  version: "0.0.37"
+  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-settings-initialization\":\"0.0.37\",\"bos-visual-output\":\"0.0.18\",\"camp-capacity-planning\":\"0.0.37\",\"education-center-customer-initialization\":\"0.0.17\",\"education-center-invoice-operations\":\"0.0.37\",\"education-center-service-routing\":\"0.0.37\",\"email-account-routing\":\"0.0.17\"}"
 ---
 
 

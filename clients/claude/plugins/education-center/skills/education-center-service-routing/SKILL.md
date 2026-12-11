@@ -2,8 +2,8 @@
 name: education-center-service-routing
 description: Route Education Center requests to tenant-scoped BOS capabilities and contribute education-domain steps to ad hoc dynamic workflows. Use for multi-step or cross-service objectives and whenever work needs Gmail, Calendar, Drive, Calimatic, Lead Director, calls, SMS, reviews, outreach, students, camps, enrollment, or another connected service.
 metadata:
-  version: "0.0.36"
-  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-settings-initialization\":\"0.0.36\",\"bos-visual-output\":\"0.0.17\",\"bos-workflow-orchestrator\":\"0.0.24\",\"education-center-customer-initialization\":\"0.0.16\",\"email-account-routing\":\"0.0.16\"}"
+  version: "0.0.37"
+  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-settings-initialization\":\"0.0.37\",\"bos-visual-output\":\"0.0.18\",\"bos-workflow-orchestrator\":\"0.0.25\",\"education-center-customer-initialization\":\"0.0.17\",\"email-account-routing\":\"0.0.17\"}"
 ---
 
 

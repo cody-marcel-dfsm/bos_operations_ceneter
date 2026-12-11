@@ -2,8 +2,8 @@
 name: bos-customer-initialization
 description: Initialize or repair the BOS customer profile for the signed-in user and each authorized organization. Discover organization information through live BOS MCP services, derive sourced defaults, confirm them once, then save organization, user, and default-context details. Use for "initialize BOS", "set up my organization", first-run setup, or when a workflow needs missing organization or user details.
 metadata:
-  version: "0.0.23"
-  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-settings-initialization\":\"0.0.36\"}"
+  version: "0.0.24"
+  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-settings-initialization\":\"0.0.37\"}"
 ---
 
 

@@ -2,8 +2,8 @@
 name: bos-plugin-settings
 description: Read and change typed BOS plugin settings through native client controls or conversation, using authority-scoped cache, confirmed server mutations, bounded recovery, and feedback-ready failures.
 metadata:
-  version: "0.0.36"
-  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-console\":\"0.0.36\",\"bos-plugin-settings-initialization\":\"0.0.36\",\"submit-feedback\":\"0.0.36\"}"
+  version: "0.0.37"
+  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-console\":\"0.0.37\",\"bos-plugin-settings-initialization\":\"0.0.37\",\"submit-feedback\":\"0.0.37\"}"
 ---
 
 
@@ -22,6 +22,10 @@ Read [references/settings-operation-contract.md](references/settings-operation-c
 before changing a setting or handling an update failure.
 
 ## Route before preflight
+
+Use `bos-mcp-client`'s existing-connection recovery process for authentication
+and provider readiness. Preserve a status-only request as a read; an unset
+configuration value supplies no authority to change it.
 
 A broad request for BOS plugin settings, server settings, connection status,
 enablement, services, or display properties belongs to `bos-plugin-console`.

@@ -2,8 +2,8 @@
 name: local-school-market-research
 description: Research local education markets around schools, districts, colleges, and universities for program launches, feeder programs, partnerships, outreach campaigns, and contact-list building. Use when Codex is asked to understand a local market for middle school, high school, college, university, CTE, STEM, robotics, computer science, AI, engineering, workforce, dual-enrollment, enrichment, club, camp, or pathway programs; compare institutions; identify likely partners; build target contact lists; or summarize local school/program demand and outreach opportunities.
 metadata:
-  version: "0.0.36"
-  requires: "{\"marketing-analysis\":\"0.0.16\"}"
+  version: "0.0.37"
+  requires: "{\"marketing-analysis\":\"0.0.17\"}"
 ---
 
 # Local School Market Research

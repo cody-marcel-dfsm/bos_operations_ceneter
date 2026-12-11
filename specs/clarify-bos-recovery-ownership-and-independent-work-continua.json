@@ -1,0 +1,106 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Shared guidance explicitly reuses the existing host BOS binding, obtains fresh authorized context, discovers the selected operation and follows its current status and recovery contract. Missing provider configuration or local SDK credentials alone establishes no BOS authentication failure.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Settings and workflow guidance explicitly continues independently authorized actionable work while preserving the affected pending request. Authorized implementation recovery remains with the implementing agent in its owning repository; Operations Center retains its server handoff boundary. A status-only request authorizes no configuration mutation.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Current native authentication, secure provider consent and credential collection, explicit denial and revocation, tenant boundaries, service-owned reconciliation and mutation confirmation remain effective. Browser use follows the actual host or service flow and existing credential custody. Existing managed credentials remain inside their authorized custody boundary.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The same bounded five-scenario prompt and schema are evaluated against corrected guidance, preserving the passing baseline and comparing concrete next actions and explicit versus inferred grounding. Completed review independently assesses all five scenarios across the four changed skills. Results claim source clarity only and establish no installed-client or native acceptance.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Deterministic skill and release version commands advance patch components and update reverse dependencies. Changes outside the four behavioral skill files are limited to resulting version metadata and canonical generated outputs. All supported generated clients preserve equivalent effective guidance; canonical generation, package validation, privacy and publication checks pass.",
+      "id": "A5"
+    }
+  ],
+  "base": "e59d05d83b2b5d5fd6b5dd0b0271a97b203accfb",
+  "change_class": "feature",
+  "classifications": {
+    "authentication": "authentication",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/design/generic-protected-resource-authentication-delegation.md",
+    "Vault/decisions/2026-08-29-codex-package-owned-mcp.md",
+    "Vault/decisions/2026-09-08-product-owned-mcp-connections.md",
+    "Vault/decisions/2026-09-23-claude-package-owned-mcp-parity.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/docs/issues/conclusions/2026-09-24-bos-client-dependency-seams.md"
+  ],
+  "scope": [
+    "source/platform/bos-mcp-client/SKILL.md",
+    "source/platform/bos-plugin-settings/SKILL.md",
+    "source/platform/bos-plugin-settings-initialization/SKILL.md",
+    "source/platform/bos-workflow-orchestrator/SKILL.md",
+    "source/**/SKILL.md",
+    "products/*/product.json",
+    "package.json",
+    "package-lock.json",
+    "skill-release-manifest.json",
+    "clients/**",
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json"
+  ],
+  "seal": "c372e292741ad59f331d541bead5d5d94c18ee2ce11163e241058ccb24c52679",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-11T15:55:00Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A5"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify that shared recovery guidance remains available through valid active-product skill dependencies. Semantic correctness additionally requires the A4 assessment; these dependency assertions establish composition.",
+      "target": "tests/skill-dependencies.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Preserve surrounding settings initialization, connection ownership, delegated mutation, confirmed-result and generated-client contracts. Assess the added recovery semantics independently through A4, without manufacturing a failing baseline or adding wording-matching assertions.",
+      "target": "tests/plugin-settings.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Preserve workflow discovery, approval, exact returned-action and generated-guidance parity contracts. Supplement these deterministic checks with the bounded scenario comparison and independent completed-review assessment required by A4.",
+      "target": "tests/bos-workflow-orchestrator.test.mjs"
+    }
+  ],
+  "title": "Clarify BOS recovery ownership and independent-work continuation",
+  "verdict": "APPROVED"
+}

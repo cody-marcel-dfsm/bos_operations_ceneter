@@ -2,8 +2,8 @@
 name: bos-plugin-settings-initialization
 description: Initialize or repair plugin-service connections and required BOS plugin settings after client settings and BOS authentication are ready, using guided secure connection actions, sourced recommendations, consolidated confirmation, delegated persistence, and authority-scoped cache receipts.
 metadata:
-  version: "0.0.36"
-  requires: "{\"bos-mcp-client\":\"0.0.16\",\"bos-plugin-console\":\"0.0.36\",\"bos-plugin-settings\":\"0.0.36\"}"
+  version: "0.0.37"
+  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-console\":\"0.0.37\",\"bos-plugin-settings\":\"0.0.37\"}"
 ---
 
 
@@ -103,6 +103,12 @@ Write no initialization receipt while any fallback row remains incomplete.
 Report the per-plugin checklist, then resume the pending request.
 
 ## Connection readiness
+
+Apply `bos-mcp-client`'s recovery ownership guidance through the existing BOS
+connection. Resolve provider readiness from current scoped status and returned
+actions. Keep authorized implementation wiring repair with its implementing
+agent; continue independently authorized actionable work while the affected
+service awaits recovery or direct consent.
 
 Treat the ordered `bos_list_plugin_services` response as the canonical
 connection inventory for the selected, server-authorized organization. Never enumerate or

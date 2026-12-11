@@ -2,8 +2,8 @@
 name: bos-cache-maintenance
 description: Inspect, refresh, invalidate, and maintain authority-scoped BOS query caches and cached MCP source maps. Use automatically before federated or expensive source reads and when a user asks about cache health, freshness, refresh, or clearing cached data.
 metadata:
-  version: "0.0.16"
-  requires: "{\"bos-mcp-client\":\"0.0.16\"}"
+  version: "0.0.17"
+  requires: "{\"bos-mcp-client\":\"0.0.17\"}"
 ---
 
 
