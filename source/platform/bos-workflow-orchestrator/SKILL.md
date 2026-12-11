@@ -251,3 +251,15 @@ report exact unavailable host capabilities. For an existing incremental SSE host
 adapter, read [journey notifications](references/journey-notifications.md).
 Refetch authoritative state before delivering hints; signed lifecycle actions
 retain their existing transport and authority.
+
+## Vitr design gate
+
+Before finalizing a design, spec, workflow composition, or implementation plan for a
+project with a `vitr.toml`, or for BOS design work, run it through Vitr: `propose` for
+a proposed change, `review` for a finished change, and the deterministic `verify` /
+`test` / `check` gates where they apply. The calling agent is the reviewer/engine:
+`ask`/`propose`/`review` are two-call model steps; answer the assembled prompt yourself
+in the second call. Never use a claude/codex CLI subprocess as reviewer. Record the
+Vitr verdict where the work is tracked. If Vitr errors, exits nonzero, or returns no
+verdict or run record, surface that loudly as a defect and do not claim the design was
+reviewed; never silently skip the gate or stamp success.
