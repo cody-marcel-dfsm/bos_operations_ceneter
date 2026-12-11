@@ -405,3 +405,15 @@ and re-arm an expired journey wait only through current service-returned state/a
 Respect current authority, cancellation, service limits and actual host lifetime.
 Active waits and bounded monitors establish no automatic idle-task wake or persistent
 monitor. Report actual transport and peer state when describing whether you are locked in.
+
+## Vitr design gate
+
+Before finalizing a design, spec, workflow composition, or implementation plan for a
+project with a `vitr.toml`, or for BOS design work, run it through Vitr: `propose` for
+a proposed change, `review` for a finished change, and the deterministic `verify` /
+`test` / `check` gates where they apply. The calling agent is the reviewer/engine:
+`ask`/`propose`/`review` are two-call model steps; answer the assembled prompt yourself
+in the second call. Never use a claude/codex CLI subprocess as reviewer. Record the
+Vitr verdict where the work is tracked. If Vitr errors, exits nonzero, or returns no
+verdict or run record, surface that loudly as a defect and do not claim the design was
+reviewed; never silently skip the gate or stamp success.
