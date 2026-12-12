@@ -2,8 +2,8 @@
 name: education-center-service-routing
 description: Route Education Center requests to tenant-scoped BOS capabilities and contribute education-domain steps to ad hoc dynamic workflows. Use for multi-step or cross-service objectives and whenever work needs Gmail, Calendar, Drive, Calimatic, Lead Director, calls, SMS, reviews, outreach, students, camps, enrollment, or another connected service.
 metadata:
-  version: "0.0.38"
-  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-plugin-settings-initialization\":\"0.0.38\",\"bos-visual-output\":\"0.0.19\",\"bos-workflow-orchestrator\":\"0.0.26\",\"education-center-customer-initialization\":\"0.0.18\",\"email-account-routing\":\"0.0.18\"}"
+  version: "0.0.39"
+  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-plugin-settings-initialization\":\"0.0.39\",\"bos-visual-output\":\"0.0.20\",\"bos-workflow-orchestrator\":\"0.0.27\",\"education-center-customer-initialization\":\"0.0.19\",\"email-account-routing\":\"0.0.19\"}"
 ---
 
 
@@ -316,10 +316,12 @@ or reference-only configuration actions and verified protected private input;
 the model never receives a portal credential or API-key value. Connected setup
 has no browser collector, dashboard, file or manual-secret fallback.
 
-Apply this same recovery when a Calimatic operation itself returns a structured
-`required_authorizations` entry with `authorization_kind: api_key` and
-`status: configuration_required`, even when readiness did not report
-`recovery_required` first. Preserve the pending query and delegate its exact
+Apply this same recovery when the actual advertised output/error contract
+returns a missing-configuration requirement for a Calimatic read. Validate the
+real returned error against that current contract; a collector-shaped output,
+manual setup link or undescribed error creates no successful configuration
+evidence. If the read-error contract is unavailable, preserve an unverified or
+unsupported result and report the exact missing capability. Preserve the pending query and delegate its exact
 server-returned configuration action to `bos-mcp-client`. Preserve the
 authenticated BOS session and original dependency/input/operation references.
 If an already-authenticated BOS context receives a provider recovery action

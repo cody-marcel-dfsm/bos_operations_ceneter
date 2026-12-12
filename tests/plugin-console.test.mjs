@@ -68,7 +68,7 @@ test("BOS Plugin Console is an instructions-only in-memory client feature", asyn
     /manual navigation[\s\S]*Never ask[\s\S]*repeat\s+the\s+prompt/i
   );
   assert.match(guidance, /requested[\s\S]*confirmed default context[\s\S]*server-authorized[\s\S]*organization\/application\/installation\/eligible-role/i);
-  assert.match(guidance, /selected context's advertised plugin-service inventory[\s\S]*Legacy direct tools keep their declared[\s\S]*argument shape/i);
+  assert.match(guidance, /selected context's advertised plugin-service inventory[\s\S]*exact current contract[\s\S]*no superseded setup method or output variant/i);
   assert.doesNotMatch(guidance, /client-preferences\.mjs|default_organization_label|context_id/i);
   assert.match(
     guidance,
@@ -87,7 +87,7 @@ test("Plugin Console resolves requested or default context with current server a
   );
   assert.match(
     guidance,
-    /server derives and revalidates the selected inventory/i
+    /server derives and revalidates the\s+selected inventory/i
   );
   assert.doesNotMatch(guidance, /context_id|org_id|role_id/i);
 });

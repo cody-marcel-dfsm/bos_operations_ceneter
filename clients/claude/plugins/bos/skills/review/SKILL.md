@@ -2,8 +2,8 @@
 name: review
 description: Review Business Operating System platform changes for architecture, tenant isolation, application neutrality, authentication context, PO/GO boundaries, provider scope, tests, migrations, and release readiness. Use for BOS code, package, MCP, plugin, runtime, or cross-application change review.
 metadata:
-  version: "0.0.19"
-  requires: "{\"bos-mcp-client\":\"0.0.18\"}"
+  version: "0.0.20"
+  requires: "{\"bos-mcp-client\":\"0.0.19\"}"
 ---
 
 

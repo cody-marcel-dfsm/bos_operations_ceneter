@@ -37,6 +37,32 @@ and discovered APIs. Connected setup has one canonical path and no fallback.
    customer runtime skills describe the factual incomplete state. Continue
    independently authorized ready work whose contract has no such dependency.
 
+## One complete connection contract
+
+Every setup entry and caller uses the same current discovered connection
+method. When advertised as `bos_begin_plugin_service_connection`, its native
+name, semantic identity and deterministic HTTPS contact describe that one
+method. Its body contains only the exact returned `plugin_ref` and
+`service_ref`; the selected-context transport supplies authority. Consume the
+one current closed `{result: ...}` response and its declared status,
+requirements and actions. Do not accept a superseded output variant or route a
+missing field through another connection implementation.
+
+Managed credential dependencies and genuine OAuth dependencies continue
+through their exact current returned actions and the same original recovery
+reference. OAuth's actual issuer consent and declared status/resume actions
+retain real grant authority; the client never parses a URL to recover a token
+or creates a separate browser authorization/completion lifecycle. API-key
+values use reference-only completion and actual private submission. The
+superseded raw-field credential setter supplies no callable or required tool.
+
+A replacement is complete after every instruction entry, executable caller,
+result consumer, runtime manifest and acceptance fixture uses the canonical
+method and the superseded implementation/shape is removed. Merely labeling an
+old path as legacy or compatibility does not complete that migration. Keep
+negative-refusal fixtures and historical audit evidence as evidence, rather
+than executable alternate setup paths.
+
 ## Configure managed credentials without exposing values
 
 Use the current returned actions and their declared effects. Within the user's

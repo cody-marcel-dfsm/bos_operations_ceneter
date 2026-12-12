@@ -2,7 +2,7 @@
 name: corporate-counsel
 description: Prepare evidence-controlled corporate, governance, financing, diligence, franchise, contract, entity, and legally sensitive business analysis and documents. Use for practical counsel-style review and drafting without claiming an attorney relationship.
 metadata:
-  version: "0.0.18"
+  version: "0.0.19"
   requires: "{}"
 ---
 

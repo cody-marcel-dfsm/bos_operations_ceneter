@@ -2,8 +2,8 @@
 name: education-center-parent-communications
 description: Handle Education Center parent communication workflows through customer-configured evidence routes and the tenant-scoped BOS MCP. Use for business-hours calls, after-hours calls, email evidence, text messages, reviews, communication follow-up, transcript or outcome retrieval, response drafting, escalation, and missing communications capability diagnosis.
 metadata:
-  version: "0.0.38"
-  requires: "{\"bos-google-review-outreach\":\"0.0.38\",\"bos-mcp-client\":\"0.0.18\",\"bos-plugin-settings-initialization\":\"0.0.38\",\"bos-visual-output\":\"0.0.19\",\"education-center-customer-initialization\":\"0.0.18\",\"education-center-service-routing\":\"0.0.38\",\"email-account-routing\":\"0.0.18\"}"
+  version: "0.0.39"
+  requires: "{\"bos-google-review-outreach\":\"0.0.39\",\"bos-mcp-client\":\"0.0.19\",\"bos-plugin-settings-initialization\":\"0.0.39\",\"bos-visual-output\":\"0.0.20\",\"education-center-customer-initialization\":\"0.0.19\",\"education-center-service-routing\":\"0.0.39\",\"email-account-routing\":\"0.0.19\"}"
 ---
 
 

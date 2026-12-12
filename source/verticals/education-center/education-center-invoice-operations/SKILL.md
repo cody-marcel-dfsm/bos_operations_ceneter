@@ -2,8 +2,8 @@
 name: education-center-invoice-operations
 description: Generate the exact Bright Horizons reimbursement Excel report from the distributed client template, answer Bright Horizons process, forwarding, billing, cancellation, and payment questions, and handle separate invoice discovery or reconciliation workflows through tenant-scoped BOS. Use for commands such as "create a Bright Horizons report for last week," "generate the Bright Horizons reimbursement sheet," "make the Bright Horizons attendance invoice," invoice discovery, cancellation reconciliation, child-day comparison, or provider capability gaps.
 metadata:
-  version: "0.0.38"
-  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-visual-output\":\"0.0.19\",\"education-center-class-operations\":\"0.0.38\",\"education-center-customer-initialization\":\"0.0.18\",\"education-center-service-routing\":\"0.0.38\"}"
+  version: "0.0.39"
+  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-visual-output\":\"0.0.20\",\"education-center-class-operations\":\"0.0.39\",\"education-center-customer-initialization\":\"0.0.19\",\"education-center-service-routing\":\"0.0.39\"}"
 ---
 
 # Education Center Invoice Operations

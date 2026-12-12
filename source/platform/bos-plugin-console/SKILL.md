@@ -2,8 +2,8 @@
 name: bos-plugin-console
 description: Show and manage BOS plugin, connection, enablement, server-settings summary, and display-property status. When a signed-out request needs BOS data, use bos-mcp-client's host-supported identity recovery, preserve the pending request, and resume it afterward. Never substitute local inventory for authenticated results.
 metadata:
-  version: "0.0.38"
-  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-plugin-settings\":\"0.0.38\"}"
+  version: "0.0.39"
+  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-plugin-settings\":\"0.0.39\"}"
 ---
 
 
@@ -66,8 +66,8 @@ an authorized organization or app alone requires no new BOS login or key.
    safe-label choices. Multiple valid contexts are normal; switching among them
    reuses the same BOS login/key. Reject invalid discovery or denied authority.
 3. Invoke the selected context's advertised plugin-service inventory operation
-   through its exact current contract. Legacy direct tools keep their declared
-   argument shape. The server derives and revalidates the selected inventory.
+   through its exact current contract. The server derives and revalidates the
+   selected inventory; no superseded setup method or output variant is used.
    When no dedicated inventory operation is advertised, the live `plugins.list`
    result for the same context is the server-returned inventory. Render its
    rows (name, enabled, configuration, readiness, and recovery instructions)

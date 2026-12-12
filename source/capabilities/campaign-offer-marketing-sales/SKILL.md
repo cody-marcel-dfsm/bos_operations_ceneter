@@ -2,8 +2,8 @@
 name: campaign-offer-marketing-sales
 description: Build and revise campaign offers, qualification, funnels, VSLs, ads, hooks, applications, setter and closer scripts, GHL copy, and sales assets while preserving the active tenant's canonical offer.
 metadata:
-  version: "0.0.18"
-  requires: "{\"landing-page-copywriting\":\"0.0.18\",\"meta-ads-conversion-optimization\":\"0.0.18\"}"
+  version: "0.0.19"
+  requires: "{\"landing-page-copywriting\":\"0.0.19\",\"meta-ads-conversion-optimization\":\"0.0.19\"}"
 ---
 
 # Campaign Offer Marketing Sales

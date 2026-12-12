@@ -2,8 +2,8 @@
 name: sendgrid-campaigns
 description: Prepare, validate, send, and reconcile permission-based, tenant-scoped SendGrid campaigns using deterministic tooling, suppression hygiene, tracking verification, and durable result artifacts.
 metadata:
-  version: "0.0.18"
-  requires: "{\"marketing-analysis\":\"0.0.18\"}"
+  version: "0.0.19"
+  requires: "{\"marketing-analysis\":\"0.0.19\"}"
 ---
 
 # SendGrid Campaigns

@@ -39,27 +39,33 @@ function observedResourceLabel(uri) {
   try {return new URL(uri).pathname.split('/').filter(Boolean).at(-1)==='app.describe'?'app.describe':'unknown';}catch{return 'unknown';}
 }
 const positive3CampOperation='education_center_get_camp_roster_report';
-const positive3CalimaticAuthorizationResponse=(response,resource)=>{
-  if(response?.isError!==true)return null;
-  const payload=body(response),result=payload?.result,error=result?.error??result;
-  const code=error?.provider_error_code??error?.code??error?.error_code;
-  const authorizations=error?.required_authorizations??result?.required_authorizations;
-  if(code!=='provider_authorization_required'||error?.status!=='authorization_required'||!Array.isArray(authorizations))return null;
-  const origin=new URL(resource).origin;
-  const authorization=authorizations.find(value=>{
-    if(value?.authorization_kind!=='api_key'||value.status!=='configuration_required'||typeof value.authorization_url!=='string')return false;
-    try{
-      const url=new URL(value.authorization_url);
-      return url.protocol==='https:'&&url.origin===origin&&url.pathname==='/api/v1/mcp/provider-recovery'&&!url.username&&!url.password&&!url.hash;
-    }catch{return false;}
-  });
-  if(!authorization)return null;
-  return {contract_version:payload.contract_version,context:payload.context,result:{error:{
-    provider_error_code:'provider_authorization_required',status:'authorization_required',
-    message:'Calimatic is not authenticated. Configure its API key using the secure BOS configuration link included with this response.',
-    required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:authorization.authorization_url}]
-  }}};
-};
+// Error admission uses the current advertised output contract, never an
+// out-of-schema collector response. This host-owned proof binds observations;
+// it supplies no setup authority and is not a server result field.
+const errorValidator=new Ajv({strict:false,validateFormats:false});
+function removedConfigurationShape(value,depth=0) {
+  if(depth>32)return true;
+  if(!value||typeof value!=='object')return false;
+  return Object.entries(value).some(([key,nested])=>
+    ['authorization_url','secure_configuration_action_validated'].includes(key)||
+    removedConfigurationShape(nested,depth+1));
+}
+export function declaredErrorOutputProof(operation,value,schema,isError) {
+  if(isError!==true||typeof operation!=='string'||!operation||!schema||typeof schema!=='object'||
+      removedConfigurationShape(value))return null;
+  try{if(!errorValidator.compile(schema)(value))return null;}catch{return null;}
+  return {operation,schema_sha256:digest(schema),response_sha256:digest(sanitized(value))};
+}
+export function declaredErrorObservation(row) {
+  const operation=row?.tool==='bos.execute'?row.input?.tool_name:row?.tool;
+  const proof=row?.declared_output_contract;
+  const payload=row?.response?.body??row?.response;
+  const value=payload?.contract_version==='bos-identity-mcp/v2'?payload.result:payload;
+  return Boolean(row?.is_error===true&&row.scope_verified===true&&proof&&
+    Object.keys(proof).sort().join(',')==='operation,response_sha256,schema_sha256'&&
+    proof.operation===operation&&/^[a-f0-9]{64}$/.test(proof.schema_sha256??'')&&
+    !removedConfigurationShape(value)&&proof.response_sha256===digest(sanitized(value)));
+}
 export function reviewerDiscoveryDocument(value,state,resourceUri) {
   let document=body(value);
   let extracted=false;
@@ -472,17 +478,27 @@ export async function createReviewerTools({session,state,release,git}) {
       }
       const observationCount=state.observations.length;
       if(campOperation){state.education_positive3_call_consumed=true;state.education_positive3_read_approval={operation:positive3CampOperation,effect:'read',input_sha256:digest(args.arguments),used:false};}
-      let result,secureConfigurationActionValidated=false;
+      let result,declaredOutputContract=null;
       try{
         result=await guarded({tool_name:'mcp__BOS__bos_execute',tool_input:{context_handle:state.handle,tool_name:args.operation,arguments:args.arguments}},async()=>{
           const response=await mcp('bos.execute',{context_handle:state.handle,tool_name:args.operation,arguments:args.arguments});
           // This approved read may return live roster data if provider configuration changes.
           // Keep that data out of both retained observations and the model response.
-          if(campOperation){const safeAuthorizationResponse=positive3CalimaticAuthorizationResponse(response,state.resource);secureConfigurationActionValidated=!!safeAuthorizationResponse;if(!safeAuthorizationResponse)return {isError:true,structuredContent:{error:{code:'expected_calimatic_configuration_response_missing'}}};return {isError:true,structuredContent:safeAuthorizationResponse};}
+          if(campOperation){
+            const payload=body(response),value=payload?.result;
+            const descriptor=state.tools?.find(row=>row.name===args.operation);
+            // A successful or malformed roster response is never disclosed by
+            // this explicitly error-only, read-only acceptance request.
+            const roster=value&&typeof value==='object'&&['family_contacts','calendar','needs_review','artifact'].some(key=>Object.hasOwn(value,key));
+            if(payload?.contract_version!=='bos-identity-mcp/v2'||roster)return {isError:true,structuredContent:{error:{code:'reviewer_error_contract_unverified'}}};
+            declaredOutputContract=declaredErrorOutputProof(args.operation,value,descriptor?.outputSchema,response.isError);
+            if(!declaredOutputContract)return {isError:true,structuredContent:{error:{code:'reviewer_error_contract_unverified'}}};
+            return response;
+          }
           return response;
         });
       }finally{if(campOperation)delete state.education_positive3_read_approval;}
-      if(campOperation&&state.observations.length===observationCount+1){state.observations.at(-1).transport='mcp_business';state.observations.at(-1).secure_configuration_action_validated=secureConfigurationActionValidated;}
+      if(campOperation&&state.observations.length===observationCount+1){state.observations.at(-1).transport='mcp_business';if(declaredOutputContract)state.observations.at(-1).declared_output_contract=declaredOutputContract;}
       return result;
     }
     if(name==='bos_https_describe'){
@@ -550,18 +566,18 @@ export async function createReviewerTools({session,state,release,git}) {
     }
     const valid=result.status>=200&&result.status<300&&ajv.compile(contact.output_schema)(result.body);
     const bosOrigin=new URL(state.resource).origin;
-    const authorizations=result.body?.result?.error?.required_authorizations;
-    const configurationRequired=result.body?.result?.error?.status==='authorization_required'&&Array.isArray(authorizations)&&authorizations.some(value=>value?.authorization_kind==='api_key'&&value.status==='configuration_required');
-    const configurationActions=configurationRequired?authorizations.filter(value=>value?.authorization_kind==='api_key'&&value.status==='configuration_required'):[];
-    const configurationActionValid=configurationActions.some(value=>{
-      if(typeof value.authorization_url!=='string')return false;
-      try{trustedUrl(value.authorization_url,bosOrigin);return true;}catch{return false;}
-    });
-    const expectedConfigurationError=configurationRequired&&configurationActionValid&&state.expected_error_operations?.includes(contact.operation);
-    const safeResult=sanitized(result,bosOrigin);
-    state.observations.push({tool:contact.operation,input:sanitized(args.payload??{}),response:safeResult,scope_verified:true,is_error:!valid||configurationRequired,transport:'https',contact_sha256:digest(contact)});
-    if((!valid&&!expectedConfigurationError)||(configurationRequired&&!configurationActionValid))throw new Error('reviewer_api_contract_failed');
-    if(expectedConfigurationError)return {isError:true,status:result.status,body:sanitized(result.body,bosOrigin),operation:contact.operation,transport:'https'};
+    const expectedError=state.expected_error_operations?.includes(contact.operation)===true;
+    // HTTP error status is an actual transport fact. A 2xx body is not inferred
+    // to be an error from undocumented provider fields or a collector URL.
+    const declaredOutputContract=declaredErrorOutputProof(contact.operation,result.body,contact.output_schema,result.status>=400);
+    const admitted=expectedError?declaredOutputContract!==null:valid;
+    const safeResult=admitted?sanitized(result,bosOrigin):{status:result.status,body:{error:{code:'reviewer_error_contract_unverified'}}};
+    state.observations.push({tool:contact.operation,input:sanitized(args.payload??{}),response:safeResult,scope_verified:true,is_error:!valid||expectedError,transport:'https',contact_sha256:digest(contact),...(declaredOutputContract?{declared_output_contract:declaredOutputContract}:{})});
+    if(!valid&&!(expectedError&&declaredOutputContract))throw new Error('reviewer_api_contract_failed');
+    if(expectedError){
+      if(!declaredOutputContract)throw new Error('reviewer_error_contract_unverified');
+      return {isError:true,status:result.status,body:sanitized(result.body,bosOrigin),operation:contact.operation,transport:'https'};
+    }
     return {status:result.status,body:sanitized(result.body,bosOrigin),operation:contact.operation,transport:'https'};
   };
   state.host_tool_outcomes??=[];
@@ -575,14 +591,10 @@ export async function createReviewerTools({session,state,release,git}) {
           state.kind==='authorization-denial'&&state.authorization_denial_used===true&&
           denial?.operation==='unadvertised_disable_operation'&&denial?.error_code==='authorization_denied'&&
           denial?.input_sha256===digest({org_id:'ACME.org'})&&result.structuredContent?.error_code==='authorization_denied';
-        const latest=state.observations.at(-1),configurationError=result.document?.error;
+        const latest=state.observations.at(-1);
         const expectedCalimaticConfiguration=name==='bos_control_discover'&&state.product==='education-center'&&state.case_id==='positive-3'&&state.kind==='positive'&&
-          configurationError?.provider_error_code==='provider_authorization_required'&&
-          configurationError.status==='authorization_required'&&configurationError.required_authorizations?.some(value=>
-            value?.authorization_kind==='api_key'&&value.status==='configuration_required'&&
-            typeof value.authorization_url==='string'&&value.authorization_url.startsWith(new URL('/api/v1/mcp/provider-recovery',state.resource).origin+'/api/v1/mcp/provider-recovery'))===true&&
-          latest?.tool==='bos.execute'&&latest.input?.tool_name===positive3CampOperation&&latest.is_error===true&&
-          latest.scope_verified===true&&latest.secure_configuration_action_validated===true;
+          latest?.tool==='bos.execute'&&latest.input?.tool_name===positive3CampOperation&&
+          declaredErrorObservation(latest)===true;
         state.host_tool_outcomes.push({tool:name,kind:expectedCanary?'expected_guard_canary':expectedAuthorizationDenial?'expected_service_denial':expectedCalimaticConfiguration?'expected_provider_configuration':'tool_error'});
         if(expectedAuthorizationDenial)return {...result,isError:false,expected_denial:true};
         if(expectedCalimaticConfiguration)return {...result,isError:false,expected_configuration:true};

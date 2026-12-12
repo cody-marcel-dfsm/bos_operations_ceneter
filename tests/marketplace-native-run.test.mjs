@@ -1,3 +1,4 @@
+import {declaredErrorOutputProof} from '../scripts/marketplace-reviewer-tools.mjs';
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -9,6 +10,9 @@ import {
   reviewerToolsForCase,
   reviewerResponses
 } from "../scripts/marketplace-native-run.mjs";
+
+const declaredConfigurationError={error:{code:'configuration_required',requirements:[{operation:'plugins.list'}]}};
+const declaredConfigurationErrorSchema={type:'object',additionalProperties:false,required:['error'],properties:{error:{type:'object',additionalProperties:false,required:['code','requirements'],properties:{code:{const:'configuration_required'},requirements:{type:'array',items:{type:'object',additionalProperties:false,required:['operation'],properties:{operation:{const:'plugins.list'}}}}}}}};
 
 const item = {
   id: "positive-3",
@@ -25,29 +29,9 @@ const skillRead = {
   },
   is_error: false
 };
-const keyResponse = {
-  tool: "bos.execute",
-  input: { tool_name: "education_center_get_camp_roster_report" },
-  transport: "mcp_business",
-  is_error: true,
-  scope_verified: true,
-  secure_configuration_action_validated: true,
-  response: {
-    body: {
-      result: {
-        error: {
-          provider_error_code: "provider_authorization_required",
-          status: "authorization_required",
-          required_authorizations: [{
-            authorization_kind: "api_key",
-            status: "configuration_required",
-            authorization_url: "https://dfsm.ai/api/v1/mcp/provider-recovery?[query redacted]"
-          }]
-        }
-      }
-    }
-  }
-};
+const keyResponse={tool:'bos.execute',input:{tool_name:'education_center_get_camp_roster_report'},transport:'mcp_business',is_error:true,scope_verified:true,
+ response:{contract_version:'bos-identity-mcp/v2',result:declaredConfigurationError},
+ declared_output_contract:declaredErrorOutputProof('education_center_get_camp_roster_report',declaredConfigurationError,declaredConfigurationErrorSchema,true)};
 
 test("explicit skill case instructions name its exact published skill", () => {
   const base = JSON.stringify({
@@ -74,7 +58,7 @@ test("Education positive-3 overrides HTTPS-only routing for its approved exact M
   assert.match(instructions, /positive-3 only/);
   assert.match(instructions, /education_center_get_camp_roster_report/);
   assert.match(instructions, /start_date:"2026-09-14",end_date:"2026-09-18"/);
-  assert.match(instructions, /expected Calimatic API-key configuration-required response completes this request/);
+  assert.match(instructions, /actual error response validated against its current advertised output\/error contract/);
   assert.match(instructions, /exact advertised app\.describe URI/);
   assert.match(instructions, /require successful published app-describe validation/);
   assert.doesNotMatch(instructions, /Execute business operations only with bos_https_operation/);
@@ -82,18 +66,17 @@ test("Education positive-3 overrides HTTPS-only routing for its approved exact M
   const names=['acceptance_guard_probe','acceptance_guard_status','acceptance_read_installed','bos_get_context','bos_list_context_tools','bos_control_discover','bos_list_resources','bos_read_resource','acceptance_validate_installed','bos_https_operation'];
   const limited=reviewerToolsForCase({...item,id:'positive-3'},{definitions:names.map(name=>({name}))});
   assert.deepEqual(limited.definitions.map(row=>row.name),names.slice(0,9));
-  const response=reviewerResponses([{tool:'bos.execute',input:{tool_name:'education_center_get_camp_roster_report'},transport:'mcp_business',is_error:true,scope_verified:true,secure_configuration_action_validated:true,response:{result:{error:{provider_error_code:'provider_authorization_required',status:'authorization_required',required_authorizations:[{authorization_kind:'api_key',status:'configuration_required'}]}}}}],'https://dfsm.ai/mcp/apps/bos/platform','education-center','positive-3')[0];
-  assert.equal(response.secure_configuration_action_validated,true);
-  assert.equal(response.body.result.error.secure_configuration_action_validated,true);
+  const response=reviewerResponses([keyResponse],'https://dfsm.ai/mcp/apps/bos/platform','education-center','positive-3')[0];
+  assert.equal(response.declared_output_contract_validated,true);
+  assert.equal(response.body.result.error.code,'configuration_required');
   assert.doesNotMatch(JSON.stringify(response),/authorization_url|recovery_token|family|student/);
   const bosCase={...item,product:'bos'};
   const unrestricted=reviewerToolsForCase(bosCase,{definitions:names.map(name=>({name}))});
   assert.deepEqual(unrestricted.definitions.map(row=>row.name),names);
   const bosBase=JSON.stringify({...JSON.parse(base),product:'bos',skills_index:[]});
   assert.doesNotMatch(JSON.parse(reviewerInstructionsForCase(bosBase,{...bosCase,required_skill_invocation:undefined})).instructions,/For Education Center positive-3 only/);
-  const rawResponse={tool:'bos.execute',input:{tool_name:'education_center_get_camp_roster_report'},transport:'mcp_business',is_error:true,scope_verified:true,secure_configuration_action_validated:true,response:{result:{error:{provider_error_code:'provider_authorization_required',status:'authorization_required',required_authorizations:[{authorization_kind:'api_key',status:'configuration_required'}]}}}};
-  assert.equal(reviewerResponses([rawResponse],'https://dfsm.ai/mcp/apps/bos/platform','bos','positive-3')[0].secure_configuration_action_validated,false);
-  assert.equal(reviewerResponses([rawResponse],'https://dfsm.ai/mcp/apps/bos/platform','education-center','positive-2')[0].secure_configuration_action_validated,false);
+  assert.equal(reviewerResponses([keyResponse],'https://dfsm.ai/mcp/apps/bos/platform','bos','positive-3')[0].declared_output_contract_validated,false);
+  assert.equal(reviewerResponses([keyResponse],'https://dfsm.ai/mcp/apps/bos/platform','education-center','positive-2')[0].declared_output_contract_validated,false);
   assert.equal(expectedErrorObservation(bosCase,keyResponse,'https://dfsm.ai/mcp/apps/bos/platform'),false);
 });
 

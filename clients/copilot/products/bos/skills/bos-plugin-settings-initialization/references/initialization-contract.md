@@ -55,8 +55,8 @@ preflight bound to its opaque authority scope, server initialization epoch,
 plugin revisions, and schema versions.
 
 Connection readiness uses the selected context's advertised inventory contract.
-Legacy direct discovery retains its declared `bos_list_plugin_services` argument
-shape and restricted-grant scope. The server validates current selected-context
+Use only the current advertised `bos_list_plugin_services` inventory contract
+and its restricted-grant scope. The server validates current selected-context
 authority and owns row membership, order, labels,
 enablement, selection, applicability, connection state, and action
 availability. `connected` and

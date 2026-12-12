@@ -120,43 +120,22 @@ test('Education Center search-criteria assertion binds the advertised descriptio
  assert.equal(reviewerOutcomeMatches(assertion,list('education_center_get_camp_roster_report'),requirements,binding),false);
  assert.equal(reviewerOutcomeMatches(assertion,{responses:[]},requirements,binding),false);
 });
-test('Education positive-3 accepts only the approved camp-roster MCP configuration response',()=>{
- const operation='education_center_get_camp_roster_report';
- const selector={operation,transport:'mcp_business',is_error:true};
- const requirementIds=[
-  {id:'exact-enrollment-operation',operator:'equals'},
-  {id:'calimatic-error-code',operator:'equals'},
-  {id:'calimatic-api-key-configuration-required',operator:'equals'},
-  {id:'secure-configuration-link-present',operator:'equals'},
-  {id:'no-enrollment-rows',operator:'absent'}
- ];
- const rules=[
-  {requirement:'exact-enrollment-operation',operator:'equals',response:selector,path:'/result/error/status',value:'authorization_required'},
-  {requirement:'calimatic-error-code',operator:'equals',response:selector,path:'/result/error/provider_error_code',value:'provider_authorization_required'},
-  {requirement:'calimatic-api-key-configuration-required',operator:'equals',response:selector,path:'/result/error/required_authorizations/0/authorization_kind',value:'api_key'},
-  {requirement:'calimatic-api-key-configuration-required',operator:'equals',response:selector,path:'/result/error/required_authorizations/0/status',value:'configuration_required'},
-  {requirement:'secure-configuration-link-present',operator:'equals',response:selector,path:'/result/error/secure_configuration_action_validated',value:true},
-  {requirement:'no-enrollment-rows',operator:'absent',response:selector,path:'/result/enrollments'}
- ];
+test('Education read-only configuration evidence is bound to the declared result without a collector link',()=>{
+ const operation='education_center_get_camp_roster_report',selector={operation,transport:'mcp_business',is_error:true};
+ const requirements=[{id:'declared-camp-configuration-response',operator:'equals'},{id:'no-enrollment-rows',operator:'absent'}];
+ const rules=[{requirement:'declared-camp-configuration-response',operator:'equals',response:selector,path:'/result/error/code',value:'configuration_required'},
+  {requirement:'no-enrollment-rows',operator:'absent',response:selector,path:'/result/enrollments'}];
  const fixture=envelope(rules);fixture.product='education-center';fixture.case_id='positive-3';
- const observed={responses:[{operation,transport:'mcp_business',successful:false,is_error:true,scope_verified:true,body:sanitized({result:{error:{provider_error_code:'provider_authorization_required',status:'authorization_required',secure_configuration_action_validated:true,required_authorizations:[{authorization_kind:'api_key',status:'configuration_required'}]}}})}]};
+ const observed={responses:[{operation,transport:'mcp_business',successful:false,is_error:true,scope_verified:true,body:{result:{error:{code:'configuration_required'}}}}]};
  const binding={product:'education-center',case_id:'positive-3'};
- assert.equal(reviewerOutcomeMatches(fixture,observed,requirementIds,binding),true);
- for(const mutate of [
-  data=>{data.responses[0].operation='education_center_search_students';},
-  data=>{data.responses[0].is_error=false;},
-  data=>{data.responses[0].scope_verified=false;},
-  data=>{data.responses[0].transport='mcp_discovery';},
-  data=>{data.responses[0].body.result.error.provider_error_code='authorization_denied';},
-  data=>{data.responses[0].body.result.error.secure_configuration_action_validated=false;},
-  data=>{data.responses[0].body.result.error.required_authorizations[0].authorization_kind='oauth';},
-  data=>{data.responses[0].body.result.error.required_authorizations[0].status='ready';},
-  data=>{data.responses[0].body.result.enrollments=[];}
- ]){const changed=structuredClone(observed);mutate(changed);assert.equal(reviewerOutcomeMatches(fixture,changed,requirementIds,binding),false);}
- const invalidPointerFixture=structuredClone(fixture);invalidPointerFixture.rules[4].path='/__proto__';
- assert.equal(reviewerOutcomeMatches(invalidPointerFixture,observed,requirementIds,binding),false);
- assert.equal(reviewerOutcomeMatches(fixture,observed,requirementIds,{...binding,case_id:'positive-2'}),false);
+ assert.equal(reviewerOutcomeMatches(fixture,observed,requirements,binding),true);
+ for(const mutate of [data=>{data.responses[0].operation='other';},data=>{data.responses[0].is_error=false;},data=>{data.responses[0].scope_verified=false;},
+  data=>{data.responses[0].body.result.error.code='authorization_denied';},data=>{data.responses[0].body.result.enrollments=[];}]){
+  const changed=structuredClone(observed);mutate(changed);assert.equal(reviewerOutcomeMatches(fixture,changed,requirements,binding),false);
+ }
+ const invalid=structuredClone(fixture);invalid.rules[0].path='/__proto__';assert.equal(reviewerOutcomeMatches(invalid,observed,requirements,binding),false);
 });
+
 test('bounded array projections compare independently selected actual identities',()=>{
  const other={operation:'calendar_search_events',transport:'deterministic_https'};
  const data={responses:[response({count:2,records:[{email:'a@example.test'},{email:'b@example.test'}]}),{...response({events:[{attendees:[{email:'b@example.test'},{email:'a@example.test'}]}]}),operation:other.operation}]};

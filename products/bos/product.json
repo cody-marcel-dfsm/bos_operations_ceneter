@@ -86,8 +86,7 @@
     "bos_list_plugin_services",
     "bos_prepare_plugin_settings",
     "bos_resume_operation",
-    "bos_set_plugin_enabled",
-    "bos_set_provider_credential"
+    "bos_set_plugin_enabled"
   ],
   "default_prompts": [
     "List the BOS apps and public services accessible to my organization.",

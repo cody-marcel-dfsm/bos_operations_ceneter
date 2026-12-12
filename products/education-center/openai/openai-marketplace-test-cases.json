@@ -117,11 +117,11 @@
       "expected_output_url": null
     },
     {
-      "description": "Return the Calimatic API-key setup response for the camp request.",
+      "description": "Inspect the declared configuration requirement for the camp read.",
       "user_prompt": "Using BOS Education Center, give me the camps from September 14 through September 18, 2026.",
       "file_attachment_urls": null,
       "tools_triggered": "bos_get_context, bos_list_context_tools, bos_execute",
-      "expected_output": "Calimatic reports that it is not authenticated and returns the secure BOS action to configure its API key.",
+      "expected_output": "Uses the current advertised output/error contract for the exact camp-roster read. Reports its declared configuration requirement without roster data or setup effects; an undeclared error shape remains unverified/unsupported and supplies no passing evidence.",
       "expected_output_url": null
     },
     {
@@ -129,7 +129,7 @@
       "user_prompt": "Using BOS Education Center, give me the camps from September 14 through September 18, 2026.",
       "file_attachment_urls": null,
       "tools_triggered": "bos_get_context, bos_list_context_tools, bos_execute",
-      "expected_output": "The education-center-class-operations skill invokes the Education Center camp-roster operation and returns BOS’s Calimatic API-key configuration response.",
+      "expected_output": "Uses the current advertised output/error contract for the exact camp-roster read. Reports its declared configuration requirement without roster data or setup effects; an undeclared error shape remains unverified/unsupported and supplies no passing evidence.",
       "expected_output_url": null
     },
     {

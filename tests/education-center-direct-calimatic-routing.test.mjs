@@ -37,7 +37,7 @@ test("Education Center service routing preserves BOS scope while honoring eviden
   assert.match(skill, /org_id.*app_code.*installed_app_id.*delegated_role_id/is);
   assert.match(skill, /Calimatic API-key configuration uses eligible managed sources/i);
   assert.match(skill, /organization-configuration\.md/);
-  assert.match(skill, /Calimatic operation itself returns a structured[\s\S]*authorization_kind: api_key[\s\S]*status: configuration_required/i);
+  assert.match(skill, /actual advertised output\/error contract[\s\S]*missing-configuration requirement[\s\S]*read-error contract is unavailable[\s\S]*unverified or\s+unsupported/i);
   assert.match(skill, /Never ask the\s+customer to paste the key into\s+chat[\s\S]*silently switch to\s+another source[\s\S]*Resume the original query only after BOS confirms provider\s+setup/i);
   assert.match(skill, /Connected setup[\s\S]*has no browser collector, dashboard, file or manual-secret fallback/i);
 });

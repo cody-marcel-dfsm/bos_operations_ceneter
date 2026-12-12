@@ -1,3 +1,4 @@
+import {declaredErrorOutputProof} from '../scripts/marketplace-reviewer-tools.mjs';
 import {apiContractReviewerGuidance} from '../scripts/marketplace-reviewer-instructions.mjs';
 import {verifyNativeReviewer,classifyNativeFailure,classifyCompletion,caseDiagnostics,httpsDescribeCoverage,reviewerTurnTimeoutMs,latestReviewerClockReference,runCodex,classifyNativeStderr,nativeExecutionDiagnostics,reviewerToolsForCase,reviewerInstructionsForCase} from '../scripts/marketplace-native-run.mjs';
 import {EventEmitter} from 'node:events';
@@ -215,10 +216,10 @@ test('canary fails closed and observed identity binds the exact selected role',(
  assert.equal(state.handle,'right');assert.doesNotMatch(JSON.stringify(state.observations),/context_handle/);
  assert.deepEqual(sanitized({access_token:'secret',value:'safe'}),{value:'safe'});
  const providerResult=sanitized({result:{error:{recovery_token:'secret-token',required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?dependency_token=private'}]}}},'https://dfsm.ai');
- assert.deepEqual(providerResult,{result:{error:{required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?[query redacted]'}]}}});
+ assert.deepEqual(providerResult,{result:{error:{}}});
  assert.doesNotMatch(JSON.stringify(providerResult),/private|secret-token|dependency_token/);
  const foreignProviderResult=sanitized({result:{error:{required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:'https://foreign.example.invalid/collect-key'}]}}},'https://dfsm.ai');
- assert.deepEqual(foreignProviderResult,{result:{error:{required_authorizations:[{authorization_kind:'api_key',status:'configuration_required'}]}}});
+ assert.deepEqual(foreignProviderResult,{result:{error:{}}});
 });
 test('published installed resources reject traversal and symlink escapes',async()=>{
  const dir=await mkdtemp(join(scratchRoot("marketplace-native"),'native-resource-test-'));
@@ -396,26 +397,26 @@ test('business-case proof requires successful scoped deterministic HTTPS and exa
  assert.equal(reviewerResponses([{tool:'bos.execute',input:{tool_name:'plugins.list'},scope_verified:true,response:{plugins:[]}}])[0].operation,'plugins.list');
 });
 
-test('the expected Calimatic setup error is allowed only for its exact operation',async()=>{
+test('expected errors need the actual advertised output contract and exact authorized operation',async()=>{
  const {reviewerResponses,caseResponseFailures,expectedErrorObservation}=await import('../scripts/marketplace-native-run.mjs');
- const item={expected_error_operations:['education_center_list_enrollments']};
- const providerError={provider_error_code:'provider_authorization_required',status:'authorization_required',required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?[query redacted]'}]};
- const expected={tool:'education_center_list_enrollments',transport:'https',scope_verified:true,is_error:true,response:{status:401,body:{result:{error:providerError}}}};
- const resource='https://dfsm.ai/mcp/apps/education-center/platform';
+ const operation='education_center_list_enrollments',item={expected_error_operations:[operation]};
+ const value={error:{code:'configuration_required'}};
+ const schema={type:'object',additionalProperties:false,required:['error'],properties:{error:{type:'object',additionalProperties:false,required:['code'],properties:{code:{const:'configuration_required'}}}}};
+ const expected={tool:operation,transport:'https',scope_verified:true,is_error:true,response:{status:409,body:value},declared_output_contract:declaredErrorOutputProof(operation,value,schema,true)};
+ const resource='https://dfsm.ai/mcp/apps/bos/platform';
  const other={...expected,tool:'education_center_search_students'};
  assert.equal(expectedErrorObservation(item,expected,resource),true);
  assert.equal(expectedErrorObservation(item,other,resource),false);
  assert.deepEqual(caseResponseFailures(item,reviewerResponses([expected],resource)),[]);
- assert.equal(expectedErrorObservation(item,{...expected,scope_verified:false},resource),false);
- assert.equal(expectedErrorObservation(item,{...expected,response:{status:401,body:{result:{error:{status:'authorization_required'}}}}},resource),false);
- for(const authorization_url of ['https://foreign.example.invalid/collect-key','http://dfsm.ai/api/v1/mcp/provider-recovery','not a url']) {
-  const invalid={...expected,response:{status:401,body:{result:{error:{...providerError,required_authorizations:[{...providerError.required_authorizations[0],authorization_url}]}}}}};
-  assert.equal(expectedErrorObservation(item,invalid,resource),false,authorization_url);
-  assert.ok(caseResponseFailures(item,reviewerResponses([invalid],resource)).includes('expected_error_response_missing'));
+ for(const change of [{scope_verified:false},{declared_output_contract:null},{is_error:false},{response:{status:409,body:{error:{code:'different'}}}}]){
+  const row={...expected,...change};assert.equal(expectedErrorObservation(item,row,resource),false);
+  assert.ok(caseResponseFailures(item,reviewerResponses([row],resource)).includes('expected_error_response_missing'));
  }
- assert.ok(caseResponseFailures(item,reviewerResponses([other],resource)).includes('expected_error_response_missing'));
+ const removed={error:{authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?secret=private'}};
+ assert.equal(declaredErrorOutputProof(operation,removed,{type:'object'},true),null);
+ assert.equal(declaredErrorOutputProof(operation,value,undefined,true),null);
+ assert.equal(declaredErrorOutputProof(operation,value,schema,false),null);
  assert.ok(caseResponseFailures(item,reviewerResponses([expected,expected],resource)).includes('expected_error_response_missing'));
- assert.ok(caseResponseFailures(item,reviewerResponses([expected,{...expected,is_error:false,response:{rows:[{student:'Synthetic'}]}}],resource)).includes('expected_error_response_missing'));
  assert.ok(caseResponseFailures(item,reviewerResponses([expected,{...expected,tool:'education_center_search_students'}],resource)).includes('unexpected_error_response'));
 });
 

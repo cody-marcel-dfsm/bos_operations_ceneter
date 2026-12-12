@@ -614,3 +614,20 @@ test("standard authorize accepts BOS default omission and exact resource with re
     assert.deepEqual(inspectOAuthAuthorizeTarget(candidate.href, bos.mcp_resource_url, bos.oauth).map(value => value.code), ["oauth_pkce_required"]);
   }
 });
+
+test("current product and generated runtime contracts require the canonical connection method and omit the raw credential setter", async () => {
+  const contract = await readJson(join(root, "contracts/product-mcp-connections.v2.json"));
+  for (const declared of contract.products) {
+    const product = await readJson(join(root, "products", declared.name, "product.json"));
+    assert.ok(!product.runtime_verification_tools.includes("bos_set_provider_credential"));
+    assert.ok(!declared.runtime_verification_tools.includes("bos_set_provider_credential"));
+    assert.ok(product.runtime_verification_tools.includes("bos_begin_plugin_service_connection"));
+    for (const client of ["codex/plugins", "claude/plugins", "copilot/products", "gemini/extensions", "muse/plugins"]) {
+      const generated = await readJson(join(root, "clients", client, declared.name, ".bos-product.json"));
+      assert.ok(!JSON.stringify(generated).includes("bos_set_provider_credential"));
+      if (Object.hasOwn(generated, "runtime_verification_tools")) {
+        assert.ok(generated.runtime_verification_tools.includes("bos_begin_plugin_service_connection"));
+      }
+    }
+  }
+});

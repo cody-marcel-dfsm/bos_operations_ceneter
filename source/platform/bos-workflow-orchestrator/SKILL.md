@@ -2,8 +2,8 @@
 name: bos-workflow-orchestrator
 description: Explain, compose, or operate governed deterministic workflows across the user's installed BOS service mesh, including ad hoc dynamic workflows created for the current objective. Use for multi-step or cross-service outcomes, custom journeys, requests to explain an organization's automation plugin, dependency resolution, approvals, recovery, and completion verification.
 metadata:
-  version: "0.0.26"
-  requires: "{\"bos-app-discovery\":\"0.0.21\",\"bos-mcp-client\":\"0.0.18\",\"bos-visual-output\":\"0.0.19\"}"
+  version: "0.0.27"
+  requires: "{\"bos-app-discovery\":\"0.0.22\",\"bos-mcp-client\":\"0.0.19\",\"bos-visual-output\":\"0.0.20\"}"
 ---
 
 # BOS Workflow Orchestrator

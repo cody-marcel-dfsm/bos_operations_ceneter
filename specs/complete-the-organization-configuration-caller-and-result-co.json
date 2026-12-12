@@ -1,0 +1,275 @@
+{
+  "acceptance": [
+    {
+      "criterion": "An authorized client discovers current selected-context configuration requirements and exact supported settings, connection, managed-source, provisioning and state/resume contracts through its existing BOS identity connection. Use only actual callable tool envelopes or discovered deterministic HTTPS contracts through a verified existing authenticated adapter. Description metadata creates no callable or authority. Preserve successful independent discovery and distinguish absent operation, denied authority and unavailable host transport.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Include server-owned API-key configuration through verified eligible managed sources, actual supported issuer authority and reference-only private-input results. Secret values never enter model arguments/results/transcripts, client settings, caches, files or logs. Private submission requires an actual declared app-only or host-private authenticated transport and verified host capability; schemas, labels, helpers, status tables and resource presence establish no renderer. Missing custody, issuer or transport is reported truthfully without unsupported browser/console/file/manual-secret handoffs or fabricated provisioning/readiness.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Preserve exact current organization/application/installation/role/capability/consent/provider checks, restricted-grant ceilings and current public API versions. Existing setup authorization carries only the requested supported actions; status reads, unresolved choices and discovery grant no mutation authority. Apply existing mutation safety and confirmation semantics. No privilege inference, foreign-source substitution, token extraction, generic provider proxy, automatic rotation or hidden write probe. Provider read verification and write capability retain independent evidence.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Preserve the original dependency, input and operation references through uncertain issuer, staging and configuration outcomes. Follow only exact returned read-only status actions and service timing, then explicitly supported safe continuation of the same original operation after current authority checks. Never replay uncertain effects, replace original custody or create a new attempt. Retain pending requests, healthy independent work, initial identity sign-in, genuine provider consent and provider_recovery_identity_boundary; a valid BOS identity never regresses to a second product login.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Direct Plugin Console Connect, initialization-triggered connection and specific-plugin settings recovery all delegate to the one common live discovered organization-configuration reference. The authored Plugin Console body is explicitly in scope. Preserve complete readable console values, actual host render-capability truth, same selected scope and original references across eligible managed source, supported issuer, no source, unavailable private input, revoked authority and uncertain staging. Replace connected API-key browser/manual setup branches and the Discovery fallback label; all supported discovered surfaces remain the canonical BOS MCP/API path. Calimatic and existing provider setup delegate through the common configuration reference. Preserve real initial identity sign-in and genuine provider consent, provider_recovery_identity_boundary, pending requests and separately authorized ready work; valid root identity never regresses to product MCP login. This specified repair closes the scope omission identified as BOC-ORG-CONFIG-CONSOLE-001; implementation and source review must prove the resulting branch behavior.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Generate equivalent corrected canonical skills/references and valid component dependency pins across every active client/product through existing deterministic build/version tools. Advance only final version components and retain public API versions. Preserve client/source ownership and release-only delivery; no sibling source, installed cache edits, transport implementation or server-contract copying. Keep Vault, customer data and secrets excluded from public artifacts. Source checks/publication establish no live acquisition, host renderer, service deployment or dual-CRM capture; deployed/native conformance remains separately evidenced.",
+      "id": "A6"
+    },
+    {
+      "criterion": "Preserve all A1-A6 and resolved BOC-ORG-CONFIG-CONSOLE-001. Inventory every actual client-owned organization-configuration caller and result consumer before and after cutover: direct Plugin Console, named settings, initializer, support, integrity, domain routing, runtime verification/connection manifests, marketplace native/HTTPS acceptance helpers, classifiers, observer sanitization, case wrappers, policy/fixtures and every generated client/product. Move all to one actual current canonical discovered connection/result/status/consent contract and remove superseded begin/status/output handlers, raw credential setter requirements, authorization_url collector-route validators, synthesized collector messages and alternate setup/result branches; no compatibility alias or fallback retains an older implementation. Keep genuine issuer consent/state/resume actions when the canonical current contract returns them. Model requests/results stay reference-only; private values require actual supported app-only/host-private custody, with no fabricated native renderer, grant, source or issuance API. Existing identity/context authority, grant ceilings, secret containment, allowed effects, exact isolated reviewer scope, original uncertain-operation references and no-replay rules remain enforced. Read-only roster/status cases never execute setup or manufacture a configuration-complete receipt. Admit a real missing-configuration/error observation only after its exact current advertised output/error schema validates that actual response and operation/context/effect/fixture authority and action provenance are bound; arbitrary/foreign provider actions, wrong pointers and self-supplied/unknown contracts refuse. The currently observed roster success schema has no error variant: absence of an advertised error contract is unverified/unsupported, never PASS or a guessed error schema. Use only consumer-owned neutral synthetic schemas/fixtures and the configured URL-backed public service for conformance; never read/copy/import sibling service source/schema/examples/artifacts. Service-owner supplied connection/result facts are proposed public semantics awaiting independent review/deployment, never deployed evidence or permission to hardcode unpublished routes/fields. At invocation use actual current descriptors, declared methods/URIs and supported authenticated adapters. Canonical proposed begin/result semantics preserve genuine consent and original recovery: a single closed result/wrapper with connected/configuration_required/authorization_required/disconnected/already_disconnected variants; terminal states have no pending recovery; managed setup returns reference-only source/provision/complete/status actions and real issuer consent returns actual authorization/state/resume actions. No obsolete collector authorization_url or token parsing supplies admission. Remove the obsolete raw-field bos_set_provider_credential required-tool entries from products/connection contracts rather than aliasing or ignoring their absence. Exact final schemas and error/action bindings come only from actual published producer contracts, with unknowns left unimplemented by inference and live conformance pending deployment. Preserve original T1-T6 and add T7-T11 below. Source review requires a source-grounded complete caller inventory, current canonical/generated parity and zero remaining superseded executable paths, with direct/initializer setup, status-only read, managed source, real consent, absent source/issuer/host, revoked/foreign authority, lost acknowledgement and removed-result negative scenarios. Keep package0.0.255 as the existing correct unpublished successor of published0.0.254 under deterministic tool ownership; version any added packaged consumer component through the existing skill tool before generation. Preserve original rejection/resolution and unassessed source assembly history. No source/unit/fixture/package check establishes a service rollout, actual private renderer, credential acquisition or live capture; maintainer reviewer helpers/knowledge never enter generated customer packages.",
+      "id": "A7"
+    }
+  ],
+  "base": "622fd084ec0aa554afb47b8c8b4589c309a40e9d",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "authentication": "authentication",
+    "protected_effects": [
+      "credential-trust",
+      "permission-authority",
+      "tenant-isolation"
+    ]
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md#runtime-invariants",
+    "Vault/docs/design/agent-app-mcp-discovery-client.md",
+    "Vault/decisions/2026-09-08-product-owned-mcp-connections.md",
+    "Vault/docs/issues/conclusions/2026-09-24-bos-client-dependency-seams.md",
+    "source/platform/bos-plugin-console/SKILL.md",
+    "source/platform/bos-plugin-settings/SKILL.md",
+    "source/platform/bos-mcp-client/SKILL.md",
+    "source/platform/bos-plugin-settings-initialization/SKILL.md",
+    "source/platform/bos-plugin-settings-initialization/references/initialization-contract.md",
+    "source/platform/bos-plugin-settings/references/settings-operation-contract.md",
+    "source/platform/authentication-context-integrity/SKILL.md",
+    "source/verticals/education-center/education-center-service-routing/SKILL.md",
+    "tests/education-center-direct-calimatic-routing.test.mjs",
+    "tests/plugin-settings.test.mjs",
+    "tests/plugin-console.test.mjs",
+    "scripts/marketplace-reviewer-tools.mjs",
+    "scripts/marketplace-native-run.mjs",
+    "scripts/marketplace-native-hook.mjs",
+    "tests/marketplace-reviewer-tools.test.mjs",
+    "tests/marketplace-native-run.test.mjs",
+    "tests/marketplace-native.test.mjs",
+    "tests/marketplace-reviewer-outcomes.test.mjs",
+    "tests/product-mcp-contract.test.mjs",
+    "contracts/product-mcp-connections.v2.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "products/education-center/openai/acceptance-policy.json",
+    "products/education-center/openai/openai-marketplace-test-cases.json"
+  ],
+  "replaces": "96a90db5f190b8967f22c288f8504993fb5ac9fff35727db689577fe38d0b80c",
+  "scope": [
+    "source/platform/bos-mcp-client/SKILL.md",
+    "source/platform/bos-mcp-client/references/organization-configuration.md",
+    "source/platform/bos-plugin-settings/SKILL.md",
+    "source/platform/bos-plugin-settings-initialization/SKILL.md",
+    "source/platform/bos-plugin-settings-initialization/references/initialization-contract.md",
+    "source/platform/bos-plugin-settings/references/settings-operation-contract.md",
+    "source/platform/authentication-context-integrity/SKILL.md",
+    "source/platform/bos-guided-support/references/support-state-machine.md",
+    "source/verticals/education-center/education-center-service-routing/SKILL.md",
+    "tests/plugin-settings.test.mjs",
+    "tests/education-center-direct-calimatic-routing.test.mjs",
+    "tests/skill-dependencies.test.mjs",
+    "tests/versioned-skills.test.mjs",
+    "tests/api-discovery-first-plugin-skills.test.mjs",
+    "source/**/SKILL.md",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "products/**",
+    "clients/**",
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+    "skill-release-manifest.json",
+    "source/platform/bos-plugin-console/SKILL.md",
+    "tests/plugin-console.test.mjs",
+    "scripts/marketplace-reviewer-tools.mjs",
+    "scripts/marketplace-native-run.mjs",
+    "scripts/marketplace-native-hook.mjs",
+    "tests/marketplace-reviewer-tools.test.mjs",
+    "tests/marketplace-native-run.test.mjs",
+    "tests/marketplace-native.test.mjs",
+    "tests/marketplace-reviewer-outcomes.test.mjs",
+    "tests/product-mcp-contract.test.mjs",
+    "contracts/product-mcp-connections.v2.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "products/education-center/openai/acceptance-policy.json",
+    "products/education-center/openai/openai-marketplace-test-cases.json"
+  ],
+  "seal": "ec60fca423c69f67953feef86a6ad90b22e12b0ff29b88e34d88e02433b4038e",
+  "stamp": {
+    "engine": "caller",
+    "model": null,
+    "time": "2026-12-12T18:34:59Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise actual product composition and corrected canonical/generated configuration reference routing, status-only versus authorized settings changes, authority-scoped cache invariants and missing-capability/uncertainty safety.",
+      "target": "tests/plugin-settings.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Replace unconditional Calimatic collector expectations with common discovery-based managed setup, preserving provider consent, secret exclusion, exact source/scope, pending requests and authenticated root identity boundary.",
+      "target": "tests/education-center-direct-calimatic-routing.test.mjs"
+    },
+    {
+      "covers": [
+        "A6"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Validate canonical and every generated client/product dependency closure and exact version pins, including the new shared reference.",
+      "target": "tests/skill-dependencies.test.mjs"
+    },
+    {
+      "covers": [
+        "A6"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Verify generated/imported content identities, canonical version manifests and deterministic last-component version rules.",
+      "target": "tests/versioned-skills.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A3",
+        "A5",
+        "A6"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "Preserve actual generated-client API-first guidance and application-neutral service/client ownership, without private knowledge or invented runtime contracts.",
+      "target": "tests/api-discovery-first-plugin-skills.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "Exercise the actual direct console Connect instruction and canonical/generated product composition: all API-key setup delegates to the same organization-configuration reference used by initialization and specific settings recovery. Verify status-only reads grant no setup effect; eligible sources/issuers, absent source, unavailable private transport, revoked/foreign authority and uncertain staging preserve original references and current scope with no manual/browser collector substitute, invented transport or replay. Preserve real OAuth consent, initial identity recovery and provider_recovery_identity_boundary, complete readable values, honest actual mounted-control capability and generated parity.",
+      "target": "tests/plugin-console.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "id": "T7",
+      "layer": "unit",
+      "purpose": "Exercise actual native/HTTPS helper response admission against current advertised output/error schemas, exact reviewer scope/effect/fixture and original operation binding. Reject removed collector variants, arbitrary/foreign actions, missing or invented contracts and synthesized success without disclosing roster data.",
+      "target": "tests/marketplace-reviewer-tools.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "id": "T8",
+      "layer": "unit",
+      "purpose": "Verify actual observer sanitization and grading of schema-admitted current configuration observations; preserve custody, secret exclusion and exact source context. Removed collector URLs and reshaped/synthesized observations never supply PASS evidence.",
+      "target": "tests/marketplace-native.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "id": "T9",
+      "layer": "unit",
+      "purpose": "Exercise real case routing, classification, bounded diagnostics and read-only completion semantics through the canonical contract, with no old branch, mutation permission, replay or false configuration-complete receipt.",
+      "target": "tests/marketplace-native-run.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "id": "T10",
+      "layer": "unit",
+      "purpose": "Bind deterministic independent expectations to the exact approved read and actual advertised configuration/error requirement. Missing error schemas produce unverified/unsupported; reject wrong pointers, foreign context/effects, fabricated collector facts and mismatched response bindings.",
+      "target": "tests/marketplace-reviewer-outcomes.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "id": "T11",
+      "layer": "unit",
+      "purpose": "Validate canonical and all generated products/clients required tools/manifests against one discovered connection/configuration contract, retaining identity/context and genuine consent/state actions while removing obsolete raw setter and second-path requirements.",
+      "target": "tests/product-mcp-contract.test.mjs"
+    }
+  ],
+  "title": "Complete the organization configuration caller and result-consumer cutover",
+  "verdict": "APPROVED"
+}

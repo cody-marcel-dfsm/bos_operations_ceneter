@@ -2,8 +2,8 @@
 name: education-center-paid-attribution-operations
 description: Reconcile Education Center organization paid leads and outcomes across tenant-scoped BOS Gmail, Google Calendar, Lead Director, Calimatic, and Google Ads. Use for GCLID discovery in lead emails, missing-GCLID audits, paid-lead attribution, trial or enrollment matching, offline conversion preparation or upload, Google Ads conversion updates, and diagnosing missing BOS Google Ads capabilities.
 metadata:
-  version: "0.0.38"
-  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-visual-output\":\"0.0.19\",\"education-center-service-routing\":\"0.0.38\"}"
+  version: "0.0.39"
+  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-visual-output\":\"0.0.20\",\"education-center-service-routing\":\"0.0.39\"}"
 ---
 
 # Education Center Paid Attribution Operations

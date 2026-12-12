@@ -64,7 +64,7 @@
       ],
       "requirements": [
         {
-          "id": "calimatic-api-key-configuration-response",
+          "id": "declared-camp-configuration-response",
           "operator": "equals"
         }
       ]
@@ -82,7 +82,7 @@
       "required_skill_invocation": "education-center-class-operations",
       "requirements": [
         {
-          "id": "class-operations-camp-key-setup-response",
+          "id": "declared-camp-configuration-response",
           "operator": "equals"
         }
       ]

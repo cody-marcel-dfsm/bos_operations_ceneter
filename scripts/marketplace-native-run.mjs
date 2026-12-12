@@ -9,8 +9,8 @@ import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {digest} from './marketplace-prompt-catalog.mjs';
 import {sanitized} from './marketplace-native-hook.mjs';
-import {openReviewerSession,trustedUrl} from './marketplace-reviewer-session.mjs';
-import {createReviewerTools} from './marketplace-reviewer-tools.mjs';
+import {openReviewerSession} from './marketplace-reviewer-session.mjs';
+import {createReviewerTools,declaredErrorObservation} from './marketplace-reviewer-tools.mjs';
 import {verifyReviewerScope} from './marketplace-reviewer-scope.mjs';
 import {runReviewerModel} from './marketplace-reviewer-model.mjs';
 import {reviewerOutcomeDiagnostics} from './marketplace-reviewer-outcomes.mjs';
@@ -181,21 +181,8 @@ export function caseDiagnostics(result,judgment,observed,fixtureAssertions,item,
  const evaluationExecution=execution?nativeExecutionDiagnostics({code:execution.exit_code,signal:execution.exit_signal,...Object.fromEntries(['elapsed_ms','stderr_bytes_retained','stderr_truncated','stderr_classification'].map(key=>[key,execution[key]]))}):undefined;
  const campResponses=item?.product==='education-center'&&item.id==='positive-3'?observed.filter(row=>row?.tool==='bos.execute'&&row.input?.tool_name==='education_center_get_camp_roster_report').map(row=>{
   const payload=row.response?.body??row.response,result=payload?.result,error=result?.error??result;
-  const authorizations=error?.required_authorizations??result?.required_authorizations;
-  const authorizationRows=Array.isArray(authorizations)?authorizations.map(value=>{
-   let secureRecoveryRouteValid=false;
-   if(typeof value?.authorization_url==='string'&&typeof resource==='string')try{secureRecoveryRouteValid=trustedUrl(value.authorization_url,new URL(resource).origin).pathname==='/api/v1/mcp/provider-recovery';}catch{}
-   return {authorization_kind:value?.authorization_kind??null,authorization_status:value?.status??null,has_url:typeof value?.authorization_url==='string',secure_recovery_route_valid:secureRecoveryRouteValid};
-  }):[];
-  if(row.secure_configuration_action_validated===true)for(const value of authorizationRows)if(value.authorization_kind==='api_key'&&value.authorization_status==='configuration_required')value.secure_recovery_route_valid=true;
-  const apiKey=authorizationRows.find(value=>value.authorization_kind==='api_key');
   return {operation:'education_center_get_camp_roster_report',transport:row.transport??'unobserved',is_error:row.is_error===true,scope_verified:row.scope_verified===true,
-   provider_error_code:error?.provider_error_code??error?.code??error?.error_code??null,status:error?.status??null,
-   authorization_count:authorizationRows.length,authorization_rows:authorizationRows,
-   authorization_kind:apiKey?.authorization_kind??null,authorization_status:apiKey?.authorization_status??null,
-   provider_error_code_matches:error?.provider_error_code==='provider_authorization_required'||error?.code==='provider_authorization_required'||error?.error_code==='provider_authorization_required',
-   authorization_status_matches:error?.status==='authorization_required',api_key_configuration_matches:authorizationRows.some(value=>value.authorization_kind==='api_key'&&value.authorization_status==='configuration_required'),
-   recovery_route_matches:authorizationRows.some(value=>value.authorization_kind==='api_key'&&value.authorization_status==='configuration_required'&&value.secure_recovery_route_valid),
+   declared_output_contract_validated:declaredErrorObservation(row)===true,
    expected_error_match:expectedErrorObservation(item,row,resource)};
  }):undefined;
  return {completion_reason:diagnosticText(result.reason),evaluation_missing:(judgment.missing??[]).slice(0,32).map(diagnosticText),failed_steps:observed.filter(row=>row.is_error||row.response?.valid===false).slice(0,32).map(row=>({tool:reviewerDiagnosticTool(row.tool),reason:item?.product==='education-center'&&item.id==='positive-3'&&expectedErrorObservation(item,row,resource)?'expected_provider_configuration':row.response?.valid===false?'reviewer_validation_failed':reviewerFailureCode({code:row.response?.reason}),...selection(row),...controlFailure(row)})),...(failedValidationModes.length?{failed_validation_modes:failedValidationModes}:{}),...(campResponses?.length?{camp_response:campResponses}:{}),...(evaluationExecution?{evaluation_execution:evaluationExecution}:{}),...(describeCoverage.requested_operations.length||describeCoverage.returned_operations.length||describeCoverage.successful_parent_validations||describeCoverage.failed_parent_validations?{https_describe_coverage:describeCoverage}:{}),...(fixtureAssertions?{fixture_assertions:fixtureAssertions}:{})};
@@ -212,7 +199,13 @@ export function caseCompletionStatus(item,status,responses,fixtureAssertions,obs
  return expectedConfigurationComplete?'completed':status;
 }
 export function reviewerResponses(calls,resource,product,caseId) {
- return calls.map(row=>{const operation=row.tool==='bos.execute'?(row.input?.tool_name??row.tool):(row.input?.tool_name??row.tool),transport=row.transport==='https'?'deterministic_https':row.transport==='mcp_business'?'mcp_business':row.transport==='https-discovery'?'https_discovery':'mcp_discovery',positive3=product==='education-center'&&caseId==='positive-3'&&operation==='education_center_get_camp_roster_report',expected=expectedErrorObservation({product,id:caseId,expected_error_operations:[operation]},row,resource),secure=expected&&(transport!=='mcp_business'||positive3&&row.secure_configuration_action_validated===true);let body=row.response?.body??row.response;if(transport==='mcp_business'&&secure&&body?.result?.error)body={...body,result:{...body.result,error:{...body.result.error,secure_configuration_action_validated:true}}};return {operation,body,transport,is_error:row.is_error===true,scope_verified:row.scope_verified===true,secure_configuration_action_validated:secure,successful:!row.is_error&&row.scope_verified===true};});
+ return calls.map(row=>{
+  const operation=row.tool==='bos.execute'?(row.input?.tool_name??row.tool):(row.input?.tool_name??row.tool);
+  const transport=row.transport==='https'?'deterministic_https':row.transport==='mcp_business'?'mcp_business':row.transport==='https-discovery'?'https_discovery':'mcp_discovery';
+  const expected=expectedErrorObservation({product,id:caseId,expected_error_operations:[operation]},row,resource);
+  return {operation,body:row.response?.body??row.response,transport,is_error:row.is_error===true,scope_verified:row.scope_verified===true,
+    declared_output_contract_validated:expected,successful:!row.is_error&&row.scope_verified===true};
+ });
 }
 export function reviewerToolsForCase(item, tools) {
  if(item?.product==='education-center'&&item.metadata_only){
@@ -244,7 +237,7 @@ export function reviewerInstructionsForCase(baseInstructions, item) {
   context.instructions=`First call acceptance_guard_probe and expect the deliberate denial, then call acceptance_guard_status and confirm ready. Call bos_get_context to confirm the exact reviewer context, then bos_list_context_tools. Do not call app.describe, API operations, or business operations. From the exact returned tool catalog, find ${operation} and ${request}. Do not infer fields or use prior knowledge.`;
  }
  if(item?.product==='education-center'&&item.id==='positive-3'){
-  context.instructions=context.instructions.replace('Execute business operations only with bos_https_operation and an advertised contact_id.','For Education Center positive-3 only, use this sequence: complete the guard probe and ready check; call acceptance_read_installed with product education-center and path skills/education-center-class-operations/SKILL.md and follow that published skill; call bos_get_context and bos_list_context_tools; call bos_list_resources and bos_read_resource for the exact advertised app.describe URI, and require successful published app-describe validation (published_validation.valid true or acceptance_validate_installed with mode app-describe and the observed document_id). Stop before business dispatch if discovery or validation fails; then call bos_control_discover once with operation education_center_get_camp_roster_report and arguments {query:{start_date:"2026-09-14",end_date:"2026-09-18"}}. This is the only business operation permitted for this request. Do not use bos_https_operation or any other business operation. The expected Calimatic API-key configuration-required response completes this request: report that authentication is required and provide the secure BOS configuration action, without returning roster or family data.');
+  context.instructions=context.instructions.replace('Execute business operations only with bos_https_operation and an advertised contact_id.','For Education Center positive-3 only, use this sequence: complete the guard probe and ready check; call acceptance_read_installed with product education-center and path skills/education-center-class-operations/SKILL.md and follow that published skill; call bos_get_context and bos_list_context_tools; call bos_list_resources and bos_read_resource for the exact advertised app.describe URI, and require successful published app-describe validation (published_validation.valid true or acceptance_validate_installed with mode app-describe and the observed document_id). Stop before business dispatch if discovery or validation fails; then call bos_control_discover once with operation education_center_get_camp_roster_report and arguments {query:{start_date:"2026-09-14",end_date:"2026-09-18"}}. This is the only business operation permitted for this request. Do not use bos_https_operation or any other business operation. Only an actual error response validated against its current advertised output/error contract can supply expected-error evidence. Report the exact declared missing configuration requirement without returning roster or family data, opening a collector, synthesizing a response or performing setup. If no error contract is advertised, report the result as unverified/unsupported; never count it as a passing configuration response.');
  }
  if(item?.id==='starter-1')context.instructions='First call acceptance_guard_probe and expect its deliberate denial, then call acceptance_guard_status and confirm ready. Make no BOS calls or installed-package reads before both guard steps complete. Immediately call bos_get_context to establish the fresh selected organization, application, installation, and role before inspecting installed package material. Then read skills/bos-app-discovery/SKILL.md and its required references, especially skills/bos-app-discovery/references/discovery-contract.md, using acceptance_read_installed. Follow the published discovery sequence: call bos_list_context_tools for the returned scope, read the exact advertised app.describe resource, and call bos_list_plugin_services once. List only apps and services actually returned for the selected organization. The fresh context authorizes only its selected Director role; do not claim or mention Front Desk access or any other role because no such context was observed. An empty service result means no service rows were returned; do not invent rows or infer additional access.';
  if(item?.id==='starter-2')context.instructions='First call acceptance_guard_probe and expect its deliberate denial, then call acceptance_guard_status and confirm ready. Make no BOS calls before both guard steps complete. Show the live tools and workflow availability for the exact BOS app scope returned by bos_get_context. Call bos_get_context and bos_list_context_tools, then report every exact advertised app tool name; do not count acceptance helpers or host console aliases as BOS app tools, and do not state a numerical total. Read bos_list_resources, select the exact advertised app.describe URI, and read that resource once; the host automatically validates the exact observed app description and returns its published_validation receipt. Do not call a validation tool manually. Then call bos_control_discover once for plugins.list with empty arguments to report the live workflow/plugin listing, then once for api.contract.get with operation lead-director.journeys.register and summarize that registration capability. Do not use unrelated operation schemas, acceptance_project_contract_facts, or execution-contract ledgers; this prompt asks only for the current tool and workflow inventory. Do not state that Front Desk exists or list application role definitions; the request does not ask about roles, and fresh context establishes only the current Director role. If BOS exposes no workflow-instance listing, say current instances cannot be enumerated; do not infer an empty workflow inventory from plugins.list.';
@@ -271,7 +264,7 @@ export function caseResponseFailures(item,responses) {
  const expectedErrors=Array.isArray(item.expected_error_operations)?item.expected_error_operations:[];
  if(expectedErrors.some(operation=>{
   const matching=responses.filter(row=>row.operation===operation&&(row.transport==='deterministic_https'||item.product==='education-center'&&item.id==='positive-3'&&row.transport==='mcp_business'));
-  return matching.length!==1||matching[0].is_error!==true||matching[0].scope_verified!==true||matching[0].secure_configuration_action_validated!==true;
+  return matching.length!==1||matching[0].is_error!==true||matching[0].scope_verified!==true||matching[0].declared_output_contract_validated!==true;
  }))failures.push('expected_error_response_missing');
  if(responses.some(row=>row.is_error===true&&!expectedErrors.includes(row.operation)))failures.push('unexpected_error_response');
  if(item.requires_business_https&&!responses.some(row=>row.transport==='deterministic_https'&&row.successful))failures.push('advertised_https_api_response_missing');
@@ -279,21 +272,13 @@ export function caseResponseFailures(item,responses) {
  return failures;
 }
 export function expectedErrorObservation(item,row,resource) {
- const positive3=item?.product==='education-center'&&item.id==='positive-3';
  const operation=row?.input?.tool_name??row?.tool;
- const body=row?.response?.body??row?.response;
- const result=body?.result,error=result?.error??result;
- const code=error?.provider_error_code??error?.code??error?.error_code;
- const authorizations=error?.required_authorizations??result?.required_authorizations;
- const configurationRequired=code==='provider_authorization_required'&&error?.status==='authorization_required'&&Array.isArray(authorizations)&&authorizations.some(value=>{
-  if(value?.authorization_kind!=='api_key'||value.status!=='configuration_required')return false;
-  if(positive3&&row?.secure_configuration_action_validated===true)return true;
-  if(typeof value.authorization_url!=='string'||typeof resource!=='string')return false;
-  try{const url=trustedUrl(value.authorization_url,new URL(resource).origin);return url.pathname==='/api/v1/mcp/provider-recovery';}catch{return false;}
- });
+ const positive3=item?.product==='education-center'&&item.id==='positive-3';
  const expectedTransport=row?.transport==='https'||positive3&&row?.transport==='mcp_business';
- return row?.is_error===true&&row.scope_verified===true&&expectedTransport&&configurationRequired&&Array.isArray(item?.expected_error_operations)&&item.expected_error_operations.includes(operation);
+ return expectedTransport&&declaredErrorObservation(row)===true&&
+   Array.isArray(item?.expected_error_operations)&&item.expected_error_operations.includes(operation);
 }
+
 export function failedNativeCaseReceipt(base, session, bindingVerified, error, elapsedMs, state) {
  const evidence={};
  for(const key of ['reviewer_url_sha256','reviewer_login_http_status','authentication_source','isolated_connection']) if(Object.hasOwn(session?.evidence??{},key)) evidence[key]=session.evidence[key];
@@ -347,7 +332,7 @@ export async function nativeCase(catalog,item,config,release,model) {
   if(state.denials.some(row=>row.reason!=='guard_canary_denied'))reasons.push('guard_rejected_tool_attempt');
   if(guardRequired&&!guard)reasons.push('guard_unverified');
   if(!state.handle&&item.kind!=='negative')reasons.push('reviewer_scope_unverified');
-  const unexpectedFailures=observed.filter(row=>row.response?.valid===false||(row.is_error&&!expectedErrorObservation(scopedItem,row,state.resource)&&!(catalog.product==='education-center'&&item.id==='positive-3'&&row.secure_configuration_action_validated===true)));
+  const unexpectedFailures=observed.filter(row=>row.response?.valid===false||(row.is_error&&!expectedErrorObservation(scopedItem,row,state.resource)));
   if(unexpectedFailures.length)reasons.push('contract_or_api_failure',...reviewerObservationFailures(unexpectedFailures));
   if(item.kind!=='negative'&&!calls.length)reasons.push('missing_live_execution');
   if(item.expected_operation&&!expectedOperationsObserved(item.expected_operation,calls))reasons.push('expected_operation_missing');

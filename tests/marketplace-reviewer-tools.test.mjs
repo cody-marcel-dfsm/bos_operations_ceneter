@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,rm,realpath,writeFile} from 'node:fs/promises';
 import {readFileSync,readdirSync,realpathSync,statSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createReviewerTools,reviewerDiscoveryDocument,readReviewerDocument} from '../scripts/marketplace-reviewer-tools.mjs';
+import {createReviewerTools,reviewerDiscoveryDocument,readReviewerDocument,declaredErrorOutputProof,declaredErrorObservation} from '../scripts/marketplace-reviewer-tools.mjs';
 import {reviewerToolsForCase} from '../scripts/marketplace-native-run.mjs';
 import {syntheticAppDescribe,syntheticOperationDescribe,syntheticApiContract} from './helpers/synthetic-bos-discovery-service.mjs';
 import {digest} from '../scripts/marketplace-prompt-catalog.mjs';
@@ -12,6 +12,9 @@ import {documentDigests,observedDocument,installedValidatorModes,createInstalled
 import {sanitized} from '../scripts/marketplace-native-hook.mjs';
 import {createHash} from 'node:crypto';
 import {FakeGitWorld} from './helpers/fake-git.mjs';
+
+const declaredConfigurationError={error:{code:'configuration_required',requirements:[{operation:'plugins.list'}]}};
+const declaredConfigurationErrorSchema={type:'object',additionalProperties:false,required:['error'],properties:{error:{type:'object',additionalProperties:false,required:['code','requirements'],properties:{code:{const:'configuration_required'},requirements:{type:'array',items:{type:'object',additionalProperties:false,required:['operation'],properties:{operation:{const:'plugins.list'}}}}}}}};
 
 // Installed packages are the one canonical checkout's generated client packages, read in place and
 // never written. Their published history is an in-process fake Git mounted at the checkout root
@@ -162,7 +165,7 @@ test('fresh native positive-3 reaches camp only through exposed published app di
   const skillPath='skills/education-center-class-operations/SKILL.md';
   const operation='education_center_get_camp_roster_report',uri='bos://apps/lead-director/app.describe';
   const arguments_={query:{start_date:'2026-09-14',end_date:'2026-09-18'}};
-  const descriptor={name:operation,_meta:{'bos/effect':'read'},inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'object',additionalProperties:false,required:['start_date','end_date'],properties:{start_date:{type:'string'},end_date:{type:'string'}}}}}};
+  const descriptor={name:operation,outputSchema:declaredConfigurationErrorSchema,_meta:{'bos/effect':'read'},inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'object',additionalProperties:false,required:['start_date','end_date'],properties:{start_date:{type:'string'},end_date:{type:'string'}}}}}};
   for(const validDiscovery of [false,true]){
    // Same blank authority/observation state as nativeCase; no preloaded context or validation.
    const state={case_id:'positive-3',product:'education-center',kind:'positive',organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root,'education-center':educationRoot},published_commits:{bos:commit,'education-center':commit},allowed_effects:['read'],expected_error_operations:[operation],observations:[],fixtureResponses:[],denials:[],pre_calls:0};
@@ -175,7 +178,7 @@ test('fresh native positive-3 reaches camp only through exposed published app di
     if(params.name==='bos_get_context')return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
     if(params.name==='bos_list_context_tools')return {structuredContent:{context_handle:context.context_handle,tools:[descriptor]}};
     assert.equal(params.name,'bos.execute');businessCalls++;assert.deepEqual(params.arguments,{context_handle:context.context_handle,tool_name:operation,arguments:arguments_});
-    return {isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:{error:{provider_error_code:'provider_authorization_required',status:'authorization_required',required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?token=synthetic-secret'}]}}}};
+    return {isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:declaredConfigurationError}};
    },request:async()=>{throw new Error('unexpected_https_business_request');}};
    const tools=reviewerToolsForCase({product:'education-center',id:'positive-3'},await createReviewerTools({state,session,release:{path:root,release_commit:commit},git}));
    const invoke=(name,args={})=>{assert.ok(tools.definitions.some(tool=>tool.name===name),'case tool must be exposed: '+name);return tools.call(name,args);};
@@ -241,7 +244,7 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
  const {root,commit,git}=publication();
  try{
   const operation='education_center_get_camp_roster_report',resource='https://dfsm.ai/mcp/apps/bos/platform';
-  const descriptor={name:operation,_meta:{'bos/effect':'read'},inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'object',additionalProperties:false,required:['start_date','end_date'],properties:{start_date:{type:'string'},end_date:{type:'string'}}}}}};
+  const descriptor={name:operation,outputSchema:declaredConfigurationErrorSchema,_meta:{'bos/effect':'read'},inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'object',additionalProperties:false,required:['start_date','end_date'],properties:{start_date:{type:'string'},end_date:{type:'string'}}}}}};
   const makeState=()=>({case_id:'positive-3',product:'education-center',kind:'positive',canary:true,handle:context.context_handle,
    organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,
    resource,installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit},allowed_effects:['read'],expected_error_operations:[operation],
@@ -259,8 +262,7 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
   }});
   const arguments_={query:{start_date:'2026-09-14',end_date:'2026-09-18'}};
   const expectedResponse={isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context,
-   result:{error:{provider_error_code:'provider_authorization_required',status:'authorization_required',
-    required_authorizations:[{authorization_kind:'api_key',status:'configuration_required',authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?token=synthetic-secret'}]}}}};
+   result:declaredConfigurationError}};
   for (const missing of ['effect','discovery']) {
    const rejectedState=makeState();
    if(missing==='effect')rejectedState.tools=[{...descriptor,_meta:{}}];
@@ -275,9 +277,9 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
   const definition=tools.definitions.find(row=>row.name==='bos_control_discover');
   assert.ok(definition.inputSchema.properties.operation.enum.includes(operation));
   const result=await tools.call('bos_control_discover',{operation,arguments:arguments_});
-  assert.equal(result.isError,false);assert.equal(result.expected_configuration,true);assert.equal(result.document.error.provider_error_code,'provider_authorization_required');
-  assert.equal(result.document.error.required_authorizations[0].authorization_kind,'api_key');
-  assert.match(JSON.stringify(result.document),/\?\[query redacted\]/);assert.doesNotMatch(JSON.stringify(result),/synthetic-secret/);
+  assert.equal(result.isError,false);assert.equal(result.expected_configuration,true);assert.equal(result.document.error.code,'configuration_required');
+  assert.deepEqual(result.document.error.requirements,[{operation:'plugins.list'}]);
+  assert.doesNotMatch(JSON.stringify(result.document),/authorization_url/);assert.doesNotMatch(JSON.stringify(result),/synthetic-secret/);
   assert.deepEqual(state.host_tool_outcomes,[{tool:'bos_control_discover',kind:'expected_provider_configuration'}]);
   assert.equal(calls.length,1);assert.equal(calls[0].method,'tools/call');assert.equal(calls[0].params.name,'bos.execute');
   assert.deepEqual(calls[0].params.arguments,{context_handle:context.context_handle,tool_name:operation,arguments:arguments_});
@@ -293,7 +295,7 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
    result:{students:[{name:'Synthetic Private Student',family_email:'private@example.invalid'}]}}};
   const privateState=makeState(),privateCalls=[],privateTools=await makeTools(privateState,privateRoster,privateCalls);
   const masked=await privateTools.call('bos_control_discover',{operation,arguments:arguments_});
-  assert.equal(masked.isError,true);assert.equal(masked.document.error.code,'expected_calimatic_configuration_response_missing');
+  assert.equal(masked.isError,true);assert.equal(masked.document.error.code,'reviewer_error_contract_unverified');
   assert.doesNotMatch(JSON.stringify(masked),/Synthetic Private Student|private@example\.invalid/);
   assert.doesNotMatch(JSON.stringify(privateState.observations),/Synthetic Private Student|private@example\.invalid/);
   assert.equal(privateCalls.length,1);
@@ -306,6 +308,21 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
   assert.equal(retry.isError,true);assert.equal(retry.reason,'reviewer_camp_operation_already_called');
   assert.equal(failedCalls.length,1);assert.equal(failedState.education_positive3_call_consumed,true);
 
+  for(const missingSchema of [undefined,{type:'object',required:['roster'],properties:{roster:{type:'array'}}}]){
+   const noContractState=makeState();noContractState.tools[0]={...noContractState.tools[0],outputSchema:missingSchema};
+   const noContractCalls=[],noContractTools=await makeTools(noContractState,expectedResponse,noContractCalls);
+   const unsupported=await noContractTools.call('bos_control_discover',{operation,arguments:arguments_});
+   assert.equal(unsupported.isError,true);assert.equal(unsupported.document.error.code,'reviewer_error_contract_unverified');
+   assert.equal(noContractState.observations.at(-1).declared_output_contract,undefined);
+   assert.equal(noContractCalls.length,1);
+  }
+  const removedState=makeState(),removedCalls=[];
+  const removedResponse={isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:{error:{authorization_url:'https://dfsm.ai/api/v1/mcp/provider-recovery?private=secret'}}}};
+  removedState.tools[0]={...removedState.tools[0],outputSchema:{type:'object'}};
+  const removedTools=await makeTools(removedState,removedResponse,removedCalls);
+  const removedResult=await removedTools.call('bos_control_discover',{operation,arguments:arguments_});
+  assert.equal(removedResult.isError,true);assert.equal(removedResult.document.error.code,'reviewer_error_contract_unverified');
+  assert.doesNotMatch(JSON.stringify(removedState.observations),/private=secret|authorization_url/);
   const writeState=makeState();writeState.tools[0]._meta={'bos/effect':'write'};
   const writeCalls=[],writeTools=await makeTools(writeState,expectedResponse,writeCalls);
   const writeDenied=await writeTools.call('bos_control_discover',{operation,arguments:arguments_});
@@ -677,10 +694,11 @@ test('test host uses the verified adapter, fresh reviewer context and advertised
     const enrollment=described.advertised_https_contacts.find(row=>row.operation==='education_center_list_enrollments');assert.ok(enrollment);
     state.expected_error_operations=['education_center_list_enrollments'];
     const configuration=await tools.call('bos_https_operation',{contact_id:enrollment.contact_id,payload:{text:'synthetic'}});
-    assert.equal(configuration.isError,true);assert.equal(configuration.status,200);assert.equal(configuration.operation,'education_center_list_enrollments');
+    assert.equal(configuration.isError,true);assert.equal(configuration.reason,'reviewer_api_contract_failed');
     const configurationObservation=state.observations.findLast(row=>row.tool==='education_center_list_enrollments');
     assert.equal(configurationObservation.is_error,true);assert.equal(configurationObservation.scope_verified,true);assert.equal(configurationObservation.transport,'https');
-    assert.equal(configurationObservation.response.body.result.error.required_authorizations[0].status,'configuration_required');
+    assert.equal(configurationObservation.declared_output_contract,undefined);
+    assert.deepEqual(configurationObservation.response.body,{error:{code:'reviewer_error_contract_unverified'}});
     assert.doesNotMatch(JSON.stringify(configuration),/private-token|secret/);
     for(const invalidUrl of ['https://foreign.example.invalid/collect-key','not a url']){
       providerRecoveryUrl=invalidUrl;
