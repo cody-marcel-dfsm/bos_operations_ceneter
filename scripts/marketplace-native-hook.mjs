@@ -155,10 +155,26 @@ export function projectNativeIdentityEnvelope(response,state) {
  if(context.context_handle!==state.handle||!selectReviewerContext([context],state)||typeof context.is_default!=='boolean')return null;
  return {contract_version:value.contract_version,context:Object.fromEntries(allowed.map(key=>[key,context[key]])),result:value.result};
 }
+// Catalog declarations become trusted only after the current v2 transport
+// response binds them to the exact selected context. State fields alone are
+// never provenance; the host keeps the admitted observation association private.
+const admittedToolCatalogs=new WeakMap();
+export function projectCurrentToolCatalog(response,state) {
+ const value=body(response);
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='context_handle,contract_version,resources,tools'||value.contract_version!=='bos-identity-mcp/v2'||!state.handle||value.context_handle!==state.handle||!state.selected_scope||!Array.isArray(value.tools)||!Array.isArray(value.resources))return null;
+ if(value.tools.some(tool=>!tool||typeof tool!=='object'||Array.isArray(tool)||typeof tool.name!=='string'||!tool.name.trim()))return null;
+ if(new Set(value.tools.map(tool=>tool.name)).size!==value.tools.length)return null;
+ if(value.resources.some(resource=>!resource||typeof resource!=='object'||Array.isArray(resource)||Object.keys(resource).sort().join(',')!=='mimeType,name,title,uri'||Object.values(resource).some(value=>typeof value!=='string')))return null;
+ return value;
+}
+export function currentToolCatalog(state) {
+ const proof=admittedToolCatalogs.get(state);
+ return !!proof&&proof.tools===state.tools&&proof.handle===state.handle&&proof.scope===digest(state.selected_scope)&&proof.digest===digest(state.tools);
+}
 const unverifiedError=()=>({isError:true,structuredContent:{error:{code:'reviewer_error_contract_unverified'}}});
 export function observe(event,state) {
  const name=nameOf(event);
- const projected=projectNativeIdentityEnvelope(event.tool_response,state);
+ const projected=name==='bos.list.context.tools'?projectCurrentToolCatalog(event.tool_response,state):projectNativeIdentityEnvelope(event.tool_response,state);
  if(event.tool_response?.isError===true||projected===null)event={...event,tool_response:unverifiedError()};
  let response=event.tool_response?.isError===true?body(event.tool_response):projected;
  recordValidation(event,state);
@@ -170,7 +186,10 @@ export function observe(event,state) {
   state.selected_scope=selected?{organization:selected.organization_name,application:selected.application_name,installation:selected.installation_name,role:selected.role_label,context_handle:state.handle}:null;
   response={contract_version:response?.contract_version,contexts:match};
  }
- if(name==='bos.list.context.tools' && event.tool_input?.context_handle===state.handle) state.tools=response?.tools??[];
+ if(name==='bos.list.context.tools'){
+  admittedToolCatalogs.delete(state);state.tools=[];
+  if(event.tool_response?.isError!==true&&event.tool_input?.context_handle===state.handle&&projected){state.tools=structuredClone(projected.tools);admittedToolCatalogs.set(state,{tools:state.tools,handle:state.handle,scope:digest(state.selected_scope),digest:digest(state.tools)});}
+ }
  const bosServer=!event.tool_input?.server||['BOS-Platform','BOS_Platform'].includes(event.tool_input.server);
  const contextBound=event.tool_input?.context_handle===state.handle&&!!state.handle;
  const listed=['list.mcp.resources','list.mcp.resource.templates'].includes(name)&&bosServer;

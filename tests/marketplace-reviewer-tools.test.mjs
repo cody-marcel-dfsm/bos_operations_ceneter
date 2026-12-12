@@ -5,7 +5,7 @@ import {readFileSync,readdirSync,realpathSync,statSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createReviewerTools,reviewerDiscoveryDocument,readReviewerDocument,declaredErrorOutputProof,declaredErrorObservation} from '../scripts/marketplace-reviewer-tools.mjs';
-import {reviewerToolsForCase} from '../scripts/marketplace-native-run.mjs';
+import {reviewerToolsForCase,projectReviewerObservations} from '../scripts/marketplace-native-run.mjs';
 import {syntheticAppDescribe,syntheticOperationDescribe,syntheticApiContract} from './helpers/synthetic-bos-discovery-service.mjs';
 import {digest} from '../scripts/marketplace-prompt-catalog.mjs';
 import {documentDigests,observedDocument,installedValidatorModes,createInstalledAcceptance} from '../scripts/marketplace-native-resources.mjs';
@@ -25,6 +25,32 @@ const canonicalNativeErrorSchema=closedConfigurationObject({error:closedConfigur
 const canonicalDetailsSchema={type:'array',minItems:1,items:closedConfigurationObject({configuration:canonicalConfigurationSchema})};
 const canonicalConfiguration=(action=null)=>({status:'configuration_required',requirements:[{code:'provider_connection_required',message:'Neutral published requirement.',source:{...canonicalSource}}],required_authorizations:[],configuration_action:action});
 const inventoryTool={name:'bos_list_plugin_services',inputSchema:closedConfigurationObject({}),annotations:{readOnlyHint:true},_meta:{'bos/effect':'resource','bos/capability':'bos.plugins.read'}};
+
+// Exercise the exact production projection and both model-evidence boundaries
+// from real factory observations, with a deterministic judge transport.
+async function assertCanonicalProductionPipeline(state,context,commit,item) {
+ const {projectReviewerObservations,expectedErrorObservation,reviewerResponses,caseResponseFailures,requiredSkillInvocationObserved,withGradingContext,judgeEvidence}=await import('../scripts/marketplace-native-run.mjs');
+ const observed=projectReviewerObservations(state.observations),last=observed.at(-1);
+ assert.equal(declaredErrorObservation(last),true);
+ assert.equal(declaredErrorObservation({...last,declared_output_contract:{...last.declared_output_contract}}),false);
+ assert.equal(declaredErrorObservation(JSON.parse(JSON.stringify(last))),false);
+ assert.equal(expectedErrorObservation(item,last,state.resource),true);
+ assert.deepEqual(caseResponseFailures(item,reviewerResponses(observed.filter(row=>row===last),state.resource,item.product,item.id)),[]);
+ assert.equal(requiredSkillInvocationObserved(item,observed,item.product,state.resource),true);
+ const grading=withGradingContext({observations:observed,native_tools:[],denials:[]},{referenceTime:'2026-12-12T00:00:00Z',scope:context,scopeVerified:true,bindingVerified:true,bos:{release_commit:commit,package_sha256:'a'.repeat(64)}});
+ assert.equal(declaredErrorObservation(grading.observations.at(-1)),true);
+ const directory=await mkdtemp(join(line,'Vault/tmp/organization-configuration-client-20261212/pipeline-'));
+ try{
+  let invoked=0;
+  const result=await judgeEvidence(grading,{...item,kind:'positive'},{description:'Synthetic contract fixture'},'synthetic',directory,async(args,input)=>{
+   invoked++;const evidence=JSON.parse(input).observed_evidence,row=evidence.observations.at(-1);
+   assert.equal(row.is_error,true);assert.equal(row.response.error_observation.configuration.status,'configuration_required');
+   if(row.transport==='https')assert.equal(row.response.status,403);
+   assert.doesNotMatch(input,/Neutral private|Neutral record|private_roster|bos_ctx_v2_/);assert.doesNotMatch(JSON.stringify(row),/declared_output_contract|schema_sha256|response_sha256|correlation|message/);
+   await writeFile(args[args.indexOf('--output-last-message')+1],JSON.stringify({pass:true,missing:[]}));return {code:0,failure:null};
+  });assert.equal(invoked,1);assert.deepEqual(result,{pass:true,missing:[]});
+ }finally{await rm(directory,{recursive:true,force:true});}
+}
 
 // Installed packages are the one canonical checkout's generated client packages, read in place and
 // never written. Their published history is an in-process fake Git mounted at the checkout root
@@ -186,7 +212,7 @@ test('fresh native positive-3 reaches camp only through exposed published app di
     if(method==='resources/list')return {context_handle:context.context_handle,resources:[{uri,name:'app.describe',mimeType:'application/json'}]};
     if(method==='resources/read'){assert.equal(params.uri,uri);return {contents:[{uri,mimeType:'application/json',text:JSON.stringify(app)}]};}
     if(params.name==='bos_get_context')return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
-    if(params.name==='bos_list_context_tools')return {structuredContent:{context_handle:context.context_handle,tools:[descriptor]}};
+    if(params.name==='bos_list_context_tools')return {structuredContent:{contract_version:'bos-identity-mcp/v2',resources:[],context_handle:context.context_handle,tools:[descriptor]}};
     assert.equal(params.name,'bos.execute');businessCalls++;assert.deepEqual(params.arguments,{context_handle:context.context_handle,tool_name:operation,arguments:arguments_});
     return {isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:declaredConfigurationError}};
    },request:async()=>{throw new Error('unexpected_https_business_request');}};
@@ -364,7 +390,7 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
     {uri:uri+'?context_handle='+current.context_handle,name:'app.describe',mimeType:'application/json'},
     {uri:uri+'?context_handle='+('bos_ctx_v2_'+'c'.repeat(64)),name:'app.describe',mimeType:'application/json'}
    ]};
-   if(params.name==='bos_list_context_tools')return {structuredContent:{context_handle:current.context_handle,tools:[{name:'synthetic_search',inputSchema:nativeSchema,outputSchema:{type:'object',additionalProperties:true},_meta:{configured_role_definitions:[context.role_label+' catalog only']}}]}};
+   if(params.name==='bos_list_context_tools')return {structuredContent:{contract_version:'bos-identity-mcp/v2',resources:[],context_handle:current.context_handle,tools:[{name:'synthetic_search',inputSchema:nativeSchema,outputSchema:{type:'object',additionalProperties:true},_meta:{configured_role_definitions:[context.role_label+' catalog only']}}]}};
    assert.equal(params.name,'bos_get_context');return {isError:identityFailed,structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[current,{...context,organization_name:context.organization_name+' other',role_label:context.role_label+' other'}]}};
   },request:async(url,options)=>{
    requests++;assert.equal(url,'https://dfsm.ai'+app.describe.uri);assert.equal(options.method,'POST');
@@ -947,11 +973,11 @@ test('real HTTPS error-only factory preserves status while withholding undeclare
 test('real native canonical requirement keeps error truth and binds closed declaration, source, context and read-only action provenance',async()=>{
  const published=publication(['clients/codex/plugins/bos','clients/codex/plugins/education-center']);
  const {root,commit,git}=published,operation='education_center_get_camp_roster_report',uri='bos://apps/lead-director/app.describe';
- const variants=['valid-null','valid-inventory','generic-schema','foreign-source','foreign-action','missing-action','write-action','identity-extra','envelope-extra','meta-mismatch','error-records','scope-change'];
+ const variants=['valid-null','valid-inventory','generic-schema','foreign-source','foreign-action','missing-action','write-action','identity-extra','envelope-extra','meta-mismatch','error-records','scope-change','foreign-catalog','missing-catalog-version','catalog-extra','foreign-catalog-action'];
  for(const variant of variants){
   const app=syntheticAppDescribe();
   const descriptor={name:operation,_meta:{'bos/effect':'read','bos/domainKind':'plugin','bos/domainId':canonicalSource.plugin},inputSchema:{type:'object'},outputSchema:{anyOf:[closedConfigurationObject({records:{type:'array'}}),canonicalNativeErrorSchema]}};
-  const configuration=canonicalConfiguration(variant==='valid-inventory'||variant==='missing-action'||variant==='write-action'?{tool_name:'bos_list_plugin_services',arguments:{}}:null);
+  const configuration=canonicalConfiguration(variant==='valid-inventory'||variant==='missing-action'||variant==='write-action'||variant==='foreign-catalog-action'?{tool_name:'bos_list_plugin_services',arguments:{}}:null);
   const error={error:{code:'provider_authorization_required',message:'Neutral private message marker 742',correlation_id:'synthetic-correlation',configuration}};
   let response={isError:true,content:[{type:'text',text:'Configuration prerequisite.'}],_meta:{'bos/context':{...context}},structuredContent:{contract_version:'bos-identity-mcp/v2',context:{...context},result:error}};
   const toolsList=[descriptor,...(variant==='missing-action'?[]:[structuredClone(inventoryTool)])];
@@ -971,13 +997,13 @@ test('real native canonical requirement keeps error truth and binds closed decla
    if(method==='resources/list')return {context_handle:context.context_handle,resources:[{uri,name:'app.describe',mimeType:'application/json'}]};
    if(method==='resources/read')return {contents:[{uri,mimeType:'application/json',text:JSON.stringify(app)}]};
    if(params.name==='bos_get_context')return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
-   if(params.name==='bos_list_context_tools')return {structuredContent:{context_handle:context.context_handle,tools:toolsList}};
+   if(params.name==='bos_list_context_tools'){const catalog={contract_version:'bos-identity-mcp/v2',context_handle:context.context_handle,resources:[],tools:toolsList};if(variant.startsWith('foreign-catalog'))catalog.context_handle='bos_ctx_v2_'+'b'.repeat(64);if(variant==='missing-catalog-version')delete catalog.contract_version;if(variant==='catalog-extra')catalog.context={context_handle:context.context_handle};return {structuredContent:catalog};}
    if(params.arguments.tool_name!==operation){otherBusiness++;throw Error('No setup operation is authorized');}
    reads++;return response;
   },request:async()=>{throw Error('No HTTP or setup operation is authorized');}}});
   await tools.call('acceptance_guard_probe');await tools.call('acceptance_guard_status');
   await tools.call('acceptance_read_installed',{product:'education-center',path:'skills/education-center-class-operations/SKILL.md'});
-  await tools.call('bos_get_context');await tools.call('bos_list_context_tools');await tools.call('bos_list_resources');
+  await tools.call('bos_get_context');const catalogResult=await tools.call('bos_list_context_tools');if(['foreign-catalog','missing-catalog-version','catalog-extra','foreign-catalog-action'].includes(variant)){assert.equal(catalogResult.isError,true,variant);assert.deepEqual(state.tools??[],[],variant);assert.doesNotMatch(JSON.stringify(state.observations),/synthetic-directory|Neutral record marker/);continue;}await tools.call('bos_list_resources');
   const discovered=await tools.call('bos_read_resource',{uri});assert.equal(discovered.published_validation.valid,true);
   const result=await tools.call('bos_control_discover',{operation,arguments:{query:{start_date:'2026-09-14',end_date:'2026-09-18'}}});
   const observed=state.observations.at(-1),valid=['valid-null','valid-inventory','scope-change'].includes(variant);
@@ -989,10 +1015,12 @@ test('real native canonical requirement keeps error truth and binds closed decla
    assert.equal(result.error_observation.configuration.status,'configuration_required');
    assert.deepEqual(result.error_observation.configuration.requirements,[{source:canonicalSource}]);
    const {reviewerResponses,caseResponseFailures,withGradingContext}=await import('../scripts/marketplace-native-run.mjs');
-   const item={product:'education-center',id:'positive-3',expected_error_operations:[operation]};
-   assert.deepEqual(caseResponseFailures(item,reviewerResponses([observed],state.resource,'education-center','positive-3')),[]);
-   const projected=withGradingContext({observations:[observed],native_tools:[],denials:[]},{referenceTime:'2026-12-12T00:00:00Z',scope:context,scopeVerified:true,bindingVerified:true,bos:{release_commit:commit,package_sha256:'a'.repeat(64)}});
-   assert.equal(declaredErrorObservation(projected.observations[0]),true);
+   const pipeline=projectReviewerObservations(state.observations);assert.equal(declaredErrorObservation(pipeline.at(-1)),true,variant);assert.equal(declaredErrorObservation(JSON.parse(JSON.stringify(pipeline.at(-1)))),false);
+   const item={product:'education-center',id:'positive-3',expected_error_operations:[operation],required_skill_invocation:'education-center-class-operations'};
+   await assertCanonicalProductionPipeline(state,context,commit,item);
+   assert.deepEqual(caseResponseFailures(item,reviewerResponses(pipeline,state.resource,'education-center','positive-3')),[]);
+   const projected=withGradingContext({observations:pipeline,native_tools:[],denials:[]},{referenceTime:'2026-12-12T00:00:00Z',scope:context,scopeVerified:true,bindingVerified:true,bos:{release_commit:commit,package_sha256:'a'.repeat(64)}});
+   assert.equal(declaredErrorObservation(projected.observations.at(-1)),true);
    if(variant==='scope-change'){state.selected_scope={...state.selected_scope,role:'Revoked role'};assert.equal(declaredErrorObservation(observed),false);}
    if(variant==='valid-inventory'){assert.ok(tools.definitions.find(row=>row.name==='bos_control_discover').inputSchema.properties.operation.enum.includes('bos_list_plugin_services'));state.tools=state.tools.filter(row=>row.name!=='bos_list_plugin_services');assert.equal(declaredErrorObservation(observed),false);}
   }
@@ -1001,13 +1029,13 @@ test('real native canonical requirement keeps error truth and binds closed decla
 
 test('real HTTPS canonical requirement needs current validated public error declaration, source, status, privacy and action provenance',async()=>{
  const {root,commit,git}=publication(),uri='bos://apps/lead-director/app.describe';
- for(const variant of ['valid','missing-declaration','generic-details','foreign-source','foreign-action','write-action','wrong-status','public-cache','extra-records','mutated-response']){
+ for(const variant of ['valid','valid-inventory','foreign-catalog-action','missing-declaration','generic-details','foreign-source','foreign-action','write-action','wrong-status','public-cache','extra-records','mutated-response']){
   const contract=syntheticApiContract();
   contract.public_errors=[{code:'SOURCE_AUTHORIZATION_REQUIRED',message:'Published configuration prerequisite.',retryable:false,http_status:403,details_schema:canonicalDetailsSchema}];
   const app=syntheticAppDescribe();app.describe.operations=[contract.operation];
   const parent=syntheticOperationDescribe();parent.operations=parent.operations.slice(0,1);
   Object.assign(parent.operations[0],{operation:contract.operation,input_schema:contract.input_schema,output_schema:contract.output_schema,execution:contract.execution});
-  const configuration=canonicalConfiguration(variant==='foreign-action'||variant==='write-action'?{tool_name:'bos_list_plugin_services',arguments:{}}:null);
+  const configuration=canonicalConfiguration(variant==='foreign-action'||variant==='write-action'||variant==='valid-inventory'||variant==='foreign-catalog-action'?{tool_name:'bos_list_plugin_services',arguments:{}}:null);
   const response={error:{code:'SOURCE_AUTHORIZATION_REQUIRED',message:'Neutral private message marker 808',retryable:false,correlation_id:'neutral-correlation',details:[{configuration}]}};
   if(variant==='generic-details')contract.public_errors[0].details_schema={type:'array',items:{type:'object'}};
   if(variant==='foreign-source')configuration.requirements[0].source.plugin='foreign-plugin';
@@ -1020,7 +1048,8 @@ test('real HTTPS canonical requirement needs current validated public error decl
    resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit},resources:[uri],tools:catalog,allowed_effects:['read'],expected_error_operations:[contract.operation],observations:[],fixtureResponses:[],denials:[],validated_contracts:{},failed_validations:{}};
   let reads=0;
   const tools=await createReviewerTools({state,release:{path:root,release_commit:commit},git,session:{rpc:async(method,params)=>{
-   if(method==='tools/list')return {tools:[{name:'bos_get_context'},{name:'bos.execute'}]};
+   if(method==='tools/list')return {tools:[{name:'bos_get_context'},{name:'bos_list_context_tools'},{name:'bos.execute'}]};
+   if(params?.name==='bos_list_context_tools')return {structuredContent:{contract_version:'bos-identity-mcp/v2',context_handle:variant==='foreign-catalog-action'?'bos_ctx_v2_'+'b'.repeat(64):context.context_handle,resources:[],tools:catalog}};
    if(method==='resources/read')return {contents:[{uri,mimeType:'application/json',text:JSON.stringify(app)}]};
    if(params.name==='bos_get_context')return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
    assert.equal(params.arguments.tool_name,'api.contract.get');return {structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:contract}};
@@ -1028,7 +1057,7 @@ test('real HTTPS canonical requirement needs current validated public error decl
    if(url.endsWith('/describe'))return new Response(JSON.stringify(parent),{headers:{'content-type':'application/json'}});
    reads++;return new Response(JSON.stringify(response),{status,headers:{'content-type':'application/problem+json','cache-control':variant==='public-cache'?'public, max-age=60':'private, no-store'}});
   }}});
-  await tools.call('bos_get_context');
+  await tools.call('bos_get_context');if(['valid-inventory','foreign-catalog-action','write-action'].includes(variant)){const catalogResult=await tools.call('bos_list_context_tools');if(variant==='foreign-catalog-action'){assert.equal(catalogResult.isError,true);assert.deepEqual(state.tools,[]);continue;}assert.equal(catalogResult.isError,undefined);}
   const appDocument=await tools.call('bos_read_resource',{uri});assert.equal(appDocument.published_validation.valid,true);
   const described=await tools.call('bos_https_describe',{document_id:appDocument.document_id,operations:[contract.operation]});assert.equal(described.isError,undefined,JSON.stringify(described));
   if(variant!=='missing-declaration'){
@@ -1036,10 +1065,11 @@ test('real HTTPS canonical requirement needs current validated public error decl
    const validated=await tools.call('acceptance_validate_installed',{mode:'api-contract',document_id:declared.document_id});assert.equal(validated.valid,true,JSON.stringify(validated));
   }
   const result=await tools.call('bos_https_operation',{contact_id:described.advertised_https_contacts[0].contact_id,payload:{ended_after:'2026-12-01T00:00:00Z',ended_at_or_before:'2026-12-02T00:00:00Z',limit:1}});
-  const valid=['valid','mutated-response'].includes(variant),observation=state.observations.at(-1);
+  const valid=['valid','valid-inventory','mutated-response'].includes(variant),observation=state.observations.at(-1);
   assert.equal(reads,1);assert.equal(result.isError,true);assert.equal(result.status,status);assert.equal(result.verification,valid?'declared_error':'unsupported',variant);
   assert.equal(declaredErrorObservation(observation),valid,variant);
   assert.doesNotMatch(JSON.stringify({result,observations:state.observations,fixtures:state.fixtureResponses}),/Neutral private message marker|Neutral private record marker|foreign\.example/);
+  if(['valid','valid-inventory'].includes(variant))await assertCanonicalProductionPipeline(state,context,commit,{product:'bos',id:'configuration',expected_error_operations:[contract.operation]});
   if(variant==='mutated-response'){observation.response.error_observation.configuration.status='ready';assert.equal(declaredErrorObservation(observation),false);}
  }
 });

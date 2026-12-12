@@ -1,6 +1,6 @@
 import {pathToFileURL} from 'node:url';
 import Ajv from 'ajv/dist/2020.js';
-import {permission,observe,body,sanitized,selectReviewerContext,projectNativeIdentityEnvelope} from './marketplace-native-hook.mjs';
+import {permission,observe,body,sanitized,selectReviewerContext,projectNativeIdentityEnvelope,projectCurrentToolCatalog,currentToolCatalog} from './marketplace-native-hook.mjs';
 import {createInstalledAcceptance,installedPath,documentDigests,installedValidatorModes} from './marketplace-native-resources.mjs';
 import {readPublishedFile,verifyPublishedPackage} from './marketplace-published-package.mjs';
 import {digest} from './marketplace-prompt-catalog.mjs';
@@ -114,6 +114,15 @@ export function declaredErrorObservation(row) {
  const proof=row?.declared_output_contract,issued=proof&&issuedErrorProofs.get(proof);
  const operation=row?.tool==='bos.execute'?row.input?.tool_name:row?.tool;
  return Boolean(row?.is_error===true&&row.scope_verified===true&&issued&&issued.binding.isCurrent()&&(issued.observation.configuration.configuration_action===null||issued.binding.inventoryActionAllowed())&&operation===proof.operation&&row.response?.error_observation&&digest(row.response.error_observation)===proof.response_sha256);
+}
+
+// Internal projection carries only a genuine current host capability. It is
+// non-enumerable, so serialization cannot export or reconstruct its authority.
+export function projectReviewerObservation(row) {
+ const admitted=declaredErrorObservation(row),result=sanitized(row);
+ delete result.declared_output_contract;
+ if(admitted)Object.defineProperty(result,'declared_output_contract',{value:row.declared_output_contract});
+ return result;
 }
 
 export function reviewerDiscoveryDocument(value,state,resourceUri) {
@@ -255,7 +264,7 @@ export async function createReviewerTools({session,state,release,git}) {
   const currentErrorBinding=(operation,mode,descriptor,status,privateNoStore)=>{
     let scope;try{reportingContext();scope=digest(state.selected_scope);}catch{return null;}
     if(!state.handle||!state.allowed_effects?.includes('read')||Object.values(state.failed_validations??{}).some(Boolean))return null;
-    const handle=state.handle,descriptorHash=digest(descriptor);
+    const handle=state.handle,descriptorHash=digest(descriptor),catalog=state.tools;
     const app=[...documents.values()].find(doc=>doc?.application&&doc.describe&&state.validated_contracts?.['app-describe']===digest(doc));
     if(!app)return null;
     let sources=[],declaration,contractDocument,contractHash;
@@ -278,13 +287,13 @@ export async function createReviewerTools({session,state,release,git}) {
     }
     const isCurrent=()=>{
       try{
-        reportingContext();if(!state.canary||state.kind==='negative'||state.handle!==handle||digest(state.selected_scope)!==scope||state.validated_contracts?.['app-describe']!==digest(app)||!state.allowed_effects?.includes('read')||Object.values(state.failed_validations??{}).some(Boolean))return false;
-        if(mode==='native')return state.tools?.some(tool=>tool.name===operation&&digest(tool)===descriptorHash)===true;
+        reportingContext();if(!state.canary||state.kind==='negative'||state.handle!==handle||state.tools!==catalog||digest(state.selected_scope)!==scope||state.validated_contracts?.['app-describe']!==digest(app)||!state.allowed_effects?.includes('read')||Object.values(state.failed_validations??{}).some(Boolean))return false;
+        if(mode==='native')return currentToolCatalog(state)&&state.tools?.some(tool=>tool.name===operation&&digest(tool)===descriptorHash)===true;
         return [...contacts.values()].some(contact=>contact.operation===operation&&digest(contact)===descriptorHash)&&digest(contractDocument)===contractHash&&state.validated_document_proofs?.[documentDigests(contractDocument)[0]]?.context_handle===handle;
       }catch{return false;}
     };
     const inventoryActionAllowed=()=>{
-      if(!isCurrent())return false;
+      if(!isCurrent()||!currentToolCatalog(state))return false;
       const tool=state.tools?.find(tool=>tool.name==='bos_list_plugin_services');
       if(!tool||tool.annotations?.readOnlyHint===false||tool.annotations?.destructiveHint===true)return false;
       const meta=tool._meta??{},effect=meta['bos/effect'];
@@ -375,10 +384,11 @@ export async function createReviewerTools({session,state,release,git}) {
     if(denial){state.denials.push({tool:event.tool_name,reason:denial});return {isError:true,reason:denial};}
     if(event.tool_name==='mcp__BOS__bos_get_context')authorizedContextSource=null;
     const previousHandle=state.handle;
+    if(event.tool_name==='mcp__BOS__bos_list_context_tools')state.tools=[];
     const control=event.tool_name==='mcp__BOS__bos_execute'?reviewerDiagnosticControl(event.tool_input?.tool_name):null;
     try{
       let response=await run();
-      const projection=projectNativeIdentityEnvelope(response,state);
+      const projection=event.tool_name==='mcp__BOS__bos_list_context_tools'?projectCurrentToolCatalog(response,state):projectNativeIdentityEnvelope(response,state);
       if(response?.isError===true&&options.errorAdmission){
         const admitted=options.errorAdmission(response);
         if(admitted){
