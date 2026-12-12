@@ -92,11 +92,11 @@ test("missing or invalid counterparts retain first-run confirmation", async () =
   }
 });
 
-test("legacy confirmed overlays normalize optional sections and role_code without confirmation", async () => {
-  const root = await mkdtemp(join(scratchRoot("customer-settings-persistence"), "education-legacy-"));
+test("confirmed canonical overlays normalize their optional sections", async () => {
+  const root = await mkdtemp(join(scratchRoot("customer-settings-persistence"), "education-current-"));
   const durablePath = join(root, "local", "customer-settings.json");
   const overlayPath = join(root, "plugin", "config", "customer-settings.json");
-  const legacy = {
+  const confirmed = {
     schema_version: "1",
     brand_display_name: settings.brand_display_name,
     organization_display_name: settings.organization_display_name,
@@ -106,11 +106,11 @@ test("legacy confirmed overlays normalize optional sections and role_code withou
     mailboxes: { care_com: "" },
     source_routes: { lead_director: "bos" },
     billing: { center_name: "Example Center" },
-    default_context: { organization_name: "Example Organization", role_code: "Operator" }
+    default_context: { organization_name: "Example Organization", role_label: "Operator" }
   };
   try {
     await mkdir(join(root, "plugin", "config"), { recursive: true });
-    await writeFile(overlayPath, `${JSON.stringify(legacy)}\n`);
+    await writeFile(overlayPath, `${JSON.stringify(confirmed)}\n`);
     const result = await reconcileCustomerSettings({ durablePath, overlayPath });
     assert.equal(result.state, "current");
     assert.equal(result.source, "overlay");
@@ -122,6 +122,22 @@ test("legacy confirmed overlays normalize optional sections and role_code withou
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("displaced role fields remain invalid and never rewrite a confirmed overlay", async () => {
+  const root = await mkdtemp(join(scratchRoot("customer-settings-persistence"), "education-invalid-role-"));
+  const durablePath = join(root, "local", "customer-settings.json");
+  const overlayPath = join(root, "plugin", "config", "customer-settings.json");
+  try {
+    await mkdir(join(root, "plugin", "config"), { recursive: true });
+    const original = JSON.stringify({...settings, default_context: {
+      organization_name: "Example Organization", role_code: "Operator"
+    }});
+    await writeFile(overlayPath, original);
+    assert.equal((await reconcileCustomerSettings({durablePath, overlayPath})).state, "invalid");
+    assert.equal(await readFile(overlayPath, "utf8"), original);
+    await assert.rejects(readFile(durablePath), /ENOENT/u);
+  } finally { await rm(root, {recursive: true, force: true}); }
 });
 
 test("settings persistence rejects the installer's non-public website cases", () => {

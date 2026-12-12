@@ -394,8 +394,7 @@ export function validateCustomerSettings(settings) {
     const fields = new Set([
       "organization_name",
       "installation_name",
-      "role_label",
-      "role_code"
+      "role_label"
     ]);
     if (!preference || typeof preference !== "object" || Array.isArray(preference)) {
       failures.push("default_context must be an object");
@@ -408,9 +407,6 @@ export function validateCustomerSettings(settings) {
             /[\r\n\u0000-\u001f\u007f]/.test(value)) {
           failures.push(`invalid default_context field: ${key}`);
         }
-      }
-      if (Object.hasOwn(preference, "role_label") && Object.hasOwn(preference, "role_code")) {
-        failures.push("default_context cannot contain both role_label and legacy role_code");
       }
     }
   }

@@ -98,13 +98,6 @@ export function normalizeCustomerSettings(settings) {
       normalized[key] = { ...defaults, ...normalized[key] };
     }
   }
-  if (normalized.default_context && typeof normalized.default_context === "object" &&
-      !Array.isArray(normalized.default_context) &&
-      Object.hasOwn(normalized.default_context, "role_code") &&
-      !Object.hasOwn(normalized.default_context, "role_label")) {
-    normalized.default_context.role_label = normalized.default_context.role_code;
-    delete normalized.default_context.role_code;
-  }
   return normalized;
 }
 

@@ -17,7 +17,7 @@ test('reviewer reads only each calling plugin using the verified helper and pres
    const proof=await readReviewerPreferences(product,{path:'verified-root',release_commit:'published-commit'},{
     verify:async(...args)=>events.push(['verify',...args]),
     locate:async(...args)=>{events.push(['locate',...args]);return 'verified-helper';},
-    load:async path=>{events.push(['load',path]);return {readPluginPreferences:async requested=>{events.push(['read',requested]);return readPluginPreferences(requested,file,[]);}};}
+    load:async path=>{events.push(['load',path]);return {readPluginPreferences:async requested=>{events.push(['read',requested]);return readPluginPreferences(requested,file);}};}
    });
    assert.deepEqual(events,[['verify','verified-root','published-commit','skills/bos-mcp-client/scripts/customer-preferences.mjs'],['locate','verified-root','skills/bos-mcp-client/scripts/customer-preferences.mjs'],['load','verified-helper'],['read',product]]);
    assert.deepEqual(proof,{plugin_name:product,read_performed:true,default_present:true,values_discarded:true,write_performed:false});
@@ -34,7 +34,7 @@ test('absent defaults are actual reads; malformed, foreign and unverified prefer
  const directory=await mkdtemp(join(scratchRoot("marketplace-reviewer-preferences"),'reviewer-preferences-test-'));
  try{
   const file=join(directory,'preferences.json');let reads=0;
-  const dependencies={verify:async()=>{},locate:async()=>file,load:async()=>({readPluginPreferences:async product=>{reads++;return readPluginPreferences(product,file,[]);}})};
+  const dependencies={verify:async()=>{},locate:async()=>file,load:async()=>({readPluginPreferences:async product=>{reads++;return readPluginPreferences(product,file);}})};
   const absent=await readReviewerPreferences('my-crm',{},dependencies);
   assert.equal(absent.read_performed,true);assert.equal(absent.default_present,false);assert.equal(reads,1);
   for(const bytes of ['invalid JSON',JSON.stringify({schema_version:'bos.plugin-customer-preferences/v1',plugin_name:'bos',default_context:{organization_name:'Foreign default'}})]){

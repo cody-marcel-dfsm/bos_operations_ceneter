@@ -104,15 +104,15 @@ test('wrong app, malformed discovery and fabricated handle preferences fail clos
 test('customer settings accepts bounded labels and rejects authority and executable selectors', () => {
   const base = { schema_version: '1', brand_display_name: 'Example', organization_display_name: 'Example', organization_website_url: 'https://example.com', location_display_name: 'Example', timezone: 'UTC' };
   assert.deepEqual(validateCustomerSettings({ ...base, default_context: { organization_name: 'North', installation_name: '', role_label: '' } }), []);
-  assert.deepEqual(validateCustomerSettings({ ...base, default_context: { organization_name: 'North', role_code: 'Staff' } }), []);
+  assert(validateCustomerSettings({ ...base, default_context: { organization_name: 'North', role_code: 'Staff' } }).some(message => message.includes('role_code')));
   assert(validateCustomerSettings({
     ...base,
     default_context: { organization_name: 'North', role_label: 'Staff', role_code: 'staff' }
-  }).some(message => message.includes('both role_label and legacy role_code')));
+  }).some(message => message.includes('role_code')));
   for (const default_context of [{ org_id: 'raw' }, { organization_name: '' }, { organization_name: 'North\nSouth' }, [], null]) {
     assert(validateCustomerSettings({ ...base, default_context }).some(message => message.includes('default_context')));
   }
-  assert.deepEqual(validateCustomerSettings(base), []); // Legacy overlays remain readable for setup migration.
+  assert.deepEqual(validateCustomerSettings(base), []); // Optional default intent stays optional.
 });
 
 test('plugin preferences persist outside product roots and remain isolated', async () => {
@@ -123,13 +123,13 @@ test('plugin preferences persist outside product roots and remain isolated', asy
   try {
     const bosPath = join(root, 'BOS', 'plugins', 'bos', 'customer-preferences.json');
     const crmPath = join(root, 'BOS', 'plugins', 'my-crm', 'customer-preferences.json');
-    assert.equal(await readPluginPreferences('bos', bosPath, []), null);
-    assert.equal(await readPluginPreferences('my-crm', crmPath, []), null);
+    assert.equal(await readPluginPreferences('bos', bosPath), null);
+    assert.equal(await readPluginPreferences('my-crm', crmPath), null);
     await savePluginPreferences('bos', { organization_name: 'North', role_label: 'Staff' }, bosPath);
     await savePluginPreferences('my-crm', { organization_name: 'South' }, crmPath);
-    assert.equal((await readPluginPreferences('bos', bosPath, [])).default_context.organization_name, 'North');
-    assert.equal((await readPluginPreferences('my-crm', crmPath, [])).default_context.organization_name, 'South');
-    await assert.rejects(readPluginPreferences('bos', crmPath, []), /Invalid customer preferences/);
+    assert.equal((await readPluginPreferences('bos', bosPath)).default_context.organization_name, 'North');
+    assert.equal((await readPluginPreferences('my-crm', crmPath)).default_context.organization_name, 'South');
+    await assert.rejects(readPluginPreferences('bos', crmPath), /Invalid customer preferences/);
     assert.equal((await stat(bosPath)).mode & 0o777, 0o600);
     assert.equal((await stat(crmPath)).mode & 0o777, 0o600);
     await assert.rejects(savePluginPreferences('my-crm', { organization_name: 'South', context_handle: 'stale' }, crmPath));
@@ -158,64 +158,50 @@ test('active Education Center composition detects default migration on every cli
 });
 
 
-test('legacy confirmed organization survives upgrade without rewriting its file', async () => {
+test('canonical reader ignores historical shared and dated files without rewriting them', async () => {
   const { mkdtemp, writeFile, readFile, rm } = await import('node:fs/promises');
   const { join } = await import('node:path');
-  const { readPreferences, savePreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
-  const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-legacy-default-'));
-  try {
-    const current = join(root, 'current.json'), legacy = join(root, 'legacy.json');
-    const original = JSON.stringify({ schema_version: 'bos-client-preferences/v1', default_organization_label: 'North', updated_at: '2026-08-31T02:43:33Z' });
-    await writeFile(legacy, original);
-    assert.equal((await readPreferences(current, legacy)).default_context.organization_name, 'North');
-    assert.equal(await readFile(legacy, 'utf8'), original);
-    await savePreferences({ organization_name: 'South' }, current);
-    assert.equal((await readPreferences(current, legacy)).default_context.organization_name, 'South');
-    await rm(current);
-    await writeFile(legacy, original.replace('bos-client-preferences/v1', 'unknown'));
-    await assert.rejects(readPreferences(current, legacy));
-  } finally { await rm(root, { recursive: true, force: true }); }
-});
-
-test('legacy shared preference migrates only to the BOS plugin namespace', async () => {
-  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
-  const { join } = await import('node:path');
-  const { readPluginPreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
-  const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-shared-default-'));
-  try {
-    const missingBos = join(root, 'plugins', 'bos', 'customer-preferences.json');
-    const missingCrm = join(root, 'plugins', 'my-crm', 'customer-preferences.json');
-    const shared = join(root, 'customer-preferences.json');
-    await writeFile(shared, JSON.stringify({
-      schema_version: 'bos.customer-preferences/v1',
-      default_context: { organization_name: 'North' }
-    }));
-    assert.equal((await readPluginPreferences('bos', missingBos, [shared])).default_context.organization_name, 'North');
-    assert.equal(await readPluginPreferences('my-crm', missingCrm, []), null);
-  } finally { await rm(root, { recursive: true, force: true }); }
-});
-
-test('legacy current role code is converted only in memory and rematched as a safe label', async () => {
-  const { mkdtemp, writeFile, readFile, rm } = await import('node:fs/promises');
-  const { join } = await import('node:path');
-  const { readPreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
+  const { readPluginPreferences, savePluginPreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
   const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-current-default-'));
   try {
-    const path = join(root, 'customer-preferences.json');
-    const original = JSON.stringify({
-      schema_version: 'bos.customer-preferences/v1',
-      default_context: { organization_name: 'North', role_code: 'Staff' }
-    });
-    await writeFile(path, original);
-    const migrated = await readPreferences(path, null);
-    assert.deepEqual(migrated.default_context, {
-      organization_name: 'North',
-      role_label: 'Staff'
-    });
-    assert.equal(await readFile(path, 'utf8'), original);
+    const current = join(root, 'current.json'), historical = join(root, 'historical.json');
+    const original = JSON.stringify({ schema_version: 'bos-client-preferences/v1', default_organization_label: 'North', updated_at: '2026-08-31T02:43:33Z' });
+    await writeFile(historical, original);
+    assert.equal(await readPluginPreferences('bos', current), null);
+    await assert.rejects(readPluginPreferences('bos', current, [historical]), /canonical plugin preference path only/);
+    await savePluginPreferences('bos', { organization_name: 'South', role_label: 'Staff' }, current);
+    assert.deepEqual((await readPluginPreferences('bos', current)).default_context,
+      { organization_name: 'South', role_label: 'Staff' });
+    assert.equal(await readFile(historical, 'utf8'), original);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test('canonical preference reader refuses displaced schemas and authority selectors', async () => {
+  const { mkdtemp, writeFile, readFile, rm } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { readPluginPreferences } = await import('../source/platform/bos-mcp-client/scripts/customer-preferences.mjs');
+  const root = await mkdtemp(join(scratchRoot("context-selection"), 'bos-closed-default-'));
+  const canonical = { schema_version: 'bos.plugin-customer-preferences/v1', plugin_name: 'bos',
+    default_context: { organization_name: 'North', role_label: 'Staff' } };
+  try {
+    const path = join(root, 'customer-preferences.json');
+    for (const value of [
+      { schema_version: 'bos.customer-preferences/v1', default_context: canonical.default_context },
+      { schema_version: 'bos-client-preferences/v1', default_organization_label: 'North', updated_at: '2026-08-31T02:43:33Z' },
+      { ...canonical, default_context: { organization_name: 'North', role_code: 'Staff' } },
+      { ...canonical, default_context: { ...canonical.default_context, context_handle: 'invented' } },
+      { ...canonical, plugin_name: 'my-crm' },
+      { ...canonical, org_id: 'raw-authority' }
+    ]) {
+      const original = JSON.stringify(value);
+      await writeFile(path, original);
+      await assert.rejects(readPluginPreferences('bos', path), /Invalid customer preferences/);
+      assert.equal(await readFile(path, 'utf8'), original);
+    }
+    await writeFile(path, JSON.stringify(canonical));
+    assert.deepEqual(await readPluginPreferences('bos', path), canonical);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 
 test('a role default never selects among unresolved organizations, apps or installations', () => {
   const cases = [
