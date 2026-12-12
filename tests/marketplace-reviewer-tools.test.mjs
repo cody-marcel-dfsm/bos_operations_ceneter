@@ -39,7 +39,7 @@ async function assertCanonicalProductionPipeline(state,context,commit,item) {
  assert.equal(requiredSkillInvocationObserved(item,observed,item.product,state.resource),true);
  const grading=withGradingContext({observations:observed,native_tools:[],denials:[]},{referenceTime:'2026-12-12T00:00:00Z',scope:context,scopeVerified:true,bindingVerified:true,bos:{release_commit:commit,package_sha256:'a'.repeat(64)}});
  assert.equal(declaredErrorObservation(grading.observations.at(-1)),true);
- const directory=await mkdtemp(join(line,'Vault/tmp/organization-configuration-client-20261212/pipeline-'));
+ const directory=await workspace();
  try{
   let invoked=0;
   const result=await judgeEvidence(grading,{...item,kind:'positive'},{description:'Synthetic contract fixture'},'synthetic',directory,async(args,input)=>{
