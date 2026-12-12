@@ -6,7 +6,7 @@ const action = {verb: "complete", method: "POST", href: "/bos/synthetic/complete
 function create(overrides = {}) {
   const calls = [];
   const hostTransport = {request: async request => {calls.push(request); return {status: 200, body: {status: "completed"}};}, recoverAuthentication: async () => {}, getProtectedResource: async () => "https://example.invalid/mcp", ...overrides};
-  const adapter = createBosExternalDependencyAdapter({hostTransport, contextProvider: {getCurrentContext: async () => ({contract_version: "bos-identity-mcp/v1"}), getExecutionContextHeader: async () => "X-BOS-Context-Handle"}});
+  const adapter = createBosExternalDependencyAdapter({hostTransport, contextProvider: {getCurrentContext: async () => ({contract_version: "bos-identity-mcp/v2", context: {context_handle: `bos_ctx_v2_${"a".repeat(64)}`, organization_name: "Example Organization", application_name: "Lead Director", installation_name: "Primary", role_label: "Operator", is_default: true}}), getExecutionContextHeader: async () => "X-BOS-Context-Handle"}});
   return {adapter, calls};
 }
 

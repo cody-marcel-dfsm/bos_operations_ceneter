@@ -1278,7 +1278,7 @@ test("discovered operation restores the implemented generic 401 recovery signal"
   assert.equal(handoffs[0].condition.code, "AUTHORIZATION_REQUIRED");
 });
 
-test("legacy discovered operation invocation remains header-free", async () => {
+test("displaced context cannot dispatch a discovered operation", async () => {
   const requests = [];
   const current = adapter({
     request: async (request) => {
@@ -1287,8 +1287,9 @@ test("legacy discovered operation invocation remains header-free", async () => {
     },
     getCurrentContext: async () => ({ contract_version: "bos-identity-mcp/v1" })
   });
-  await current.invokeDiscoveredOperation(discoveredOperation, { text: "Synthetic Contact" });
-  assert.deepEqual(requests[0].headers, { "content-type": "application/json" });
+  await assert.rejects(current.invokeDiscoveredOperation(discoveredOperation, { text: "Synthetic Contact" }),
+    /current BOS execution context is unavailable/);
+  assert.equal(requests.length, 0);
 });
 
 test("identity-v2 consumes and validates the static header name published by Describe", async () => {
@@ -1344,14 +1345,16 @@ test("null-schema POST actions use empty JSON through the existing authenticated
   assert.equal(requests.length, 4);
 });
 
-test("legacy returned actions stay header-free", async () => {
+test("displaced context cannot dispatch returned actions or state reads", async () => {
   const requests = [];
   const current = adapter({
     request: async (request) => { requests.push(request); return { status: 200, body: { status: "step_completed" } }; },
     getCurrentContext: async () => ({ contract_version: "bos-identity-mcp/v1" })
   });
-  await current.invokeReturnedAction(completeAction, { acknowledged: true });
-  assert.deepEqual(requests[0].headers, { "content-type": "application/json" });
+  await assert.rejects(current.invokeReturnedAction(completeAction, { acknowledged: true }),
+    /current BOS execution context is unavailable/);
+  await assert.rejects(current.invokeStateAction(stateAction), /current BOS execution context is unavailable/);
+  assert.equal(requests.length, 0);
 });
 
 test("authentication recovery is bounded and resumes once with a newly fetched context", async () => {

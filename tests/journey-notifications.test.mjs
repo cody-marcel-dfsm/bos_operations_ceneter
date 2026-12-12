@@ -230,7 +230,7 @@ function hostAdapter(overrides = {}, trustedContact = notificationFixture().cont
     getNotificationCapabilities: async () => ({authenticatedEventStream: true, durableTaskWake: true}),
     scheduleTaskWake: async () => ({accepted: true}), ...overrides};
   return createBosExternalDependencyAdapter({hostTransport: transport, contextProvider: {
-    getCurrentContext: async () => ({contract_version: "bos-identity-mcp/v1"}),
+    getCurrentContext: async () => ({contract_version: "bos-identity-mcp/v2", context: {context_handle: `bos_ctx_v2_${"a".repeat(64)}`, organization_name: "Example Organization", application_name: "Lead Director", installation_name: "Primary", role_label: "Operator", is_default: true}}),
     getExecutionContextHeader: async () => "X-BOS-Context-Handle"}});
 }
 

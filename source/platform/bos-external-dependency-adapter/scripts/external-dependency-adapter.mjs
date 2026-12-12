@@ -289,10 +289,6 @@ function validateDiscoveredOperation(value, payloadSupplied, payload) {
 
 function validateFreshContext(value) {
   requireObject(value, "current BOS context descriptor");
-  if (value.contract_version === "bos-identity-mcp/v1") {
-    requireExactKeys(value, ["contract_version"], [], "current BOS context descriptor");
-    return null;
-  }
   if (value.contract_version !== "bos-identity-mcp/v2") {
     throw new TypeError("current BOS context contract_version is unsupported");
   }
@@ -660,9 +656,7 @@ export function createBosExternalDependencyAdapter({
     let contextHeader;
     try {
       contextHandle = validateFreshContext(await contextProvider.getCurrentContext());
-      contextHeader = contextHandle === null
-        ? null
-        : validateExecutionContextHeader(await contextProvider.getExecutionContextHeader());
+      contextHeader = validateExecutionContextHeader(await contextProvider.getExecutionContextHeader());
     } catch {
       throw new BosDependencyAdapterError("The current BOS execution context is unavailable");
     }
@@ -671,7 +665,7 @@ export function createBosExternalDependencyAdapter({
       href: current.href,
       headers: {
         ...(sendsJson ? { "content-type": "application/json" } : {}),
-        ...(contextHandle === null ? {} : { [contextHeader]: contextHandle })
+        [contextHeader]: contextHandle
       },
       body: current.payload_schema === null
         ? (sendsJson ? "{}" : undefined)
@@ -690,9 +684,7 @@ export function createBosExternalDependencyAdapter({
     let contextHeader;
     try {
       contextHandle = validateFreshContext(await contextProvider.getCurrentContext());
-      contextHeader = contextHandle === null
-        ? null
-        : validateExecutionContextHeader(await contextProvider.getExecutionContextHeader());
+      contextHeader = validateExecutionContextHeader(await contextProvider.getExecutionContextHeader());
     } catch {
       throw new BosDependencyAdapterError("The current BOS execution context is unavailable");
     }
@@ -701,7 +693,7 @@ export function createBosExternalDependencyAdapter({
       href: current.execution.uri,
       headers: {
         ...(bodyless ? {} : { "content-type": "application/json" }),
-        ...(contextHandle === null ? {} : { [contextHeader]: contextHandle })
+        [contextHeader]: contextHandle
       },
       body: bodyless ? undefined : JSON.stringify(currentPayload)
     };

@@ -345,7 +345,7 @@ test("every generated dependency adapter preserves null errors and rejects incom
         getProtectedResource: async () => "https://dfsm.ai/mcp/apps/bos/platform"
       },
       contextProvider: {
-        getCurrentContext: async () => ({contract_version: "bos-identity-mcp/v1"}),
+        getCurrentContext: async () => ({contract_version: "bos-identity-mcp/v2", context: {context_handle: `bos_ctx_v2_${"a".repeat(64)}`, organization_name: "Example Organization", application_name: "Lead Director", installation_name: "Primary", role_label: "Operator", is_default: true}}),
         getExecutionContextHeader: async () => "X-BOS-Context-Handle"
       }
     });

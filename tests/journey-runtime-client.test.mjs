@@ -393,7 +393,7 @@ test("discovered HTTP operations bind only the selected opaque context handle", 
   );
 });
 
-test("identity-v2 registration binds the handle while legacy Describe stays header-free", () => {
+test("described registration requires its exact declared context header and current handle", () => {
   const document = {
     identity: "meeting-follow-up",
     name: "Meeting follow-up",
@@ -422,12 +422,11 @@ test("identity-v2 registration binds the handle while legacy Describe stays head
   assert.equal(request.headers["X-BOS-Context-Handle"], contextHandle);
   assert.deepEqual(JSON.parse(request.body), document);
 
-  const legacy = buildDiscoveredOperationRequest({
+  assert.throws(() => buildDiscoveredOperationRequest({
     ...contract,
     execution: { method: execution.method, uri: execution.uri }
-  }, document);
-  assert.deepEqual(legacy.headers, { "content-type": "application/json" });
-  assert.deepEqual(JSON.parse(legacy.body), document);
+  }, contextHandle, document), /must declare X-BOS-Context-Handle/);
+  assert.throws(() => buildDiscoveredOperationRequest(contract, document), /requires a body declared by payload_schema/);
 });
 
 test("public journey envelopes reject internal locator and retry state", () => {
