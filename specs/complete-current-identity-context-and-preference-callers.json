@@ -1,0 +1,218 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Every actual adapter discovered-operation/lifecycle/state/notification invocation obtains a fresh validated closed v2 context and attaches only the current opaque handle under the discovered exact static header; v1/malformed/foreign/extra authority markers fail before network, context changes and identity recovery fetch fresh context, no header-free execution remains.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Journey described-operation construction takes exactly contract,current handle,payload; no two-argument body overload or undeclared context-header execution. Internal formatters stay pure; actual registration/action/state/notification/client callers and fixtures bind current context. All operational native execution/real host proof semantics remain intact.",
+      "id": "A2"
+    },
+    {
+      "criterion": "One plugin-namespaced canonical preference schema and role_label reader/writer serves every runtime and setup caller. Reject oldschemas/role_code/rawauthority fields, preserve per-plugin isolation and actual external confirmed defaults, never inherit another plugin or overwrite canonical data from a dated file. Current confirmed canonical local files exist; verify against fresh authorized labels before any finite local migration, retain history inertly, do not ship ongoing displaced readers.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Shared identity/workflow/discovery/dependency instructions and generated packages describe the same canonical execution and current context method. Feedback main skill, shared reference and executable helper delegate exact current schemas, allowed states/transitions, read/comment visibility, triage and reporter completion to fresh discovered contracts and preserves existing authority, private data/media custody, uncertain-write no-replay, and exact host connection recovery.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Native focused tests all execute without skips/cancels/TODO, generated parity/privacy/publication/history checks pass, genuine independent source approval and ordinary release publication/installation bind exact current candidate, existing host binding remains unchanged and fresh context works without new login.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Replace the actual feedback helper's transitions/knownStatus matrix, status-closed completion gate and fixed assignment/state permission rules with the exact freshly discovered feedback input/output schemas and declared operation semantics. The helper must bind its exact selected feedback ID to an uncached same-record detail read, validate the actual current descriptor and response/payload schemas using the client-owned validator, and prepare only the declared business fields for the supported current operation; the existing adapter/current server remain authoritative for actual operation/schema/proof/permission enforcement. When current metadata does not declare a transition, completion or participation condition needed for the requested decision, report that exact missing contract without inventing a permissive or restrictive local rule or another route, local status vocabulary, authority matrix, fallback execution or sign-in instruction. Current schemas may admit a synthetic status/transition outside the retired local table in a consumer test; that proves removal of the old client veto and supplies no claim of a newly deployed state or live permission. Current advertised unsupported/denied behavior remains denied and no automatic mutation is executed by this preview helper.\n\nThe semantic main skill must use the same canonical discovery rule in Complete feedback review, Resolve BOS scope, Discover current contract and Track and discuss feedback. Its fixed mine/team triage, assigned-participant/verified/closed/reporter-completion admission claims and local-auth wording must not override actual current discovery; require exact supported operation contracts, current server authorization and existing host-owned connection/recovery. Preserve actual supported read/comment visibility, triage/implementation/reporter-completion distinctions as discovered, same-record fresh reads, privacy/media/sanitization, inert attribution, exact current response validation and uncertain-write no-replay. Historical statuses and events remain descriptive observations and never establish current completion, permission or an alternate execution path. A validated actual current completion response is accepted only under its real currently advertised operation and declared semantics, with no local requirement for the literal closed string and no claim of completion from arbitrary schema-valid data lacking declared completion meaning.\n\nActual call-site search found prepareFeedbackMutation/observeFeedback/feedbackRecovery/feedbackCommentPayload exported only from source/platform/submit-feedback/scripts/feedback-lifecycle.mjs, referenced by source/platform/submit-feedback/SKILL.md and executed in tests/feedback-lifecycle.test.mjs; all are in semantic scope. All active generated copies come from canonical sources and are regenerated within the same release. Adjacent source/platform/feedback-next/SKILL.md already selects views/filters only from the current native schema and owns read ordering, and source/platform/build-sotu/SKILL.md uses discovered feedback.resolve solely as an invocation comparison; preserve those independent supported behaviors and assess the actual final diff/callers for any newly reached dependency. No additional local state or permission matrix is introduced into siblings.\n\nExpanded T6 negatives must include a foreign-record read, missing/invalid input or output schema, mismatched current operation, denied current authority, absent capability, malformed completion receipt and uncertain mutation outcome with no replay or scope switching. Expanded T10 asserts both canonical semantic main skill and shared reference plus every active generated product use one current discovery/authority/host-auth rule, retain evidence/privacy/custody and remove the stale normative tables. A native fail-before reproduction runs the actual prior helper with a fresh current synthetic schema permitting a transition rejected solely by its local matrix, and a completion receipt whose shape/meaning is declared by its current synthetic contract; after the correction they follow that exact contract, while missing/invalid/denied contract cases remain refused. This test does not assert a desired server lifecycle or permission.",
+      "id": "A6"
+    }
+  ],
+  "base": "d8a77ac33a9069df6369bdb21ea92dcf7a19258a",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "authentication": "authentication",
+    "protected_effects": [
+      "credential-trust",
+      "permission-authority",
+      "tenant-isolation"
+    ]
+  },
+  "data_types": [
+    "source/platform/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs: current BOS context descriptor accepted by validateFreshContext (closed bos-identity-mcp/v2 descriptor and safe public context)",
+    "source/platform/bos-workflow-orchestrator/scripts/journey-runtime-client.mjs: described-operation request and recovery request construction with the current opaque context header",
+    "source/platform/bos-mcp-client/scripts/customer-preferences.mjs: bos.plugin-customer-preferences/v1 with plugin_name and closed default_context safe-label intent",
+    "source/verticals/education-center/education-center-customer-initialization/scripts/customer-settings.mjs: customer settings default_context role_label normalization/validation",
+    "contracts/identity-context-compatibility.v1.json: current identity-context consumption metadata within its existing contract version",
+    "source/platform/submit-feedback/scripts/feedback-lifecycle.mjs: current discovered read/mutation/completion descriptor, schema-validated detail/payload/completion observation and preview options; exact same-record identity, declared semantics and original recovery references, without a client-owned status or authority matrix"
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/specs/bos-single-connection-multi-context-authentication.md",
+    "Vault/docs/design/feedback-item-collaboration-client.md",
+    "Vault/docs/issues/conclusions/2026-09-24-bos-client-dependency-seams.md",
+    "Vault/decisions/2026-09-23-claude-package-owned-mcp-parity.md"
+  ],
+  "scope": [
+    "source/platform/bos-mcp-client/SKILL.md",
+    "source/platform/bos-mcp-client/references/identity-context.md",
+    "source/platform/bos-mcp-client/scripts/customer-preferences.mjs",
+    "source/platform/bos-external-dependency-adapter/SKILL.md",
+    "source/platform/bos-external-dependency-adapter/references/dependency-adapter.md",
+    "source/platform/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs",
+    "source/platform/bos-workflow-orchestrator/SKILL.md",
+    "source/platform/bos-workflow-orchestrator/references/bosl-authoring.md",
+    "source/platform/bos-workflow-orchestrator/references/canonical-walkthrough.md",
+    "source/platform/bos-workflow-orchestrator/references/journey-lifecycle.md",
+    "source/platform/bos-workflow-orchestrator/scripts/journey-runtime-client.mjs",
+    "source/platform/bos-app-discovery/references/discovery-contract.md",
+    "source/platform/submit-feedback/SKILL.md",
+    "source/platform/submit-feedback/scripts/feedback-lifecycle.mjs",
+    "source/platform/submit-feedback/references/feedback-contract.md",
+    "source/verticals/education-center/education-center-customer-initialization/scripts/customer-settings.mjs",
+    "scripts/install-package.mjs",
+    "contracts/identity-context-compatibility.v1.json",
+    "scripts/marketplace-reviewer-preferences.mjs",
+    "tests/context-selection.test.mjs",
+    "tests/external-dependency-adapter.test.mjs",
+    "tests/customer-settings-persistence.test.mjs",
+    "tests/marketplace-reviewer-preferences.test.mjs",
+    "tests/journey-runtime-client.test.mjs",
+    "tests/feedback-lifecycle.test.mjs",
+    "tests/execution-review-guard.test.mjs",
+    "tests/journey-notifications.test.mjs",
+    "tests/journey-package-parity.test.mjs",
+    "tests/feedback-evidence-guidance.test.mjs",
+    "tests/product-mcp-contract.test.mjs",
+    "clients/**",
+    "products/**",
+    "package.json",
+    "package-lock.json",
+    ".claude-plugin/**",
+    "source/**/SKILL.md"
+  ],
+  "seal": "7960c4b40f154ae8742b0464ba02a2a61d4037fd875fab05a31a296ecd26d6db",
+  "stamp": {
+    "engine": "caller",
+    "model": null,
+    "time": "2026-12-12T23:26:43Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "canonical preference roundtrip, isolated plugin intent, rejected displaced schema/role/extra authority and fresh actual context selection/denials.",
+      "target": "tests/context-selection.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "actual operation/action/state transports reject v1 before dispatch, bind fresh v2 context across recovery and concurrent calls, preserve scope/intents/custody/public error/no-replay.",
+      "target": "tests/external-dependency-adapter.test.mjs"
+    },
+    {
+      "covers": [
+        "A3"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "actual setup consumer role_label only, confirmed canonical settings persistence/validation and no repeated role conversion.",
+      "target": "tests/customer-settings-persistence.test.mjs"
+    },
+    {
+      "covers": [
+        "A3"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "actual helper caller canonical signatures and isolated runtime review preference selection.",
+      "target": "tests/marketplace-reviewer-preferences.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "actual journey/Describe request construction requires exact current header/handle, rejects old body overload and preserves payload/URI/provenance validation.",
+      "target": "tests/journey-runtime-client.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A4",
+        "A6"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "exercise the actual helper with current discovered read/mutation/completion input/output contracts through the current-context adapter, schema-admitted behavior outside the retired matrix, current contract-denied/missing/invalid rules, exact record/parent identity, unavailable operation, denied authority, malformed completion receipts and original uncertain-outcome no-replay behavior; history never supplies current permission/completion.",
+      "target": "tests/feedback-lifecycle.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2"
+      ],
+      "id": "T7",
+      "layer": "unit",
+      "purpose": "current context binding with genuine private scope/intent proofs; forged/missing proofs deny before transport.",
+      "target": "tests/execution-review-guard.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2"
+      ],
+      "id": "T8",
+      "layer": "unit",
+      "purpose": "actual notification adapter current context and original subscription/cursor/context isolation.",
+      "target": "tests/journey-notifications.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A4",
+        "A5"
+      ],
+      "id": "T9",
+      "layer": "unit",
+      "purpose": "generated composed journey consumer current binding and source/generated parity.",
+      "target": "tests/journey-package-parity.test.mjs"
+    },
+    {
+      "covers": [
+        "A4",
+        "A5",
+        "A6"
+      ],
+      "id": "T10",
+      "layer": "unit",
+      "purpose": "canonical/current generated feedback instructions preserve supported evidence/privacy/authority and remove stale normative local auth/lifecycle scope rules. Assert semantic main skill and shared reference plus every active generated product use one current discovery/authority/host-auth rule, retain evidence/privacy/custody and remove stale normative tables.",
+      "target": "tests/feedback-evidence-guidance.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A4",
+        "A5"
+      ],
+      "id": "T11",
+      "layer": "unit",
+      "purpose": "generated manifests current exact same MCP resource/identity contract, no second binding or required displaced method.",
+      "target": "tests/product-mcp-contract.test.mjs"
+    }
+  ],
+  "title": "Complete canonical identity, preferences and feedback caller migration",
+  "verdict": "APPROVED"
+}
