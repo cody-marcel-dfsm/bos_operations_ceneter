@@ -2,8 +2,8 @@
 name: collision-call-audit-email
 description: Turn collision-repair prospect calls, transcripts, CRM evidence, public research, and audit artifacts into evidence-controlled profiles and personalized follow-up email drafts.
 metadata:
-  version: "0.0.19"
-  requires: "{\"bos-mcp-client\":\"0.0.19\"}"
+  version: "0.0.20"
+  requires: "{\"bos-mcp-client\":\"0.0.20\"}"
 ---
 
 

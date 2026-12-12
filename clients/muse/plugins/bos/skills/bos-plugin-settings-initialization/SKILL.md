@@ -2,8 +2,8 @@
 name: bos-plugin-settings-initialization
 description: Initialize or repair plugin-service connections and required BOS plugin settings after client settings and BOS authentication are ready, using guided secure connection actions, sourced recommendations, consolidated confirmation, delegated persistence, and authority-scoped cache receipts.
 metadata:
-  version: "0.0.39"
-  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-plugin-console\":\"0.0.39\",\"bos-plugin-settings\":\"0.0.39\"}"
+  version: "0.0.40"
+  requires: "{\"bos-mcp-client\":\"0.0.20\",\"bos-plugin-console\":\"0.0.40\",\"bos-plugin-settings\":\"0.0.40\"}"
 ---
 
 
@@ -90,9 +90,10 @@ destructive hint cannot establish safety.
 This is an agent instruction safeguard. Server authorization and validation
 remain required; the package does not intercept or enforce arbitrary API calls.
 
-For live `bos-identity-mcp/v2`, first apply [identity-context compatibility](../bos-mcp-client/references/identity-context.md).
-Its fresh authorized-context selection and saved-default rules govern this
-workflow; single-context grant wording below applies to legacy discovery.
+Apply the current [identity-context contract](../bos-mcp-client/references/identity-context.md)
+for fresh authorized-context selection and confirmed defaults through the same
+BOS connection. This setup uses the canonical current method; existing grants
+retain their exact ceilings within that enforcement.
 # BOS Plugin Settings Initialization
 
 Run this common product-client stage after host-managed BOS authentication and

@@ -2,8 +2,8 @@
 name: video-ad-drive-delivery
 description: Deliver an approved generated video and traceable production metadata to an authorized Google Drive location through BOS.
 metadata:
-  version: "0.0.19"
-  requires: "{\"bos-mcp-client\":\"0.0.19\"}"
+  version: "0.0.20"
+  requires: "{\"bos-mcp-client\":\"0.0.20\"}"
 ---
 
 # Video Ad Drive Delivery

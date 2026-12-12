@@ -2,8 +2,8 @@
 name: bos-plugin-settings
 description: Read and change typed BOS plugin settings through native client controls or conversation, using authority-scoped cache, confirmed server mutations, bounded recovery, and feedback-ready failures.
 metadata:
-  version: "0.0.39"
-  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-plugin-console\":\"0.0.39\",\"bos-plugin-settings-initialization\":\"0.0.39\",\"submit-feedback\":\"0.0.39\"}"
+  version: "0.0.40"
+  requires: "{\"bos-mcp-client\":\"0.0.20\",\"bos-plugin-console\":\"0.0.40\",\"bos-plugin-settings-initialization\":\"0.0.40\",\"submit-feedback\":\"0.0.40\"}"
 ---
 
 
@@ -52,9 +52,10 @@ destructive hint cannot establish safety.
 This is an agent instruction safeguard. Server authorization and validation
 remain required; the package does not intercept or enforce arbitrary API calls.
 
-For live `bos-identity-mcp/v2`, first apply [identity-context compatibility](../bos-mcp-client/references/identity-context.md).
-Its fresh authorized-context selection and saved-default rules govern this
-workflow; single-context grant wording below applies to legacy discovery.
+Apply the current [identity-context contract](../bos-mcp-client/references/identity-context.md)
+for fresh authorized-context selection and confirmed defaults through the same
+BOS connection. This setup uses the canonical current method; existing grants
+retain their exact ceilings within that enforcement.
 # BOS Plugin Settings
 
 Use the BOS connection with its server-validated application scope. This skill operates

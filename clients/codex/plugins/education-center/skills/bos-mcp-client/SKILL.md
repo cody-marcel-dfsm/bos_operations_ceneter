@@ -2,8 +2,8 @@
 name: bos-mcp-client
 description: Use first for every BOS API or connected-data request, including feedback reads. Resolve bos_get_context from the live host tool catalog and allow bounded tool startup before diagnosing missing access; then use the existing authenticated connection. Also handles BOS discovery, transport recovery, provider authorization and sign-out.
 metadata:
-  version: "0.0.19"
-  requires: "{\"bos-external-dependency-adapter\":\"0.0.19\"}"
+  version: "0.0.20"
+  requires: "{\"bos-external-dependency-adapter\":\"0.0.20\"}"
 ---
 
 
@@ -56,9 +56,10 @@ For an explicit “sign out of BOS” or “log out of BOS” request, first fol
 [current-connection sign-out](references/logout.md). That terminal workflow
 precedes context/default selection and authentication recovery.
 
-For live `bos-identity-mcp/v2`, first apply [identity-context compatibility](references/identity-context.md).
-Its fresh authorized-context selection and saved-default rules govern this
-workflow; single-context grant wording below applies to legacy discovery.
+Apply the current [identity-context contract](references/identity-context.md)
+for fresh authorized-context selection and confirmed defaults through the same
+BOS connection. This setup uses the canonical current method; existing grants
+retain their exact ceilings within that enforcement.
 Resolve unscoped work with the calling plugin's customer preference namespace:
 `bos` for BOS requests and the dependent plugin's package name for delegated
 requests. An explicit organization selection for the task takes precedence.
@@ -498,7 +499,7 @@ producing a final answer.
    fresh authorized context using explicit request labels or the calling
    plugin's confirmed defaults. The same OAuth login or identity key covers
    each authorized context. Domain business arguments never create authority;
-   legacy restricted grants retain their exact original limits.
+   existing restricted grants retain their exact original limits.
 3. Clarify an unresolved choice among valid contexts using safe labels. Fail
    closed for invalid discovery or denied authority. A valid identity with zero
    business contexts remains signed in and returns its empty access result.

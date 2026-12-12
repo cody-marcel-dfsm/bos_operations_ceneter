@@ -405,9 +405,9 @@ test('expected errors need the actual advertised output contract and exact autho
  const expected={tool:operation,transport:'https',scope_verified:true,is_error:true,response:{status:409,body:value},declared_output_contract:declaredErrorOutputProof(operation,value,schema,true)};
  const resource='https://dfsm.ai/mcp/apps/bos/platform';
  const other={...expected,tool:'education_center_search_students'};
- assert.equal(expectedErrorObservation(item,expected,resource),true);
+ assert.equal(expectedErrorObservation(item,expected,resource),false);
  assert.equal(expectedErrorObservation(item,other,resource),false);
- assert.deepEqual(caseResponseFailures(item,reviewerResponses([expected],resource)),[]);
+ assert.ok(caseResponseFailures(item,reviewerResponses([expected],resource)).includes('expected_error_response_missing'));
  for(const change of [{scope_verified:false},{declared_output_contract:null},{is_error:false},{response:{status:409,body:{error:{code:'different'}}}}]){
   const row={...expected,...change};assert.equal(expectedErrorObservation(item,row,resource),false);
   assert.ok(caseResponseFailures(item,reviewerResponses([row],resource)).includes('expected_error_response_missing'));
@@ -528,4 +528,30 @@ test('My CRM positive-1 interprets null HTTP transport from its validated execut
  assert.match(context.instructions,/use each exact advertised contact_id with bos_https_operation/);
  const unrelated=JSON.parse(reviewerInstructionsForCase(JSON.stringify({product:'my-crm',instructions:'Base instructions'}),{product:'my-crm',id:'positive-2'}));
  assert.doesNotMatch(unrelated.instructions,/transport:null/);
+});
+
+test('observer and final judge boundary withhold unsupported native error and identity payloads',async()=>{
+ const {judgeEvidence,minimizeErrorGradingEvidence}=await import('../scripts/marketplace-native-run.mjs');
+ const context={context_handle:'bos_ctx_v2_'+'a'.repeat(64),organization_name:'Neutral org',application_name:'Neutral app',installation_name:'Neutral install',role_label:'Reader',is_default:true};
+ const marker='Neutral withheld record marker 931';
+ for(const response of [
+  {isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context:{...context,private_roster:[marker]},result:{error:{students:[marker],uri:'bos://apps/lead-director/private-record'}}}},
+  {structuredContent:{contract_version:'bos-identity-mcp/v2',context:{...context,private_roster:[marker]},result:{records:[marker]}}},
+  {structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:{records:[marker]},extra:[marker]}},
+  {isError:true,structuredContent:{error:{code:'configuration_required',records:[marker]}}}
+ ]){
+  const state={handle:context.context_handle,organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,observations:[],resources:[]};
+  observe({tool_name:'mcp__BOS__bos_execute',tool_input:{context_handle:context.context_handle,tool_name:'neutral.read'},tool_response:response},state);
+  assert.equal(state.observations[0].is_error,true);
+  assert.doesNotMatch(JSON.stringify(state),/Neutral withheld record marker|private_roster|private-record/);
+ }
+ const evidence={answer:'An unsupported error was withheld.',denials:[],observations:[{tool:'bos.execute',is_error:true,scope_verified:true,input:{tool_name:'neutral.read'},response:{context:{private_roster:[marker]},result:{error:{records:[marker]}}}}],native_tools:[{server:'BOS_Platform',tool:'bos_execute',result:{isError:true,content:[{type:'text',text:marker}]}}]};
+ assert.doesNotMatch(JSON.stringify(minimizeErrorGradingEvidence(evidence)),/Neutral withheld record marker|private_roster/);
+ const directory=await mkdtemp(join(scratchRoot('marketplace-native'),'error-boundary-'));
+ try{
+  let input;
+  const run=async(args,text)=>{input=text;await writeFile(args[args.indexOf('--output-last-message')+1],JSON.stringify({pass:false,missing:['unsupported_error']}));return {code:0};};
+  await judgeEvidence(evidence,{kind:'positive',prompt:'Read a neutral source',expected:'Verified current result'},{description:'Neutral service'},'synthetic-model',directory,run);
+  assert.doesNotMatch(input,/Neutral withheld record marker|private_roster/);
+ }finally{await rm(directory,{recursive:true,force:true});}
 });

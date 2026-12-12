@@ -2,8 +2,8 @@
 name: seo-improvement-loop
 description: Run recurring tenant-scoped SEO and Google Business Profile review measurement, diagnosis, proposal, reconciliation, and exit decisions through BOS MCP evidence.
 metadata:
-  version: "0.0.20"
-  requires: "{\"review\":\"0.0.20\"}"
+  version: "0.0.21"
+  requires: "{\"review\":\"0.0.21\"}"
 ---
 
 # SEO Improvement Loop

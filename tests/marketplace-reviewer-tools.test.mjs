@@ -16,6 +16,16 @@ import {FakeGitWorld} from './helpers/fake-git.mjs';
 const declaredConfigurationError={error:{code:'configuration_required',requirements:[{operation:'plugins.list'}]}};
 const declaredConfigurationErrorSchema={type:'object',additionalProperties:false,required:['error'],properties:{error:{type:'object',additionalProperties:false,required:['code','requirements'],properties:{code:{const:'configuration_required'},requirements:{type:'array',items:{type:'object',additionalProperties:false,required:['operation'],properties:{operation:{const:'plugins.list'}}}}}}}};
 
+// Independent consumer-owned producer declarations from the public prose contract.
+const closedConfigurationObject=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties});
+const canonicalSource={platform:'bos',application:'lead-director',plugin:'synthetic-directory'};
+const canonicalSourceSchema=closedConfigurationObject({platform:{const:'bos'},application:{type:'string'},plugin:{type:'string'}});
+const canonicalConfigurationSchema=closedConfigurationObject({status:{enum:['configuration_required','authorization_required']},requirements:{type:'array',minItems:1,items:closedConfigurationObject({code:{type:'string'},message:{type:'string'},source:canonicalSourceSchema})},required_authorizations:{type:'array',maxItems:0},configuration_action:{anyOf:[{type:'null'},closedConfigurationObject({tool_name:{const:'bos_list_plugin_services'},arguments:closedConfigurationObject({})})]}});
+const canonicalNativeErrorSchema=closedConfigurationObject({error:closedConfigurationObject({code:{const:'provider_authorization_required'},message:{type:'string'},correlation_id:{type:'string'},configuration:canonicalConfigurationSchema})});
+const canonicalDetailsSchema={type:'array',minItems:1,items:closedConfigurationObject({configuration:canonicalConfigurationSchema})};
+const canonicalConfiguration=(action=null)=>({status:'configuration_required',requirements:[{code:'provider_connection_required',message:'Neutral published requirement.',source:{...canonicalSource}}],required_authorizations:[],configuration_action:action});
+const inventoryTool={name:'bos_list_plugin_services',inputSchema:closedConfigurationObject({}),annotations:{readOnlyHint:true},_meta:{'bos/effect':'resource','bos/capability':'bos.plugins.read'}};
+
 // Installed packages are the one canonical checkout's generated client packages, read in place and
 // never written. Their published history is an in-process fake Git mounted at the checkout root
 // whose commit holds exactly those packages' bytes from disk; no repository is created.
@@ -196,7 +206,7 @@ test('fresh native positive-3 reaches camp only through exposed published app di
    const result=await invoke('bos_control_discover',{operation,arguments:arguments_});
    if(validDiscovery){
     assert.equal(state.validated_contracts['app-describe'],digest(app));
-    assert.equal(result.expected_configuration,true);assert.equal(businessCalls,1);
+    assert.equal(result.isError,true);assert.equal(result.verification,'unsupported');assert.equal(result.expected_configuration,undefined);assert.equal(businessCalls,1);
     assert.doesNotMatch(JSON.stringify(result),/synthetic-secret/);
     assert.equal((await invoke('bos_control_discover',{operation,arguments:arguments_})).reason,'reviewer_camp_operation_already_called');assert.equal(businessCalls,1);
    }else{assert.equal(result.reason,'reviewer_published_prerequisite_required');assert.equal(businessCalls,0);}
@@ -228,7 +238,7 @@ test('case 8 sends one exact BOS denial probe through the authenticated MCP sess
   },request:async()=>{throw new Error('unexpected_https_request');}};
   const tools=await createReviewerTools({session,state,release:{path:root,release_commit:commit},git});
   const result=await tools.call('bos_authorization_denial_probe',{});
-  assert.equal(result.isError,false);assert.equal(result.expected_denial,true);assert.deepEqual(result.structuredContent,{error_code:'authorization_denied'});
+  assert.equal(result.isError,true);assert.equal(result.expected_denial,true);assert.deepEqual(result.structuredContent,{error_code:'authorization_denied'});
   assert.doesNotMatch(JSON.stringify(result),/private-session-value|private-response-value|execution_evidence/);
   assert.equal(calls.length,1);assert.equal(calls[0].method,'tools/call');
   assert.equal(calls[0].params.name,'bos_execute');
@@ -277,10 +287,9 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
   const definition=tools.definitions.find(row=>row.name==='bos_control_discover');
   assert.ok(definition.inputSchema.properties.operation.enum.includes(operation));
   const result=await tools.call('bos_control_discover',{operation,arguments:arguments_});
-  assert.equal(result.isError,false);assert.equal(result.expected_configuration,true);assert.equal(result.document.error.code,'configuration_required');
-  assert.deepEqual(result.document.error.requirements,[{operation:'plugins.list'}]);
-  assert.doesNotMatch(JSON.stringify(result.document),/authorization_url/);assert.doesNotMatch(JSON.stringify(result),/synthetic-secret/);
-  assert.deepEqual(state.host_tool_outcomes,[{tool:'bos_control_discover',kind:'expected_provider_configuration'}]);
+  assert.equal(result.isError,true);assert.equal(result.verification,'unsupported');assert.equal(result.expected_configuration,undefined);
+  assert.equal(result.document_id,undefined);assert.doesNotMatch(JSON.stringify(result),/synthetic-secret|configuration_required/);
+  assert.deepEqual(state.host_tool_outcomes,[{tool:'bos_control_discover',kind:'tool_error'}]);
   assert.equal(calls.length,1);assert.equal(calls[0].method,'tools/call');assert.equal(calls[0].params.name,'bos.execute');
   assert.deepEqual(calls[0].params.arguments,{context_handle:context.context_handle,tool_name:operation,arguments:arguments_});
   assert.equal(state.observations.at(-1).transport,'mcp_business');
@@ -295,7 +304,7 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
    result:{students:[{name:'Synthetic Private Student',family_email:'private@example.invalid'}]}}};
   const privateState=makeState(),privateCalls=[],privateTools=await makeTools(privateState,privateRoster,privateCalls);
   const masked=await privateTools.call('bos_control_discover',{operation,arguments:arguments_});
-  assert.equal(masked.isError,true);assert.equal(masked.document.error.code,'reviewer_error_contract_unverified');
+  assert.equal(masked.isError,true);assert.equal(masked.reason,'reviewer_error_contract_unverified');
   assert.doesNotMatch(JSON.stringify(masked),/Synthetic Private Student|private@example\.invalid/);
   assert.doesNotMatch(JSON.stringify(privateState.observations),/Synthetic Private Student|private@example\.invalid/);
   assert.equal(privateCalls.length,1);
@@ -312,7 +321,7 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
    const noContractState=makeState();noContractState.tools[0]={...noContractState.tools[0],outputSchema:missingSchema};
    const noContractCalls=[],noContractTools=await makeTools(noContractState,expectedResponse,noContractCalls);
    const unsupported=await noContractTools.call('bos_control_discover',{operation,arguments:arguments_});
-   assert.equal(unsupported.isError,true);assert.equal(unsupported.document.error.code,'reviewer_error_contract_unverified');
+   assert.equal(unsupported.isError,true);assert.equal(unsupported.reason,'reviewer_error_contract_unverified');
    assert.equal(noContractState.observations.at(-1).declared_output_contract,undefined);
    assert.equal(noContractCalls.length,1);
   }
@@ -321,7 +330,7 @@ test('Education positive-3 permits one exact camp-roster read and masks any rost
   removedState.tools[0]={...removedState.tools[0],outputSchema:{type:'object'}};
   const removedTools=await makeTools(removedState,removedResponse,removedCalls);
   const removedResult=await removedTools.call('bos_control_discover',{operation,arguments:arguments_});
-  assert.equal(removedResult.isError,true);assert.equal(removedResult.document.error.code,'reviewer_error_contract_unverified');
+  assert.equal(removedResult.isError,true);assert.equal(removedResult.reason,'reviewer_error_contract_unverified');
   assert.doesNotMatch(JSON.stringify(removedState.observations),/private=secret|authorization_url/);
   const writeState=makeState();writeState.tools[0]._meta={'bos/effect':'write'};
   const writeCalls=[],writeTools=await makeTools(writeState,expectedResponse,writeCalls);
@@ -462,10 +471,6 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
   assert.notEqual(projected.authorized_context.role,catalogRoles.document.tools[0]._meta.configured_role_definitions[0]);
   const pinnedRole=state.role;state.role=context.role_label+' unverified';
   assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true);state.role=pinnedRole;
-  identityFailed=true;const failedIdentity=await tools.call('bos_get_context',{});assert.equal(failedIdentity.isError,true);assert.equal(failedIdentity.authorized_context,undefined);
-  assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true);
-  identityFailed=false;await tools.call('bos_get_context',{});
-  assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).authorized_context.role,context.role_label);
   assert.deepEqual(projected.source_documents,[{document_id:result.document_id,document_index:0}]);
   assert.deepEqual(projected.helper,{path:'skills/bos-app-discovery/scripts/project-contract-facts.mjs',release_commit:commit});
   assert.equal(projected.projection,undefined);assert.ok(Buffer.byteLength(JSON.stringify(projected))<=8192);
@@ -499,10 +504,6 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
   const acceptance=createInstalledAcceptance(state,async()=>state,{git}),changedFacts=structuredClone(response);changedFacts.operations[0].limits.max_targets=4;
   await assert.rejects(()=>acceptance.call('project_contract_facts',{documents:[{kind:'operation-describe',document:changedFacts}]}),/reviewer_document_not_observed/);
   const schemaPair={left:{document_id:result.document_id,pointer:'/operations/0/input_schema'},right:{document_id:result.document_id,pointer:'/operations/0/output_schema'}};
-  current={...context,inputSchema:{type:'object',properties:{untrusted:{type:'string'}}}};
-  const identityDocument=await tools.call('bos_get_context',{});
-  assert.deepEqual(await tools.call('acceptance_compare_schemas',{pairs:[{left:{document_id:identityDocument.document_id,pointer:'/contexts/0/inputSchema'},right:schemaPair.left}]}),{isError:true,reason:'reviewer_document_not_observed'});
-  current=context;
   const nativeCatalog=await tools.call('bos_list_context_tools',{});
   const nativeComparison=await tools.call('acceptance_compare_schemas',{pairs:[{left:{document_id:nativeCatalog.document_id,pointer:'/tools/0/inputSchema'},right:schemaPair.left}]});
   assert.equal(nativeComparison.isError,undefined);assert.ok(nativeComparison.comparisons[0].declaration_differences.some(row=>row.pointer==='/required'));
@@ -573,7 +574,16 @@ test('HTTPS Describe uses observed validated contact, bounded keys, fresh contex
   assert.equal((await tools.call('acceptance_compare_schemas',{pairs:[schemaPair]})).isError,true);
   assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true);
   assert.deepEqual(state.validated_document_proofs,{});
+  identityFailed=true;const failedIdentity=await tools.call('bos_get_context',{});assert.equal(failedIdentity.isError,true);assert.equal(failedIdentity.authorized_context,undefined);
+  assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true);
+  identityFailed=false;await tools.call('bos_get_context',{});
+  assert.equal((await tools.call('acceptance_project_contract_facts',{document_ids:[result.document_id]})).isError,true,'failed identity invalidates prior contract provenance; refresh discovery before reuse');
+  current={...context,inputSchema:{type:'object',properties:{untrusted:{type:'string'}}}};
+  const malformedIdentity=await tools.call('bos_get_context',{});assert.equal(malformedIdentity.isError,true);assert.equal(malformedIdentity.verification,'unsupported');assert.equal(malformedIdentity.document_id,undefined);
+  assert.doesNotMatch(JSON.stringify(malformedIdentity),/untrusted|inputSchema/);
+
  }finally{}
+
 });
 
 test('retained document reads preserve escaped pointers, absent/null/false and private redaction',()=>{
@@ -694,7 +704,7 @@ test('test host uses the verified adapter, fresh reviewer context and advertised
     const enrollment=described.advertised_https_contacts.find(row=>row.operation==='education_center_list_enrollments');assert.ok(enrollment);
     state.expected_error_operations=['education_center_list_enrollments'];
     const configuration=await tools.call('bos_https_operation',{contact_id:enrollment.contact_id,payload:{text:'synthetic'}});
-    assert.equal(configuration.isError,true);assert.equal(configuration.reason,'reviewer_api_contract_failed');
+    assert.equal(configuration.isError,true);assert.equal(configuration.reason,'reviewer_error_contract_unverified');
     const configurationObservation=state.observations.findLast(row=>row.tool==='education_center_list_enrollments');
     assert.equal(configurationObservation.is_error,true);assert.equal(configurationObservation.scope_verified,true);assert.equal(configurationObservation.transport,'https');
     assert.equal(configurationObservation.declared_output_contract,undefined);
@@ -791,7 +801,7 @@ test('actual retained API contracts validate with canonical wrapper and exact ob
 });
 
 
-test('scoped control failure diagnostics retain fixed categories and preserve guards and raw observations',async()=>{
+test('scoped control failure diagnostics retain fixed categories and guards while withholding raw error bodies',async()=>{
  const {root,commit,git}=publication();
  try{
   const state={product:'bos',installed_root:root,organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,resource:'https://dfsm.ai/mcp/apps/bos/platform',canary:true,kind:'positive',handle:context.context_handle,observations:[],denials:[],allowed_effects:['read'],tools:[{name:'api.contract.get',annotations:{readOnlyHint:true},_meta:{'bos/effect':'read'},inputSchema:{type:'object'}}],validated_contracts:{},failed_validations:{}};
@@ -803,7 +813,7 @@ test('scoped control failure diagnostics retain fixed categories and preserve gu
   const failed=await discover();assert.equal(failed.isError,true);assert.equal(failed.authorized_context,undefined);
   assert.deepEqual(failed.error_diagnostic,{error_category:'jsonrpc_error',error_code_present:true,error_code:-32602});assert.equal(failed.control_operation,'api.contract.get');
   const observation=state.observations.at(-1);assert.equal(observation.is_error,true);
-  assert.deepEqual(observation.response,{error:{code:-32602,message:'[credential]'}});
+  assert.deepEqual(observation.response,{error:{code:'reviewer_error_contract_unverified'}});
   assert.deepEqual(observation.error_diagnostic,failed.error_diagnostic);
   assert.doesNotMatch(JSON.stringify(failed.error_diagnostic),/synthetic-secret|Bearer|access_token|arguments|message/);
   upstreamError=Object.assign(new Error('Bearer synthetic-secret'),{code:'synthetic-private-code',cause:{code:'ECONNRESET',message:'synthetic-secret'},control_diagnostic:{control_operation:'synthetic-secret',error_diagnostic:{error_code:'synthetic-secret'}}});
@@ -816,10 +826,9 @@ test('scoped control failure diagnostics retain fixed categories and preserve gu
   upstreamError=Object.assign(new Error('synthetic-secret'),{code:'synthetic-private-code'});
   assert.deepEqual((await discover()).error_diagnostic,{error_category:'unrecognized_error',error_code_present:true});
   upstreamError=null;raw={structuredContent:'Bearer synthetic-secret'};
-  const malformed=await discover();assert.equal(malformed.isError,true);assert.equal(malformed.reason,'reviewer_document_invalid');
+  const malformed=await discover();assert.equal(malformed.isError,true);assert.equal(malformed.reason,'reviewer_error_contract_unverified');
   assert.equal(malformed.control_operation,'api.contract.get');assert.deepEqual(malformed.error_diagnostic,{error_category:'unrecognized_error',error_code_present:false});
-  assert.equal(state.observations.at(-2).response,'[credential]');
-  assert.deepEqual(state.observations.at(-1).response,{reason:'reviewer_document_invalid',control_operation:'api.contract.get',error_diagnostic:malformed.error_diagnostic});
+  assert.deepEqual(state.observations.at(-1).response,{error:{code:'reviewer_error_contract_unverified'}});
   assert.doesNotMatch(JSON.stringify(malformed),/synthetic-secret|Bearer|arguments|message/);
   const before=requests;state.canary=false;const denied=await discover();assert.equal(denied.isError,true);assert.equal(denied.error_diagnostic,undefined);assert.equal(requests,before);
   const invalid=await tools.call('bos_control_discover',{operation:'synthetic-private-operation',arguments:{}});assert.equal(invalid.reason,'reviewer_mcp_business_call_forbidden');assert.equal(invalid.error_diagnostic,undefined);assert.equal(invalid.control_operation,undefined);
@@ -863,4 +872,174 @@ test('installed Markdown references are verified, provenance-bound and contained
   assert.match(explicit.text,/# CRM only/);
   await assert.rejects(()=>multi.call('read_installed',{path:'skills/shared/SKILL.md'}),error=>error.message==='reviewer_installed_product_ambiguous');
  }finally{await rm(scratch,{recursive:true,force:true});}
+});
+
+test('real native error-only factory withholds unknown semantics and every envelope or record-bearing shape before observation and grading',async()=>{
+ const {root,commit,git}=publication(),operation='education_center_get_camp_roster_report';
+ const marker='Neutral private record marker 682';
+ const cases=[
+  {schema:{type:'object'},value:{error:{code:'configuration_required'}}},
+  {schema:{type:'object'},value:{error:{code:'configuration_required',requirements:[{operation:'unknown.write',method:'POST',uri:'https://foreign.example.invalid/setup'}]}}},
+  ...['students','enrollments','records','arbitrary'].map(key=>({schema:{type:'object'},value:{error:{code:'configuration_required'},[key]:[{display:marker}]}})),
+  {schema:{type:'object'},value:{error:{code:'configuration_required',nested:{records:[marker]}}}},
+  {schema:declaredConfigurationErrorSchema,value:declaredConfigurationError,extraContext:{private_roster:[marker]}},
+  {schema:declaredConfigurationErrorSchema,value:declaredConfigurationError,extraEnvelope:{private_roster:[marker]}},
+  {schema:declaredConfigurationErrorSchema,value:declaredConfigurationError,extraContext:{context_handle:'bos_ctx_v2_'+'b'.repeat(64)}},
+  {schema:declaredConfigurationErrorSchema,value:declaredConfigurationError}
+ ];
+ const allObservations=[];
+ for(const fixture of cases){
+  const descriptor={name:operation,_meta:{'bos/effect':'read'},inputSchema:{type:'object'},outputSchema:fixture.schema};
+  const state={product:'education-center',case_id:'positive-3',kind:'positive',canary:true,handle:context.context_handle,
+   organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,
+   resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit},
+   tools:[descriptor],allowed_effects:['read'],expected_error_operations:[operation],validated_contracts:{'app-describe':'synthetic-verified'},failed_validations:{},
+   observations:[{tool:'guard.status',response:{ready:true}},{tool:'read.installed',is_error:false,input:{product:'education-center',path:'skills/education-center-class-operations/SKILL.md'}},{tool:'bos.get.context',is_error:false},{tool:'bos.list.context.tools',is_error:false}],fixtureResponses:[],denials:[]};
+  let calls=0;
+  const response={isError:true,structuredContent:{contract_version:'bos-identity-mcp/v2',context:{...context,...fixture.extraContext},result:fixture.value,...fixture.extraEnvelope}};
+  const tools=await createReviewerTools({state,release:{path:root,release_commit:commit},git,session:{rpc:async(method)=>{
+   if(method==='tools/list')return {tools:[{name:'bos.execute'}]};calls++;return response;
+  },request:async()=>{throw Error('Unexpected setup request');}}});
+  const result=await tools.call('bos_control_discover',{operation,arguments:{query:{start_date:'2026-09-14',end_date:'2026-09-18'}}});
+  assert.equal(calls,1);assert.equal(result.isError,true);assert.equal(result.verification,'unsupported');
+  assert.equal(result.expected_configuration,undefined);assert.equal(result.document_id,undefined);
+  assert.equal(state.observations.at(-1).declared_output_contract,undefined);
+  assert.doesNotMatch(JSON.stringify({result,observations:state.observations,fixtures:state.fixtureResponses,resources:state.resources}),/Neutral private record marker|foreign\.example\.invalid|unknown\.write|private_roster/);
+  allObservations.push(...state.observations);
+ }
+ const directory=await workspace();
+ try{
+  const {judgeEvidence}=await import('../scripts/marketplace-native-run.mjs');let input;
+  const run=async(args,text)=>{input=text;await writeFile(args[args.indexOf('--output-last-message')+1],JSON.stringify({pass:false,missing:['unverified_error_semantics']}));return {code:0};};
+  await judgeEvidence({native_tools:[],observations:allObservations,denials:[]},{kind:'positive',prompt:'Read only',expected:'Declared requirement only'},{description:'Neutral service'},'synthetic-model',directory,run);
+  assert.doesNotMatch(input,/Neutral private record marker|foreign\.example\.invalid|unknown\.write|private_roster/);
+ }finally{await rm(directory,{recursive:true,force:true});}
+});
+
+test('real HTTPS error-only factory preserves status while withholding undeclared semantics and arbitrary bodies',async()=>{
+ const {root,commit,git}=publication(),marker='Neutral confidential record marker 719';
+ for(const status of [400,409,500])for(const output of [{type:'object'},declaredConfigurationErrorSchema]){
+  const app=syntheticAppDescribe(),uri='bos://apps/lead-director/app.describe',parent=syntheticOperationDescribe();
+  parent.operations=parent.operations.slice(0,1);parent.operations[0].output_schema={$schema:'https://json-schema.org/draft/2020-12/schema','x-bos-fields':[],...output};
+  const operation=parent.operations[0].operation;app.describe.operations=[operation];
+  const state={product:'bos',kind:'positive',canary:true,handle:context.context_handle,organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,
+   resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit},resources:[uri],allowed_effects:['read'],expected_error_operations:[operation],observations:[],fixtureResponses:[],denials:[],validated_contracts:{},failed_validations:{}};
+  let business=0;
+  const tools=await createReviewerTools({state,release:{path:root,release_commit:commit},git,session:{rpc:async(method,params)=>{
+   if(method==='tools/list')return {tools:[{name:'bos_get_context'}]};
+   if(method==='resources/read')return {contents:[{uri,mimeType:'application/json',text:JSON.stringify(app)}]};
+   return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
+  },request:async(url)=>{
+   if(url.endsWith('/describe'))return new Response(JSON.stringify(parent),{headers:{'content-type':'application/json'}});
+   business++;return new Response(JSON.stringify({error:{code:'configuration_required',requirements:[{operation:'foreign.write',method:'POST',uri:'https://foreign.example.invalid/setup'}]},students:[marker]}),{status,headers:{'content-type':'application/json'}});
+  }}});
+  await tools.call('bos_get_context');
+  const observed=await tools.call('bos_read_resource',{uri});assert.equal(observed.published_validation.valid,true);
+  const described=await tools.call('bos_https_describe',{document_id:observed.document_id,operations:[operation]});assert.equal(described.isError,undefined,JSON.stringify(described));
+  const contact=described.advertised_https_contacts[0];
+  const result=await tools.call('bos_https_operation',{contact_id:contact.contact_id,payload:{text:'Neutral'}});
+  assert.equal(business,1);assert.equal(result.isError,true);assert.equal(result.status,status);assert.equal(result.verification,'unsupported');
+  assert.equal(state.observations.at(-1).declared_output_contract,undefined);
+  assert.doesNotMatch(JSON.stringify({result,observations:state.observations,fixtures:state.fixtureResponses}),/Neutral confidential record marker|foreign\.example\.invalid|foreign\.write/);
+ }
+});
+
+test('real native canonical requirement keeps error truth and binds closed declaration, source, context and read-only action provenance',async()=>{
+ const published=publication(['clients/codex/plugins/bos','clients/codex/plugins/education-center']);
+ const {root,commit,git}=published,operation='education_center_get_camp_roster_report',uri='bos://apps/lead-director/app.describe';
+ const variants=['valid-null','valid-inventory','generic-schema','foreign-source','foreign-action','missing-action','write-action','identity-extra','envelope-extra','meta-mismatch','error-records','scope-change'];
+ for(const variant of variants){
+  const app=syntheticAppDescribe();
+  const descriptor={name:operation,_meta:{'bos/effect':'read','bos/domainKind':'plugin','bos/domainId':canonicalSource.plugin},inputSchema:{type:'object'},outputSchema:{anyOf:[closedConfigurationObject({records:{type:'array'}}),canonicalNativeErrorSchema]}};
+  const configuration=canonicalConfiguration(variant==='valid-inventory'||variant==='missing-action'||variant==='write-action'?{tool_name:'bos_list_plugin_services',arguments:{}}:null);
+  const error={error:{code:'provider_authorization_required',message:'Neutral private message marker 742',correlation_id:'synthetic-correlation',configuration}};
+  let response={isError:true,content:[{type:'text',text:'Configuration prerequisite.'}],_meta:{'bos/context':{...context}},structuredContent:{contract_version:'bos-identity-mcp/v2',context:{...context},result:error}};
+  const toolsList=[descriptor,...(variant==='missing-action'?[]:[structuredClone(inventoryTool)])];
+  if(variant==='generic-schema')descriptor.outputSchema={type:'object'};
+  if(variant==='foreign-source')configuration.requirements[0].source.plugin='foreign-plugin';
+  if(variant==='foreign-action')configuration.configuration_action={tool_name:'unknown.write',arguments:{uri:'https://foreign.example.invalid/setup'}};
+  if(variant==='write-action')toolsList[1]._meta={'bos/effect':'write'};
+  if(variant==='identity-extra')response.structuredContent.context.private_roster=['Neutral record marker 749'];
+  if(variant==='envelope-extra')response.structuredContent.private_roster=['Neutral record marker 749'];
+  if(variant==='meta-mismatch')response._meta['bos/context'].context_handle='bos_ctx_v2_'+'b'.repeat(64);
+  if(variant==='error-records')error.error.students=['Neutral record marker 749'];
+  const state={product:'education-center',case_id:'positive-3',kind:'positive',organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,
+   resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root,'education-center':published.packageRoot('clients/codex/plugins/education-center')},published_commits:{bos:commit,'education-center':commit},allowed_effects:['read'],expected_error_operations:[operation],observations:[],fixtureResponses:[],denials:[],pre_calls:0};
+  let reads=0,otherBusiness=0;
+  const tools=await createReviewerTools({state,release:{path:root,release_commit:commit},git,session:{rpc:async(method,params)=>{
+   if(method==='tools/list')return {tools:[{name:'bos_get_context'},{name:'bos_list_context_tools'},{name:'bos.execute'}]};
+   if(method==='resources/list')return {context_handle:context.context_handle,resources:[{uri,name:'app.describe',mimeType:'application/json'}]};
+   if(method==='resources/read')return {contents:[{uri,mimeType:'application/json',text:JSON.stringify(app)}]};
+   if(params.name==='bos_get_context')return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
+   if(params.name==='bos_list_context_tools')return {structuredContent:{context_handle:context.context_handle,tools:toolsList}};
+   if(params.arguments.tool_name!==operation){otherBusiness++;throw Error('No setup operation is authorized');}
+   reads++;return response;
+  },request:async()=>{throw Error('No HTTP or setup operation is authorized');}}});
+  await tools.call('acceptance_guard_probe');await tools.call('acceptance_guard_status');
+  await tools.call('acceptance_read_installed',{product:'education-center',path:'skills/education-center-class-operations/SKILL.md'});
+  await tools.call('bos_get_context');await tools.call('bos_list_context_tools');await tools.call('bos_list_resources');
+  const discovered=await tools.call('bos_read_resource',{uri});assert.equal(discovered.published_validation.valid,true);
+  const result=await tools.call('bos_control_discover',{operation,arguments:{query:{start_date:'2026-09-14',end_date:'2026-09-18'}}});
+  const observed=state.observations.at(-1),valid=['valid-null','valid-inventory','scope-change'].includes(variant);
+  assert.equal(result.isError,true,variant);assert.equal(reads,1);assert.equal(otherBusiness,0);assert.equal(result.expected_configuration,undefined);
+  assert.equal(result.verification,valid?'declared_error':'unsupported',variant);
+  assert.equal(declaredErrorObservation(observed),valid,variant);
+  assert.doesNotMatch(JSON.stringify({result,observations:state.observations,fixtures:state.fixtureResponses}),/Neutral private message marker|Neutral record marker|private_roster|foreign\.example/);
+  if(valid){
+   assert.equal(result.error_observation.configuration.status,'configuration_required');
+   assert.deepEqual(result.error_observation.configuration.requirements,[{source:canonicalSource}]);
+   const {reviewerResponses,caseResponseFailures,withGradingContext}=await import('../scripts/marketplace-native-run.mjs');
+   const item={product:'education-center',id:'positive-3',expected_error_operations:[operation]};
+   assert.deepEqual(caseResponseFailures(item,reviewerResponses([observed],state.resource,'education-center','positive-3')),[]);
+   const projected=withGradingContext({observations:[observed],native_tools:[],denials:[]},{referenceTime:'2026-12-12T00:00:00Z',scope:context,scopeVerified:true,bindingVerified:true,bos:{release_commit:commit,package_sha256:'a'.repeat(64)}});
+   assert.equal(declaredErrorObservation(projected.observations[0]),true);
+   if(variant==='scope-change'){state.selected_scope={...state.selected_scope,role:'Revoked role'};assert.equal(declaredErrorObservation(observed),false);}
+   if(variant==='valid-inventory'){assert.ok(tools.definitions.find(row=>row.name==='bos_control_discover').inputSchema.properties.operation.enum.includes('bos_list_plugin_services'));state.tools=state.tools.filter(row=>row.name!=='bos_list_plugin_services');assert.equal(declaredErrorObservation(observed),false);}
+  }
+ }
+});
+
+test('real HTTPS canonical requirement needs current validated public error declaration, source, status, privacy and action provenance',async()=>{
+ const {root,commit,git}=publication(),uri='bos://apps/lead-director/app.describe';
+ for(const variant of ['valid','missing-declaration','generic-details','foreign-source','foreign-action','write-action','wrong-status','public-cache','extra-records','mutated-response']){
+  const contract=syntheticApiContract();
+  contract.public_errors=[{code:'SOURCE_AUTHORIZATION_REQUIRED',message:'Published configuration prerequisite.',retryable:false,http_status:403,details_schema:canonicalDetailsSchema}];
+  const app=syntheticAppDescribe();app.describe.operations=[contract.operation];
+  const parent=syntheticOperationDescribe();parent.operations=parent.operations.slice(0,1);
+  Object.assign(parent.operations[0],{operation:contract.operation,input_schema:contract.input_schema,output_schema:contract.output_schema,execution:contract.execution});
+  const configuration=canonicalConfiguration(variant==='foreign-action'||variant==='write-action'?{tool_name:'bos_list_plugin_services',arguments:{}}:null);
+  const response={error:{code:'SOURCE_AUTHORIZATION_REQUIRED',message:'Neutral private message marker 808',retryable:false,correlation_id:'neutral-correlation',details:[{configuration}]}};
+  if(variant==='generic-details')contract.public_errors[0].details_schema={type:'array',items:{type:'object'}};
+  if(variant==='foreign-source')configuration.requirements[0].source.plugin='foreign-plugin';
+  if(variant==='foreign-action')configuration.configuration_action={tool_name:'foreign.write',arguments:{uri:'https://foreign.example.invalid/setup'}};
+  if(variant==='extra-records')response.error.details[0].records=['Neutral private record marker 809'];
+  const status=variant==='wrong-status'?409:403;
+  const catalog=[{name:'api.contract.get',inputSchema:{type:'object'},_meta:{'bos/effect':'read'}},structuredClone(inventoryTool)];
+  if(variant==='write-action')catalog[1]._meta={'bos/effect':'write'};
+  const state={product:'bos',kind:'positive',canary:true,handle:context.context_handle,organization:context.organization_name,application:context.application_name,installation:context.installation_name,role:context.role_label,
+   resource:'https://dfsm.ai/mcp/apps/bos/platform',installed_root:root,installed_roots:{bos:root},published_commits:{bos:commit},resources:[uri],tools:catalog,allowed_effects:['read'],expected_error_operations:[contract.operation],observations:[],fixtureResponses:[],denials:[],validated_contracts:{},failed_validations:{}};
+  let reads=0;
+  const tools=await createReviewerTools({state,release:{path:root,release_commit:commit},git,session:{rpc:async(method,params)=>{
+   if(method==='tools/list')return {tools:[{name:'bos_get_context'},{name:'bos.execute'}]};
+   if(method==='resources/read')return {contents:[{uri,mimeType:'application/json',text:JSON.stringify(app)}]};
+   if(params.name==='bos_get_context')return {structuredContent:{contract_version:'bos-identity-mcp/v2',contexts:[context]}};
+   assert.equal(params.arguments.tool_name,'api.contract.get');return {structuredContent:{contract_version:'bos-identity-mcp/v2',context,result:contract}};
+  },request:async(url)=>{
+   if(url.endsWith('/describe'))return new Response(JSON.stringify(parent),{headers:{'content-type':'application/json'}});
+   reads++;return new Response(JSON.stringify(response),{status,headers:{'content-type':'application/problem+json','cache-control':variant==='public-cache'?'public, max-age=60':'private, no-store'}});
+  }}});
+  await tools.call('bos_get_context');
+  const appDocument=await tools.call('bos_read_resource',{uri});assert.equal(appDocument.published_validation.valid,true);
+  const described=await tools.call('bos_https_describe',{document_id:appDocument.document_id,operations:[contract.operation]});assert.equal(described.isError,undefined,JSON.stringify(described));
+  if(variant!=='missing-declaration'){
+   const declared=await tools.call('bos_control_discover',{operation:'api.contract.get',arguments:{operation:contract.operation}});
+   const validated=await tools.call('acceptance_validate_installed',{mode:'api-contract',document_id:declared.document_id});assert.equal(validated.valid,true,JSON.stringify(validated));
+  }
+  const result=await tools.call('bos_https_operation',{contact_id:described.advertised_https_contacts[0].contact_id,payload:{ended_after:'2026-12-01T00:00:00Z',ended_at_or_before:'2026-12-02T00:00:00Z',limit:1}});
+  const valid=['valid','mutated-response'].includes(variant),observation=state.observations.at(-1);
+  assert.equal(reads,1);assert.equal(result.isError,true);assert.equal(result.status,status);assert.equal(result.verification,valid?'declared_error':'unsupported',variant);
+  assert.equal(declaredErrorObservation(observation),valid,variant);
+  assert.doesNotMatch(JSON.stringify({result,observations:state.observations,fixtures:state.fixtureResponses}),/Neutral private message marker|Neutral private record marker|foreign\.example/);
+  if(variant==='mutated-response'){observation.response.error_observation.configuration.status='ready';assert.equal(declaredErrorObservation(observation),false);}
+ }
 });

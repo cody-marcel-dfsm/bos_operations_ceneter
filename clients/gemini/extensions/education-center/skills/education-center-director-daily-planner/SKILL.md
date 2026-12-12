@@ -2,8 +2,8 @@
 name: education-center-director-daily-planner
 description: Create daily plans and multi-area weekly director summaries from tenant-scoped Education Center BOS data. Use when asked for a director daily plan, opening brief, weekly summary, weekly director report, week-in-review, new-lead call list, scheduled trials, follow-ups, wins, risks, next-week priorities, or a combined Education Center operating update. Use Education Center Class Operations for a standalone class or camp roster, enrollment report, or family contact list.
 metadata:
-  version: "0.0.39"
-  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-plugin-settings-initialization\":\"0.0.39\",\"bos-visual-output\":\"0.0.20\",\"education-center-class-operations\":\"0.0.39\",\"education-center-customer-initialization\":\"0.0.19\",\"education-center-service-routing\":\"0.0.39\",\"education-center-student-operations\":\"0.0.39\",\"email-account-routing\":\"0.0.19\"}"
+  version: "0.0.40"
+  requires: "{\"bos-mcp-client\":\"0.0.20\",\"bos-plugin-settings-initialization\":\"0.0.40\",\"bos-visual-output\":\"0.0.21\",\"education-center-class-operations\":\"0.0.40\",\"education-center-customer-initialization\":\"0.0.20\",\"education-center-service-routing\":\"0.0.40\",\"education-center-student-operations\":\"0.0.40\",\"email-account-routing\":\"0.0.20\"}"
 ---
 
 

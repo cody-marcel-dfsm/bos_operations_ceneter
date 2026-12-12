@@ -2,8 +2,8 @@
 name: bos-plugin-console
 description: Show and manage BOS plugin, connection, enablement, server-settings summary, and display-property status. When a signed-out request needs BOS data, use bos-mcp-client's host-supported identity recovery, preserve the pending request, and resume it afterward. Never substitute local inventory for authenticated results.
 metadata:
-  version: "0.0.39"
-  requires: "{\"bos-mcp-client\":\"0.0.19\",\"bos-plugin-settings\":\"0.0.39\"}"
+  version: "0.0.40"
+  requires: "{\"bos-mcp-client\":\"0.0.20\",\"bos-plugin-settings\":\"0.0.40\"}"
 ---
 
 
@@ -15,9 +15,10 @@ action when the platform's live discovery advertises `bos_logout`. Use the
 host's supported follow-up affordance, or show the prompt “Sign out of BOS.”
 Keep the native host's authentication controls grounded in observed UI.
 
-For other requests with live `bos-identity-mcp/v2`, first apply [identity-context compatibility](../bos-mcp-client/references/identity-context.md).
-Its fresh authorized-context selection and saved-default rules govern this
-workflow; single-context grant wording below applies to legacy discovery.
+For other requests, apply the current [identity-context contract](../bos-mcp-client/references/identity-context.md)
+for fresh authorized-context selection and confirmed defaults through the same
+BOS connection. This setup uses the canonical current method; existing grants
+retain their exact ceilings within that enforcement.
 # BOS Plugin Console
 
 Render the BOS Plugin Console directly in the active client's content window.
@@ -78,7 +79,7 @@ an authorized organization or app alone requires no new BOS login or key.
 4. Treat inability to load the live console as a live-console failure. Never
    substitute a prior-task response, typed-settings cache, last-confirmed
    settings table, local plugin inventory, or multi-organization summary. A
-   tool refresh or reconnect repeats scoped-grant validation before
+   tool refresh or reconnect repeats current selected-context validation before
    the console call.
 5. Let the server evaluate every product and plugin row from canonical
    installation, enablement, role, capability, and provider state. Never send

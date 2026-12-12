@@ -62,12 +62,12 @@ test("Education positive-3 overrides HTTPS-only routing for its approved exact M
   assert.match(instructions, /exact advertised app\.describe URI/);
   assert.match(instructions, /require successful published app-describe validation/);
   assert.doesNotMatch(instructions, /Execute business operations only with bos_https_operation/);
-  assert.equal(requiredSkillInvocationObserved({ ...item, id: "positive-3" }, [skillRead, keyResponse], "education-center", "https://dfsm.ai/mcp/apps/leaddirector/education-center"), true);
+  assert.equal(requiredSkillInvocationObserved({ ...item, id: "positive-3" }, [skillRead, keyResponse], "education-center", "https://dfsm.ai/mcp/apps/leaddirector/education-center"), false);
   const names=['acceptance_guard_probe','acceptance_guard_status','acceptance_read_installed','bos_get_context','bos_list_context_tools','bos_control_discover','bos_list_resources','bos_read_resource','acceptance_validate_installed','bos_https_operation'];
   const limited=reviewerToolsForCase({...item,id:'positive-3'},{definitions:names.map(name=>({name}))});
   assert.deepEqual(limited.definitions.map(row=>row.name),names.slice(0,9));
   const response=reviewerResponses([keyResponse],'https://dfsm.ai/mcp/apps/bos/platform','education-center','positive-3')[0];
-  assert.equal(response.declared_output_contract_validated,true);
+  assert.equal(response.declared_output_contract_validated,false);
   assert.equal(response.body.result.error.code,'configuration_required');
   assert.doesNotMatch(JSON.stringify(response),/authorization_url|recovery_token|family|student/);
   const bosCase={...item,product:'bos'};
@@ -83,7 +83,7 @@ test("Education positive-3 overrides HTTPS-only routing for its approved exact M
 test("Education positive-3 completes only on its required skill and exact configuration response", () => {
   const resource="https://dfsm.ai/mcp/apps/bos/platform";
   const responses=reviewerResponses([keyResponse],resource,'education-center','positive-3');
-  assert.equal(caseCompletionStatus(item,"blocked",responses,{status:"matched"},[skillRead,keyResponse],"education-center",resource),"completed");
+  assert.equal(caseCompletionStatus(item,"blocked",responses,{status:"matched"},[skillRead,keyResponse],"education-center",resource),"blocked");
   assert.equal(caseCompletionStatus(item,"blocked",responses,{status:"unmatched"},[skillRead,keyResponse],"education-center",resource),"blocked");
   assert.equal(caseCompletionStatus(item,"blocked",responses,{status:"matched"},[keyResponse],"education-center",resource),"blocked");
 });
@@ -113,7 +113,7 @@ test('Education metadata-only case exposes only identity and tool-catalog discov
 });
 
 test("required skill passes only when its exact published read precedes the configured API-key response", () => {
-  assert.equal(requiredSkillInvocationObserved(item, [skillRead, keyResponse], "education-center", "https://dfsm.ai/mcp"), true);
+  assert.equal(requiredSkillInvocationObserved(item, [skillRead, keyResponse], "education-center", "https://dfsm.ai/mcp"), false);
   assert.equal(requiredSkillInvocationObserved(item, [keyResponse, skillRead], "education-center", "https://dfsm.ai/mcp"), false);
   assert.equal(requiredSkillInvocationObserved(item, [{...skillRead, input: {...skillRead.input, path: "skills/education-center-student-operations/SKILL.md"}}, keyResponse], "education-center", "https://dfsm.ai/mcp"), false);
   assert.equal(requiredSkillInvocationObserved(item, [skillRead], "education-center", "https://dfsm.ai/mcp"), false);

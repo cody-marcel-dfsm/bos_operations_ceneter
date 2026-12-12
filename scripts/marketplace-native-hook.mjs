@@ -90,7 +90,7 @@ export function permission(event, state) {
   state.education_positive3_read_approval.used!==true&&state.allowed_effects?.includes('read')&&
   state.education_positive3_read_approval.input_sha256===digest(args);
  if(campReadApproval)state.education_positive3_read_approval.used=true;
- const control=['app.describe','plugins.list','service.describe','api.contract.get','discovery.refresh'].includes(operation);
+ const control=['app.describe','plugins.list','service.describe','api.contract.get','discovery.refresh','bos_list_plugin_services'].includes(operation);
  const declared=descriptor._meta?.['bos/effect'];
  const capabilityRead=/\.read$/.test(descriptor._meta?.['bos/capability']??'');
  const effect=declared==='resource'&&capabilityRead?'read':declared;
@@ -137,8 +137,30 @@ export function recordValidation(event,state) {
   else delete state.validated_document_proofs[hash];
  }
 }
+// Identity envelopes are protocol records, not a place for provider data.
+// Reject extras before observer state, resources or grading documents see them.
+export function projectNativeIdentityEnvelope(response,state) {
+ const value=body(response);
+ const contextKeys=['application_name','context_handle','installation_name','is_default','organization_name','role_label'];
+ if(value?.contract_version==='bos-identity-mcp/v2'&&Object.hasOwn(value,'contexts')){
+  if(Object.keys(value).sort().join(',')!=='contexts,contract_version'||!Array.isArray(value.contexts)||value.contexts.some(context=>!context||typeof context!=='object'||Array.isArray(context)||Object.keys(context).sort().join(',')!==contextKeys.join(',')||typeof context.is_default!=='boolean'||contextKeys.filter(key=>key!=='is_default').some(key=>typeof context[key]!=='string'||!context[key].trim())))return null;
+  return {contract_version:value.contract_version,contexts:value.contexts.map(context=>Object.fromEntries(contextKeys.map(key=>[key,context[key]])))};
+ }
+ if(value?.contract_version!=='bos-identity-mcp/v2'||!Object.hasOwn(value,'result'))return value;
+ const keys=Object.keys(value).sort().join(',');
+ if(keys!=='context,contract_version,result')return null;
+ const context=value.context;
+ const allowed=['application_name','context_handle','installation_name','is_default','organization_name','role_label'];
+ if(!context||typeof context!=='object'||Array.isArray(context)||Object.keys(context).sort().join(',')!==allowed.join(','))return null;
+ if(context.context_handle!==state.handle||!selectReviewerContext([context],state)||typeof context.is_default!=='boolean')return null;
+ return {contract_version:value.contract_version,context:Object.fromEntries(allowed.map(key=>[key,context[key]])),result:value.result};
+}
+const unverifiedError=()=>({isError:true,structuredContent:{error:{code:'reviewer_error_contract_unverified'}}});
 export function observe(event,state) {
- const name=nameOf(event);let response=body(event.tool_response);
+ const name=nameOf(event);
+ const projected=projectNativeIdentityEnvelope(event.tool_response,state);
+ if(event.tool_response?.isError===true||projected===null)event={...event,tool_response:unverifiedError()};
+ let response=event.tool_response?.isError===true?body(event.tool_response):projected;
  recordValidation(event,state);
  if(name==='bos.get.context') {
   const contexts=response?.contexts??response?.authorized_contexts??[];

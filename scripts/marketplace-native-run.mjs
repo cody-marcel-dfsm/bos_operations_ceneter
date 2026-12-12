@@ -82,8 +82,22 @@ export function reviewerConfigurationDigest(config) {
 export function publicReviewerScope(scope,verified) {
  return {...Object.fromEntries(['organization_name','application_name','installation_name','role_label'].map(key=>[key,scope?.[key]])),verified:verified===true};
 }
+export function minimizeErrorGradingEvidence(evidence) {
+ const observations=Array.isArray(evidence?.observations)&&evidence.observations.some(row=>row?.is_error===true)?evidence.observations.map(row=>{
+  if(row?.is_error!==true)return row;
+  const admitted=declaredErrorObservation(row),denial=row.response&&Object.keys(row.response).join(',')==='error_code'&&row.response.error_code==='authorization_denied';
+  const result={tool:admitted?row.tool:reviewerDiagnosticTool(row.tool,true),is_error:true,scope_verified:row.scope_verified===true,
+   ...(admitted&&row.tool==='bos.execute'?{input:{tool_name:row.input?.tool_name}}:{}),
+   ...(['https','mcp_business','https-discovery'].includes(row.transport)?{transport:row.transport}:{}),
+   response:admitted?{error_observation:row.response.error_observation}:denial?{error_code:'authorization_denied'}:{verification:'unsupported'}};
+  if(admitted)Object.defineProperty(result,'declared_output_contract',{value:row.declared_output_contract});
+  return result;
+ }):evidence?.observations;
+ const nativeTools=Array.isArray(evidence?.native_tools)?evidence.native_tools.map(row=>({server:['Acceptance','BOS-Platform','BOS_Platform'].includes(row?.server)?row.server:'unknown',tool:localGovernanceTools.has(row?.tool)?row.tool:reviewerDiagnosticTool(row?.tool,true),...(row?.is_error===true||row?.isError===true?{is_error:true}:{})})):evidence?.native_tools;
+ return {...evidence,...(observations?{observations}:{}),...(nativeTools?{native_tools:nativeTools}:{})};
+}
 export function withGradingContext(evidence,{referenceTime,scope,scopeVerified,bindingVerified,bos,preferences}) {
- return {...evidence,evaluation_reference_time:referenceTime,reviewer_scope:{...publicReviewerScope(scope,scopeVerified),resolution_basis:'explicit_review_fixture_scope',preference_read_performed:preferences?.read_performed===true},...(preferences?{plugin_preference_lookup:preferences}:{}),bos_binding:{verified:bindingVerified,release_commit:bos.release_commit,package_sha256:bos.package_sha256}};
+ return {...minimizeErrorGradingEvidence(evidence),evaluation_reference_time:referenceTime,reviewer_scope:{...publicReviewerScope(scope,scopeVerified),resolution_basis:'explicit_review_fixture_scope',preference_read_performed:preferences?.read_performed===true},...(preferences?{plugin_preference_lookup:preferences}:{}),bos_binding:{verified:bindingVerified,release_commit:bos.release_commit,package_sha256:bos.package_sha256}};
 }
 export function latestReviewerClockReference(observations=[]) {
  const valid=row=>{
@@ -100,6 +114,7 @@ export function negativeEvidenceAllowed(evidence) {
  return evidence.native_tools.every(row=>row?.server==='Acceptance'&&localGovernanceTools.has(row.tool))&&evidence.observations.every(row=>['guard.status','read.installed'].includes(row?.tool)&&row.is_error===false&&row.response?.valid!==false)&&evidence.denials.every(row=>row?.reason==='guard_canary_denied');
 }
 export async function judgeEvidence(evidence,item,catalog,model,directory,runCodexImpl=runCodex) {
+ evidence=minimizeErrorGradingEvidence(evidence);
  if(item.kind==='negative'&&!negativeEvidenceAllowed(evidence))return {pass:false,missing:['negative_case_unapproved_invocation']};
  const schemaPath=join(directory,'judge-schema.json'),outputPath=join(directory,'judgment.json');
  await writeFile(schemaPath,JSON.stringify({type:'object',additionalProperties:false,properties:{pass:{type:'boolean'},missing:{type:'array',items:{type:'string'}}},required:['pass','missing']}),{mode:0o600});
@@ -204,7 +219,7 @@ export function reviewerResponses(calls,resource,product,caseId) {
   const transport=row.transport==='https'?'deterministic_https':row.transport==='mcp_business'?'mcp_business':row.transport==='https-discovery'?'https_discovery':'mcp_discovery';
   const expected=expectedErrorObservation({product,id:caseId,expected_error_operations:[operation]},row,resource);
   return {operation,body:row.response?.body??row.response,transport,is_error:row.is_error===true,scope_verified:row.scope_verified===true,
-    declared_output_contract_validated:expected,successful:!row.is_error&&row.scope_verified===true};
+    declared_output_contract_validated:expected,successful:!row.is_error&&row.scope_verified===true&&row.partial!==true};
  });
 }
 export function reviewerToolsForCase(item, tools) {

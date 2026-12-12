@@ -2,8 +2,8 @@
 name: authentication-context-integrity
 description: Preserve BOS authentication and execution context across login, app selection, organization selection, role selection, installed-app resolution, MCP calls, plugin configuration, provider authorization, sessions, and background work. Use for application-neutral auth, selector, OAuth, credential, tenant-scope design and review, and automatic authentication handoffs from dependent plugins.
 metadata:
-  version: "0.0.20"
-  requires: "{\"bos-mcp-client\":\"0.0.19\"}"
+  version: "0.0.22"
+  requires: "{\"bos-mcp-client\":\"0.0.20\"}"
 ---
 
 
@@ -90,9 +90,10 @@ destructive hint cannot establish safety.
 This is an agent instruction safeguard. Server authorization and validation
 remain required; the package does not intercept or enforce arbitrary API calls.
 
-For live `bos-identity-mcp/v2`, first apply [identity-context compatibility](../bos-mcp-client/references/identity-context.md).
-Its fresh authorized-context selection and saved-default rules govern this
-workflow; single-context grant wording below applies to legacy discovery.
+Apply the current [identity-context contract](../bos-mcp-client/references/identity-context.md)
+for fresh authorized-context selection and confirmed defaults through the same
+BOS connection. This setup uses the canonical current method; existing grants
+retain their exact ceilings within that enforcement.
 # BOS Authentication Context Integrity
 
 ## Canonical context
@@ -126,7 +127,7 @@ configuration as distinct validated dimensions.
   Current server-authorized contexts expose that identity's eligible organizations,
   applications, installations and assigned roles. Explicit requests or confirmed
   plugin defaults select one fresh context per operation; business request values
-  never create authority. Legacy restricted grants retain their original limits.
+  never create authority. Existing restricted grants retain their original limits.
 - Customer configuration supplies context and never supplies authority.
 - Provider credentials remain scoped to their installed app and plugin.
 - Selecting another authorized context reuses the same identity connection.

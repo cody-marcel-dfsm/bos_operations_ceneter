@@ -99,6 +99,25 @@ a missing third-party issuance capability can mint a key. Configuration owns
 no generic provider proxy, privilege elevation, foreign credential reuse,
 automatic rotation or hidden business-write probe.
 
+## Business-read prerequisites remain read-only errors
+
+Use only the actual advertised closed error/requirement contract with current
+source, context and action provenance. A generic success/object schema, an
+error bit or a URL is no configuration-error declaration. Keep the business
+error or partial-result fact intact; schema validity never proves that an
+unavailable provider completed business work. A read prerequisite creates no
+connection, issuer, input, binding or configuration session. Any offered
+inventory action must be the actual same-context advertised read with its
+exact closed arguments; it grants no setup write authority.
+
+Expose only the schema-admitted public requirement and permitted action after
+checking the whole native/HTTP envelope and its scope. Unknown fields,
+identity extras, supplier text and business records stay out of replies,
+observations, documents and downstream reasoning. An absent error/action
+contract remains unverified or unsupported, with no alternate parser or
+credential-collector interpretation. Authorized setup follows the canonical
+connection contract separately when its current authority is established.
+
 ## Preserve custody through uncertain results
 
 Retain the original dependency, input, source and operation references across

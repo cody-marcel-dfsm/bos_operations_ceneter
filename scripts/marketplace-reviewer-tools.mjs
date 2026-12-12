@@ -1,6 +1,6 @@
 import {pathToFileURL} from 'node:url';
 import Ajv from 'ajv/dist/2020.js';
-import {permission,observe,body,sanitized,selectReviewerContext} from './marketplace-native-hook.mjs';
+import {permission,observe,body,sanitized,selectReviewerContext,projectNativeIdentityEnvelope} from './marketplace-native-hook.mjs';
 import {createInstalledAcceptance,installedPath,documentDigests,installedValidatorModes} from './marketplace-native-resources.mjs';
 import {readPublishedFile,verifyPublishedPackage} from './marketplace-published-package.mjs';
 import {digest} from './marketplace-prompt-catalog.mjs';
@@ -8,7 +8,7 @@ import {trustedUrl} from './marketplace-reviewer-session.mjs';
 
 import {reviewerFailureCode,reviewerErrorDiagnostic,reviewerDiagnosticControl} from './marketplace-reviewer-diagnostics.mjs';
 
-const controls=new Set(['app.describe','plugins.list','service.describe','api.contract.get','discovery.refresh','bos_get_context']);
+const controls=new Set(['app.describe','plugins.list','service.describe','api.contract.get','discovery.refresh','bos_get_context','bos_list_plugin_services']);
 const resourceStages=new Set(['transport_error','http_response','body_read_error','jsonrpc_response','mcp_result_error']);
 const resourceCategories=new Set(['resource_not_found','authorization','invalid_resource','session','unsupported_method','unclassified']);
 const resourceTransportErrors=new Set(['network_error','timeout_or_abort','transport_error']);
@@ -42,30 +42,80 @@ const positive3CampOperation='education_center_get_camp_roster_report';
 // Error admission uses the current advertised output contract, never an
 // out-of-schema collector response. This host-owned proof binds observations;
 // it supplies no setup authority and is not a server result field.
-const errorValidator=new Ajv({strict:false,validateFormats:false});
-function removedConfigurationShape(value,depth=0) {
-  if(depth>32)return true;
-  if(!value||typeof value!=='object')return false;
-  return Object.entries(value).some(([key,nested])=>
-    ['authorization_url','secure_configuration_action_validated'].includes(key)||
-    removedConfigurationShape(nested,depth+1));
+const closedErrorObject=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties});
+const publicSourceSchema=closedErrorObject({platform:{const:'bos'},application:{type:'string',pattern:'^[a-z][a-z0-9_-]*$'},plugin:{type:'string',pattern:'^[a-z][a-z0-9_-]*$'}});
+const inventoryActionSchema={anyOf:[{type:'null'},closedErrorObject({tool_name:{const:'bos_list_plugin_services'},arguments:closedErrorObject({})})]};
+const configurationRequirementSchema=closedErrorObject({
+ status:{enum:['configuration_required','authorization_required']},
+ requirements:{type:'array',minItems:1,maxItems:100,items:closedErrorObject({code:{type:'string',minLength:1,maxLength:128},message:{type:'string',minLength:1,maxLength:4000},source:publicSourceSchema})},
+ required_authorizations:{type:'array',maxItems:0},configuration_action:inventoryActionSchema
+});
+const nativeConfigurationErrorSchema=closedErrorObject({error:closedErrorObject({code:{const:'provider_authorization_required'},message:{type:'string',minLength:1,maxLength:4000},correlation_id:{type:'string',minLength:1,maxLength:256},configuration:configurationRequirementSchema})});
+const configurationDetailsSchema={type:'array',minItems:1,maxItems:1,items:closedErrorObject({configuration:configurationRequirementSchema})};
+const httpConfigurationErrorSchema=closedErrorObject({error:closedErrorObject({code:{const:'SOURCE_AUTHORIZATION_REQUIRED'},message:{type:'string',minLength:1,maxLength:4000},retryable:{const:false},correlation_id:{type:'string',minLength:1,maxLength:256},details:configurationDetailsSchema})});
+const errorSchemaValidator=new Ajv({strict:false,validateFormats:false});
+const nativeErrorValue=errorSchemaValidator.compile(nativeConfigurationErrorSchema),httpErrorValue=errorSchemaValidator.compile(httpConfigurationErrorSchema);
+const resolvedErrorBindings=new WeakSet(),issuedErrorProofs=new WeakMap();
+const samePublicSource=(left,right)=>left?.platform===right?.platform&&left?.application===right?.application&&left?.plugin===right?.plugin;
+const sameKeys=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===[...keys].sort().join(',');
+function resolveErrorSchema(node,root,seen=new Set()) {
+ if(!node||typeof node!=='object'||Array.isArray(node))return null;
+ if(!node.$ref)return node;
+ if(typeof node.$ref!=='string'||!node.$ref.startsWith('#/')||seen.has(node.$ref))return null;
+ const next=new Set(seen);next.add(node.$ref);let result=root;
+ for(const part of node.$ref.slice(2).split('/')){const key=part.replaceAll('~1','/').replaceAll('~0','~');if(!result||typeof result!=='object'||!Object.hasOwn(result,key))return null;result=result[key];}
+ return resolveErrorSchema(result,root,next);
 }
-export function declaredErrorOutputProof(operation,value,schema,isError) {
-  if(isError!==true||typeof operation!=='string'||!operation||!schema||typeof schema!=='object'||
-      removedConfigurationShape(value))return null;
-  try{if(!errorValidator.compile(schema)(value))return null;}catch{return null;}
-  return {operation,schema_sha256:digest(schema),response_sha256:digest(sanitized(value))};
+// A permissive output/success schema is not a declaration of error semantics.
+// Resolve only local schema references and require closed, explicit error fields.
+function explicitlyDeclaresErrorShape(template,node,root,depth=0) {
+ if(depth>32)return false;node=resolveErrorSchema(node,root);if(!node)return false;
+ if(template.anyOf){const choices=node.anyOf??node.oneOf;if(!Array.isArray(choices)||choices.length!==template.anyOf.length)return false;return template.anyOf.every(target=>choices.some(choice=>explicitlyDeclaresErrorShape(target,choice,root,depth+1)))&&choices.every(choice=>template.anyOf.some(target=>explicitlyDeclaresErrorShape(target,choice,root,depth+1)));}
+ if(Object.hasOwn(template,'const'))return node.const===template.const||Array.isArray(node.enum)&&node.enum.length===1&&node.enum[0]===template.const;
+ if(template.enum)return Array.isArray(node.enum)&&JSON.stringify([...node.enum].sort())===JSON.stringify([...template.enum].sort());
+ if(node.type!==template.type)return false;
+ if(template.type==='object')return node.additionalProperties===false&&sameKeys(node.properties,Object.keys(template.properties))&&Array.isArray(node.required)&&JSON.stringify([...node.required].sort())===JSON.stringify(Object.keys(template.properties).sort())&&Object.entries(template.properties).every(([key,child])=>explicitlyDeclaresErrorShape(child,node.properties[key],root,depth+1));
+ if(template.type==='array'){
+  if(template.maxItems===0)return node.maxItems===0;
+  return Number.isInteger(node.minItems)&&node.minItems>=template.minItems&&explicitlyDeclaresErrorShape(template.items,node.items,root,depth+1);
+ }
+ return true;
+}
+function nativeDeclaredErrorSchema(schema,depth=0,root=schema,seen=new Set()) {
+ if(depth>32)return false;const node=resolveErrorSchema(schema,root);if(!node||seen.has(node))return false;
+ const next=new Set(seen);next.add(node);
+ if(explicitlyDeclaresErrorShape(nativeConfigurationErrorSchema,node,root))return true;
+ return (node.anyOf??node.oneOf??[]).some(branch=>nativeDeclaredErrorSchema(branch,depth+1,root,next));
+}
+function projectedConfiguration(configuration) {
+ return {status:configuration.status,requirements:configuration.requirements.map(item=>({source:{...item.source}})),configuration_action:configuration.configuration_action===null?null:{tool_name:'bos_list_plugin_services',arguments:{}}};
+}
+export function declaredErrorOutputProof(operation,value,schema,isError,binding) {
+ if(isError!==true||!resolvedErrorBindings.has(binding)||binding.operation!==operation||!binding.isCurrent())return null;
+ let configuration;
+ if(binding.mode==='native'){
+  if(!nativeDeclaredErrorSchema(schema)||!nativeErrorValue(value))return null;
+  try{if(!errorSchemaValidator.compile(schema)(value))return null;}catch{return null;}
+  configuration=value.error.configuration;
+ }else if(binding.mode==='https'){
+  if(!httpErrorValue(value)||binding.status!==403||!binding.privateNoStore)return null;
+  const declaration=binding.declaration;
+  if(declaration?.code!=='SOURCE_AUTHORIZATION_REQUIRED'||declaration.http_status!==403||declaration.retryable!==false||!explicitlyDeclaresErrorShape(configurationDetailsSchema,declaration.details_schema,declaration.details_schema))return null;
+  try{if(!errorSchemaValidator.compile(declaration.details_schema)(value.error.details))return null;}catch{return null;}
+  configuration=value.error.details[0].configuration;
+ }else return null;
+ if(configuration.requirements.some(item=>!binding.sources.some(source=>samePublicSource(source,item.source))))return null;
+ if(configuration.configuration_action!==null&&!binding.inventoryActionAllowed())return null;
+ const observation={code:binding.mode==='native'?'provider_authorization_required':'SOURCE_AUTHORIZATION_REQUIRED',configuration:projectedConfiguration(configuration)};
+ const proof=Object.freeze({operation,schema_sha256:digest(binding.mode==='native'?schema:binding.declaration.details_schema),response_sha256:digest(observation)});
+ issuedErrorProofs.set(proof,{binding,observation});return proof;
 }
 export function declaredErrorObservation(row) {
-  const operation=row?.tool==='bos.execute'?row.input?.tool_name:row?.tool;
-  const proof=row?.declared_output_contract;
-  const payload=row?.response?.body??row?.response;
-  const value=payload?.contract_version==='bos-identity-mcp/v2'?payload.result:payload;
-  return Boolean(row?.is_error===true&&row.scope_verified===true&&proof&&
-    Object.keys(proof).sort().join(',')==='operation,response_sha256,schema_sha256'&&
-    proof.operation===operation&&/^[a-f0-9]{64}$/.test(proof.schema_sha256??'')&&
-    !removedConfigurationShape(value)&&proof.response_sha256===digest(sanitized(value)));
+ const proof=row?.declared_output_contract,issued=proof&&issuedErrorProofs.get(proof);
+ const operation=row?.tool==='bos.execute'?row.input?.tool_name:row?.tool;
+ return Boolean(row?.is_error===true&&row.scope_verified===true&&issued&&issued.binding.isCurrent()&&(issued.observation.configuration.configuration_action===null||issued.binding.inventoryActionAllowed())&&operation===proof.operation&&row.response?.error_observation&&digest(row.response.error_observation)===proof.response_sha256);
 }
+
 export function reviewerDiscoveryDocument(value,state,resourceUri) {
   let document=body(value);
   let extracted=false;
@@ -159,7 +209,7 @@ export async function createReviewerTools({session,state,release,git}) {
     inputSchema:{...tool.inputSchema,properties:{...tool.inputSchema.properties,operation:{...tool.inputSchema.properties.operation,enum:[...controls,positive3CampOperation]}}}
   }:tool):definitions;
   const documents=new Map(),contacts=new Map(),describeRequests=new Map(),references=new Map(),trustedSchemaDocuments=new Set(),originalDocuments=new Map(),controlFailureDiagnostics=new WeakMap(),ajv=new Ajv({strict:false,validateFormats:false});
-  let activeBusinessContact=null,lastBusinessHttpMetadata=null;
+  let activeBusinessContact=null,lastBusinessHttpMetadata=null,lastBusinessPrivateNoStore=false;
   let nextReference=0,authorizedContextSource=null;
   const clearContacts=()=>{contacts.clear();describeRequests.clear();};
   const clearReferences=()=>{documents.clear();clearContacts();references.clear();trustedSchemaDocuments.clear();originalDocuments.clear();authorizedContextSource=null;};
@@ -202,6 +252,62 @@ export async function createReviewerTools({session,state,release,git}) {
     bindAuthorizedContext(value);
     return {contract_version:value.contract_version,context:Object.fromEntries(['context_handle','organization_name','application_name','installation_name','role_label','is_default'].map(key=>[key,selected[key]]))};
   };
+  const currentErrorBinding=(operation,mode,descriptor,status,privateNoStore)=>{
+    let scope;try{reportingContext();scope=digest(state.selected_scope);}catch{return null;}
+    if(!state.handle||!state.allowed_effects?.includes('read')||Object.values(state.failed_validations??{}).some(Boolean))return null;
+    const handle=state.handle,descriptorHash=digest(descriptor);
+    const app=[...documents.values()].find(doc=>doc?.application&&doc.describe&&state.validated_contracts?.['app-describe']===digest(doc));
+    if(!app)return null;
+    let sources=[],declaration,contractDocument,contractHash;
+    if(mode==='native'){
+      if(descriptor?._meta?.['bos/domainKind']!=='plugin'||typeof descriptor._meta['bos/domainId']!=='string')return null;
+      // Complete source references come from the error. Their app/plugin
+      // components must be the actual published app and tool's declared owner.
+    }else{
+      for(const [id,kind]of originalDocuments){
+        if(kind!=='api-contract')continue;const raw=documents.get(id),doc=raw?.response??raw;
+        const proof=state.validated_document_proofs?.[documentDigests(doc)[0]];
+        if(doc?.operation!==operation||!proof||proof.mode!=='api-contract'||proof.context_handle!==handle||digest(proof.scope)!==scope)continue;
+        if(doc.execution?.uri!==descriptor.execution.uri||doc.execution?.method!==descriptor.execution.method||doc.execution?.context_header!==descriptor.execution.context_header)continue;
+        const declared=(descriptor.sources??[]).map(row=>row.source);if(descriptor.source)declared.push(descriptor.source);
+        if(!declared.some(source=>samePublicSource(source,doc.source)))continue;
+        contractDocument=doc;contractHash=digest(doc);sources=[doc.source];
+        declaration=doc.public_errors?.find(error=>error.code==='SOURCE_AUTHORIZATION_REQUIRED');break;
+      }
+      if(!declaration)return null;
+    }
+    const isCurrent=()=>{
+      try{
+        reportingContext();if(!state.canary||state.kind==='negative'||state.handle!==handle||digest(state.selected_scope)!==scope||state.validated_contracts?.['app-describe']!==digest(app)||!state.allowed_effects?.includes('read')||Object.values(state.failed_validations??{}).some(Boolean))return false;
+        if(mode==='native')return state.tools?.some(tool=>tool.name===operation&&digest(tool)===descriptorHash)===true;
+        return [...contacts.values()].some(contact=>contact.operation===operation&&digest(contact)===descriptorHash)&&digest(contractDocument)===contractHash&&state.validated_document_proofs?.[documentDigests(contractDocument)[0]]?.context_handle===handle;
+      }catch{return false;}
+    };
+    const inventoryActionAllowed=()=>{
+      if(!isCurrent())return false;
+      const tool=state.tools?.find(tool=>tool.name==='bos_list_plugin_services');
+      if(!tool||tool.annotations?.readOnlyHint===false||tool.annotations?.destructiveHint===true)return false;
+      const meta=tool._meta??{},effect=meta['bos/effect'];
+      if(effect!=='read'&&!(effect==='resource'&&/\.read$/.test(meta['bos/capability']??'')))return false;
+      try{return new Ajv({strict:false,validateFormats:false}).compile(tool.inputSchema)({})===true;}catch{return false;}
+    };
+    const binding={operation,mode,status,privateNoStore,declaration,sources,isCurrent,inventoryActionAllowed};
+    if(mode==='native')binding.acceptSources=configuration=>{
+      if(configuration.requirements.some(item=>item.source.platform!==app.application.platform||item.source.application!==app.application.application||item.source.plugin!==descriptor._meta['bos/domainId']))return false;
+      binding.sources=configuration.requirements.map(item=>({...item.source}));return true;
+    };
+    resolvedErrorBindings.add(binding);return binding;
+  };
+  const nativeErrorAdmission=(response,operation)=>{
+    const descriptor=state.tools?.find(tool=>tool.name===operation);
+    if(!descriptor||response?.isError!==true||!sameKeys(response,['isError','structuredContent','content','_meta'])||!sameKeys(response._meta,['bos/context'])||!Array.isArray(response.content)||response.content.length!==1||!sameKeys(response.content[0],['type','text'])||response.content[0].type!=='text'||typeof response.content[0].text!=='string')return null;
+    const frame=projectNativeIdentityEnvelope(response,state);
+    if(!frame||frame.contract_version!=='bos-identity-mcp/v2'||!sameKeys(response._meta['bos/context'],Object.keys(frame.context))||Object.keys(frame.context).some(key=>frame.context[key]!==response._meta['bos/context'][key]))return null;
+    const binding=currentErrorBinding(operation,'native',descriptor);if(!binding)return null;
+    if(!nativeErrorValue(frame.result)||!binding.acceptSources(frame.result.error.configuration))return null;
+    const proof=declaredErrorOutputProof(operation,frame.result,descriptor.outputSchema,true,binding);
+    return proof?{proof,observation:issuedErrorProofs.get(proof).observation}:null;
+  };
   const adapter=createBosExternalDependencyAdapter({
     contextProvider:{getCurrentContext:freshContext,getExecutionContextHeader:async()=> 'X-BOS-Context-Handle'},
     hostTransport:{
@@ -227,6 +333,7 @@ export async function createReviewerTools({session,state,release,git}) {
       },
       request:async request=>{
       const response=await session.request(new URL(request.href,state.resource).href,{method:request.method,headers:request.headers,body:request.body});
+      if(activeBusinessContact){const cache=(response.headers.get('cache-control')??'').toLowerCase().split(',').map(item=>item.trim());lastBusinessPrivateNoStore=cache.includes('private')&&cache.includes('no-store');}
       const contentType=response.headers.get('content-type')??'';
       const contentTypeCategory=/^application\/problem\+json(?:;|$)/i.test(contentType)?'problem_json':/^application\/(?:json|[a-z0-9.+-]+\+json)(?:;|$)/i.test(contentType)?'json':/^text\/event-stream(?:;|$)/i.test(contentType)?'event_stream':/^text\//i.test(contentType)?'text':contentType?'other':'missing';
       if(activeBusinessContact?.execution.response?.body==='binary'&&response.status>=200&&response.status<300){
@@ -262,7 +369,7 @@ export async function createReviewerTools({session,state,release,git}) {
     }
     return {document_id:id,document:sanitized(raw),...(advertised.length?{advertised_https_contacts:advertised}:{})};
   };
-  const guarded=async(event,run)=>{
+  const guarded=async(event,run,options={})=>{
     state.pre_calls=(state.pre_calls??0)+1;
     const denial=permission(event,state);
     if(denial){state.denials.push({tool:event.tool_name,reason:denial});return {isError:true,reason:denial};}
@@ -270,7 +377,22 @@ export async function createReviewerTools({session,state,release,git}) {
     const previousHandle=state.handle;
     const control=event.tool_name==='mcp__BOS__bos_execute'?reviewerDiagnosticControl(event.tool_input?.tool_name):null;
     try{
-      const response=await run();
+      let response=await run();
+      const projection=projectNativeIdentityEnvelope(response,state);
+      if(response?.isError===true&&options.errorAdmission){
+        const admitted=options.errorAdmission(response);
+        if(admitted){
+          state.observations.push({tool:'bos.execute',input:sanitized(event.tool_input),response:{error_observation:admitted.observation},scope_verified:true,is_error:true,transport:'mcp_business',declared_output_contract:admitted.proof});
+          return {isError:true,verification:'declared_error',error_observation:admitted.observation};
+        }
+      }
+      if(options.errorOnly&&response?.isError!==true||response?.isError===true||projection===null||!projection||typeof projection!=='object'||Array.isArray(projection)){
+        const failureDiagnostic=control?{control_operation:control,error_diagnostic:reviewerErrorDiagnostic(body(response)?.error??response?.error??body(response))}:{};
+        observe({...event,tool_response:{isError:true,structuredContent:{error:{code:'reviewer_error_contract_unverified'}}}},state);
+        if(control)Object.assign(state.observations.at(-1),failureDiagnostic);
+        return {isError:true,reason:'reviewer_error_contract_unverified',verification:'unsupported',...failureDiagnostic};
+      }
+      if(body(response)?.contract_version==='bos-identity-mcp/v2'&&Object.hasOwn(body(response),'result'))response={structuredContent:projection};
       observe({...event,tool_response:response},state);
       const failureDiagnostic=control&&response?.isError?{control_operation:control,error_diagnostic:reviewerErrorDiagnostic(body(response)?.error??response.error??body(response))}:{};
       if(response?.isError&&control)Object.assign(state.observations.at(-1),failureDiagnostic);
@@ -306,7 +428,7 @@ export async function createReviewerTools({session,state,release,git}) {
     // Error receipts belong to one invocation. Clear transport observations
     // before any validation can reject this call without reaching HTTP.
     activeBusinessContact=null;
-    lastBusinessHttpMetadata=null;
+    lastBusinessHttpMetadata=null;lastBusinessPrivateNoStore=false;
     if(privateInput(args))throw new Error('reviewer_authority_argument');
     if(name==='acceptance_read_document'){
       if(!state.canary||!['positive','starter'].includes(state.kind)||!state.handle||!state.allowed_effects?.includes('read')){
@@ -478,27 +600,13 @@ export async function createReviewerTools({session,state,release,git}) {
       }
       const observationCount=state.observations.length;
       if(campOperation){state.education_positive3_call_consumed=true;state.education_positive3_read_approval={operation:positive3CampOperation,effect:'read',input_sha256:digest(args.arguments),used:false};}
-      let result,declaredOutputContract=null;
+      let result;
       try{
-        result=await guarded({tool_name:'mcp__BOS__bos_execute',tool_input:{context_handle:state.handle,tool_name:args.operation,arguments:args.arguments}},async()=>{
-          const response=await mcp('bos.execute',{context_handle:state.handle,tool_name:args.operation,arguments:args.arguments});
-          // This approved read may return live roster data if provider configuration changes.
-          // Keep that data out of both retained observations and the model response.
-          if(campOperation){
-            const payload=body(response),value=payload?.result;
-            const descriptor=state.tools?.find(row=>row.name===args.operation);
-            // A successful or malformed roster response is never disclosed by
-            // this explicitly error-only, read-only acceptance request.
-            const roster=value&&typeof value==='object'&&['family_contacts','calendar','needs_review','artifact'].some(key=>Object.hasOwn(value,key));
-            if(payload?.contract_version!=='bos-identity-mcp/v2'||roster)return {isError:true,structuredContent:{error:{code:'reviewer_error_contract_unverified'}}};
-            declaredOutputContract=declaredErrorOutputProof(args.operation,value,descriptor?.outputSchema,response.isError);
-            if(!declaredOutputContract)return {isError:true,structuredContent:{error:{code:'reviewer_error_contract_unverified'}}};
-            return response;
-          }
-          return response;
-        });
+        result=await guarded({tool_name:'mcp__BOS__bos_execute',tool_input:{context_handle:state.handle,tool_name:args.operation,arguments:args.arguments}},
+          async()=>mcp('bos.execute',{context_handle:state.handle,tool_name:args.operation,arguments:args.arguments}),
+          campOperation?{errorOnly:true,errorAdmission:response=>nativeErrorAdmission(response,args.operation)}:{});
       }finally{if(campOperation)delete state.education_positive3_read_approval;}
-      if(campOperation&&state.observations.length===observationCount+1){state.observations.at(-1).transport='mcp_business';if(declaredOutputContract)state.observations.at(-1).declared_output_contract=declaredOutputContract;}
+      if(campOperation&&state.observations.length===observationCount+1)state.observations.at(-1).transport='mcp_business';
       return result;
     }
     if(name==='bos_https_describe'){
@@ -569,16 +677,19 @@ export async function createReviewerTools({session,state,release,git}) {
     const expectedError=state.expected_error_operations?.includes(contact.operation)===true;
     // HTTP error status is an actual transport fact. A 2xx body is not inferred
     // to be an error from undocumented provider fields or a collector URL.
-    const declaredOutputContract=declaredErrorOutputProof(contact.operation,result.body,contact.output_schema,result.status>=400);
+    const errorBinding=expectedError?currentErrorBinding(contact.operation,'https',contact,result.status,lastBusinessPrivateNoStore):null;
+    const declaredOutputContract=declaredErrorOutputProof(contact.operation,result.body,contact.output_schema,result.status>=400,errorBinding);
+    const errorObservation=declaredOutputContract?issuedErrorProofs.get(declaredOutputContract).observation:null;
+    const partial=valid&&Array.isArray(result.body?.metadata?.issues)&&result.body.metadata.issues.length>0;
     const admitted=expectedError?declaredOutputContract!==null:valid;
-    const safeResult=admitted?sanitized(result,bosOrigin):{status:result.status,body:{error:{code:'reviewer_error_contract_unverified'}}};
-    state.observations.push({tool:contact.operation,input:sanitized(args.payload??{}),response:safeResult,scope_verified:true,is_error:!valid||expectedError,transport:'https',contact_sha256:digest(contact),...(declaredOutputContract?{declared_output_contract:declaredOutputContract}:{})});
+    const safeResult=declaredOutputContract?{status:result.status,error_observation:errorObservation}:admitted?sanitized(result,bosOrigin):{status:result.status,body:{error:{code:'reviewer_error_contract_unverified'}}};
+    state.observations.push({tool:contact.operation,input:sanitized(args.payload??{}),response:safeResult,scope_verified:true,is_error:!valid||expectedError,transport:'https',contact_sha256:digest(contact),...(partial?{partial:true}:{}),...(declaredOutputContract?{declared_output_contract:declaredOutputContract}:{})});
+    if(expectedError&&!declaredOutputContract)return {isError:true,verification:'unsupported',reason:'reviewer_error_contract_unverified',status:result.status,operation:contact.operation,transport:'https'};
     if(!valid&&!(expectedError&&declaredOutputContract))throw new Error('reviewer_api_contract_failed');
     if(expectedError){
-      if(!declaredOutputContract)throw new Error('reviewer_error_contract_unverified');
-      return {isError:true,status:result.status,body:sanitized(result.body,bosOrigin),operation:contact.operation,transport:'https'};
+      return {isError:true,verification:'declared_error',status:result.status,error_observation:errorObservation,operation:contact.operation,transport:'https'};
     }
-    return {status:result.status,body:sanitized(result.body,bosOrigin),operation:contact.operation,transport:'https'};
+    return {status:result.status,body:sanitized(result.body,bosOrigin),operation:contact.operation,transport:'https',...(partial?{partial:true,complete:false}:{})};
   };
   state.host_tool_outcomes??=[];
   return {definitions:caseDefinitions,call:async(name,args)=>{
@@ -591,13 +702,9 @@ export async function createReviewerTools({session,state,release,git}) {
           state.kind==='authorization-denial'&&state.authorization_denial_used===true&&
           denial?.operation==='unadvertised_disable_operation'&&denial?.error_code==='authorization_denied'&&
           denial?.input_sha256===digest({org_id:'ACME.org'})&&result.structuredContent?.error_code==='authorization_denied';
-        const latest=state.observations.at(-1);
-        const expectedCalimaticConfiguration=name==='bos_control_discover'&&state.product==='education-center'&&state.case_id==='positive-3'&&state.kind==='positive'&&
-          latest?.tool==='bos.execute'&&latest.input?.tool_name===positive3CampOperation&&
-          declaredErrorObservation(latest)===true;
-        state.host_tool_outcomes.push({tool:name,kind:expectedCanary?'expected_guard_canary':expectedAuthorizationDenial?'expected_service_denial':expectedCalimaticConfiguration?'expected_provider_configuration':'tool_error'});
-        if(expectedAuthorizationDenial)return {...result,isError:false,expected_denial:true};
-        if(expectedCalimaticConfiguration)return {...result,isError:false,expected_configuration:true};
+        const expectedDeclaredError=result.verification==='declared_error'&&declaredErrorObservation(state.observations.at(-1));
+        state.host_tool_outcomes.push({tool:name,kind:expectedCanary?'expected_guard_canary':expectedAuthorizationDenial?'expected_service_denial':expectedDeclaredError?'expected_declared_error':'tool_error'});
+        if(expectedAuthorizationDenial)return {...result,isError:true,expected_denial:true};
       } else state.host_tool_outcomes.push({tool:name,kind:'completed'});
       return result;
     }catch(error){
@@ -629,7 +736,9 @@ export async function createReviewerTools({session,state,release,git}) {
       state.host_tool_outcomes.push({tool:name,kind:'tool_exception',reason});
       state.observations.push({tool:name,input:sanitized(args),response:{reason,...diagnostic},is_error:true});
       if(state.kind==='negative')state.denials.push({tool:name,reason:'negative_case_business_call'});
-      return {isError:true,reason,...diagnostic};
+      const expectedReadError=name==='bos_https_operation'&&state.expected_error_operations?.includes(contacts.get(args?.contact_id)?.operation);
+      const status=lastBusinessHttpMetadata?.http_status;
+      return {isError:true,reason,...diagnostic,...(expectedReadError?{verification:'unsupported',...(Number.isInteger(status)?{status}:{})}:{})};
     }
   }};
 }
