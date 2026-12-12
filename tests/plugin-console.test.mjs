@@ -174,3 +174,27 @@ async function listRelativeFiles(rootPath, prefix = "") {
   }
   return files.sort();
 }
+
+test("direct Console Connect and settings initialization share canonical configuration custody", async () => {
+  const paths = [
+    `${root}/source/platform/bos-plugin-console/SKILL.md`,
+    `${root}/source/platform/bos-plugin-settings/SKILL.md`,
+    `${root}/source/platform/bos-plugin-settings-initialization/SKILL.md`,
+    ...generatedSkillRoots.map(path => `${path}/SKILL.md`),
+    `${root}/clients/muse/plugins/bos/skills/bos-plugin-console/SKILL.md`
+  ];
+  for (const path of paths) {
+    const text = await readFile(path, "utf8");
+    assert.ok(text.includes("organization-configuration.md"), path);
+    assert.doesNotMatch(text, /open the (?:returned |short-lived )?(?:BOS(?:-hosted)? )?(?:HTTPS )?credential[- ]collection|must show the provider credential collector/i, path);
+  }
+  const text = await readFile(paths[0], "utf8");
+  const connect = text.slice(text.indexOf("## Connect"), text.indexOf("## Enable or disable"));
+  assert.match(connect, /status-only console request free of setup effects/i);
+  assert.match(connect, /original custody[\s\S]*exact read-only state action[\s\S]*never replay/i);
+  assert.match(connect, /same selected context and existing BOS identity/i);
+  assert.match(connect, /Private submission requires a verified app-only or host-private transport/i);
+  assert.match(connect, /No eligible source, issuer or private transport means factual incomplete[\s\S]*no browser collector, file dialog, manual entry/i);
+  assert.match(connect, /Genuine provider OAuth consent[\s\S]*exact BOS-returned consent/i);
+  assert.match(connect, /never click, follow, launch or restart product[\s\S]*authentication[\s\S]*provider_recovery_identity_boundary/i);
+});

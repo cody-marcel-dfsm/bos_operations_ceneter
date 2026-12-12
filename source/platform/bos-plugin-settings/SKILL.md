@@ -2,8 +2,8 @@
 name: bos-plugin-settings
 description: Read and change typed BOS plugin settings through native client controls or conversation, using authority-scoped cache, confirmed server mutations, bounded recovery, and feedback-ready failures.
 metadata:
-  version: "0.0.37"
-  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-console\":\"0.0.37\",\"bos-plugin-settings-initialization\":\"0.0.37\",\"submit-feedback\":\"0.0.37\"}"
+  version: "0.0.38"
+  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-plugin-console\":\"0.0.38\",\"bos-plugin-settings-initialization\":\"0.0.38\",\"submit-feedback\":\"0.0.38\"}"
 ---
 
 
@@ -14,7 +14,10 @@ workflow; single-context grant wording below applies to legacy discovery.
 
 Use the BOS connection with its server-validated application scope. This skill operates
 server-owned plugin configuration and the display-safe local replica. It never
-edits package files, customer extensions, or provider credentials. The server
+edits package files or customer extensions. Provider API-key configuration uses
+[organization configuration](../bos-mcp-client/references/organization-configuration.md)
+through the same discovered BOS MCP/API contracts; the model receives no key
+values. The server
 resolves the selected subservice and plugin from opaque selectors and canonical
 state; BOS owns the shared authentication lifecycle.
 
@@ -24,7 +27,9 @@ before changing a setting or handling an update failure.
 ## Route before preflight
 
 Use `bos-mcp-client`'s existing-connection recovery process for authentication
-and provider readiness. Preserve a status-only request as a read; an unset
+and provider readiness. Route a requested credential or connection repair
+through the shared organization-configuration contract. Preserve a status-only
+request as a read; an unset
 configuration value supplies no authority to change it.
 
 A broad request for BOS plugin settings, server settings, connection status,

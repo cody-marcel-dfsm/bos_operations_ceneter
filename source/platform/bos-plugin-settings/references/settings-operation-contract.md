@@ -34,7 +34,7 @@ recovery action, current revision, or schema fingerprint.
 | Rate limit | Report the service-returned eligible time; do not schedule or replay the mutation. |
 | Stale tool or field schema | Refresh live schemas and rebuild the draft from original intent. A materially changed draft requires current approval. |
 | Expired or revoked BOS grant | Complete host-managed recovery for the same BOS connection, then follow the exact returned continuation action. |
-| Provider authorization required | Complete the BOS-hosted provider flow, then follow the exact returned continuation action. |
+| Provider authorization required | Apply [organization configuration](../../bos-mcp-client/references/organization-configuration.md) through the existing BOS MCP/API connection, preserving managed credential custody and genuine provider consent; follow only the exact safe continuation action. |
 | Stale revision | Refresh. Rebase only when the target is unchanged and the authorized change set remains identical; otherwise return the conflict for user review. |
 | Correctable client request shape | Rebuild from the live field schema as a corrected semantic request. |
 | Business validation | Stop and return field guidance. |

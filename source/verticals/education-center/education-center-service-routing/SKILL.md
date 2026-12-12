@@ -2,8 +2,8 @@
 name: education-center-service-routing
 description: Route Education Center requests to tenant-scoped BOS capabilities and contribute education-domain steps to ad hoc dynamic workflows. Use for multi-step or cross-service objectives and whenever work needs Gmail, Calendar, Drive, Calimatic, Lead Director, calls, SMS, reviews, outreach, students, camps, enrollment, or another connected service.
 metadata:
-  version: "0.0.37"
-  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-visual-output\":\"0.0.18\",\"bos-workflow-orchestrator\":\"0.0.25\",\"education-center-customer-initialization\":\"0.0.17\",\"email-account-routing\":\"0.0.17\"}"
+  version: "0.0.38"
+  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-visual-output\":\"0.0.19\",\"bos-workflow-orchestrator\":\"0.0.26\",\"education-center-customer-initialization\":\"0.0.18\",\"email-account-routing\":\"0.0.18\"}"
 ---
 
 # Education Center Service Routing
@@ -179,29 +179,34 @@ A text-only answer does not satisfy the request.
    partial result and label the source used. Never silently switch mailboxes.
 7. Preserve provider provenance and freshness in the result.
 
-Provider readiness is part of this request path. When `bos_get_context` marks
-the selected provider operation `recovery_required`, invoke its exact
-server-returned `next_action` and let `bos-mcp-client` complete recovery before
-continuing the domain workflow. Gmail opens the provider OAuth consent path.
-Calimatic opens the short-lived BOS credential page that asks for the portal
-URL and API key. Never replace either path with dashboard navigation, written
-setup steps, or a request for the customer to return and confirm completion.
+Provider readiness is part of this request path. When the selected provider
+operation reports `recovery_required`, preserve its exact server-returned
+`next_action` and let `bos-mcp-client` apply
+[organization configuration](../bos-mcp-client/references/organization-configuration.md)
+through the same BOS MCP/API connection before continuing the domain workflow.
+Gmail's genuine provider OAuth consent uses the exact returned consent action.
+Calimatic API-key configuration uses eligible managed sources, actual issuer
+or reference-only configuration actions and verified protected private input;
+the model never receives a portal credential or API-key value. Connected setup
+has no browser collector, dashboard, file or manual-secret fallback.
+
 Apply this same recovery when a Calimatic operation itself returns a structured
 `required_authorizations` entry with `authorization_kind: api_key` and
 `status: configuration_required`, even when readiness did not report
 `recovery_required` first. Preserve the pending query and delegate its exact
-server-returned secure configuration action to `bos-mcp-client`. Preserve the
-authenticated BOS session and existing one-time provider recovery guard. If an
-already-authenticated BOS context receives a provider recovery action asking
-for BOS platform MCP sign-in, stop and report
-`provider_recovery_identity_boundary`; never click, follow, launch, or restart
-product sign-in. Poll the existing provider transaction only once. Never ask the
-customer to paste the key into chat, return enrollment rows from the
-blocked query, or silently switch to another source. Resume the original query only
-after BOS confirms provider setup; if setup cannot complete in the active
-turn, report that Calimatic API-key configuration is required and provide the
-secure server-returned next action. If the Calimatic credential form remains
-absent, report the server-owned defect.
+server-returned configuration action to `bos-mcp-client`. Preserve the
+authenticated BOS session and original dependency/input/operation references.
+If an already-authenticated BOS context receives a provider recovery action
+asking for BOS platform MCP sign-in, never click, follow, launch or restart
+product sign-in. Preserve the transaction and observe its exact status action
+once when supplied; report `provider_recovery_identity_boundary` if that
+identity boundary remains broken. Never ask the customer to paste the key into
+chat, return enrollment rows from the blocked query, or silently switch to
+another source. Resume the original query only after BOS confirms provider
+setup. If no eligible managed source, issuer authority or private transport
+exists, report the exact incomplete capability and continue independently
+ready authorized work. An uncertain effect follows only its original read-only
+state action and any explicitly supported safe continuation.
 
 ## Domain routes
 

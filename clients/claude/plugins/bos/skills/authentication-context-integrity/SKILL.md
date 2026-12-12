@@ -2,8 +2,8 @@
 name: authentication-context-integrity
 description: Preserve BOS authentication and execution context across login, app selection, organization selection, role selection, installed-app resolution, MCP calls, plugin configuration, provider authorization, sessions, and background work. Use for application-neutral auth, selector, OAuth, credential, tenant-scope design and review, and automatic authentication handoffs from dependent plugins.
 metadata:
-  version: "0.0.17"
-  requires: "{\"bos-mcp-client\":\"0.0.17\"}"
+  version: "0.0.19"
+  requires: "{\"bos-mcp-client\":\"0.0.18\"}"
 ---
 
 
@@ -197,20 +197,24 @@ configuration as distinct validated dimensions.
   to discover or manually register a provider connection.
 - For OAuth providers, open the server-returned authorization URL, let the
   customer sign in directly with the provider, and poll the BOS transaction.
-- For API-key providers, open the short-lived BOS-hosted HTTPS
-  credential-collection URL returned by the service. BOS owns validation and
-  encrypted credential persistence. Keep the key out of chat and client files.
+- For API-key providers, apply
+  [organization configuration](../bos-mcp-client/references/organization-configuration.md)
+  through the same authenticated BOS MCP/API connection. Discover eligible
+  managed sources, real supported issuer actions, reference-only private input
+  and exact status/continuation actions. BOS owns validation and encrypted
+  credential persistence. Values never enter model traffic or client files;
+  private submission requires actual protected host capability.
 - A successful authenticated BOS context or provider-connection call proves the
-  BOS grant is valid for its recovery transaction. The API-key recovery page
-  must render the provider credential collector without requiring a separate
-  product MCP browser session. If it renders or redirects to product MCP sign-in, never
-  click, follow, launch, or restart product authentication. Poll the existing
-  transaction once, preserve it, and classify the result as
-  `provider_recovery_identity_boundary` when the provider form remains absent.
-- Calimatic uses that API-key path. Its first blocked request or explicit
-  connect request activates the BOS-hosted page for portal URL and API-key
-  entry, polls the installation-scoped transaction, and resumes the pending
-  operation once. Never direct the customer to a general settings dashboard.
+  BOS grant is valid for its recovery transaction. If provider recovery instead
+  offers product MCP sign-in, never click, follow, launch or restart product
+  authentication. Preserve the original transaction, observe its exact status
+  action once when supplied, and classify the result as
+  `provider_recovery_identity_boundary` if that boundary remains broken.
+- Calimatic and every other API-key provider use this same discovered
+  configuration contract. Missing source, issuer authority or private transport
+  remains a precise incomplete capability, with no browser collector, Settings,
+  file or manual-secret fallback. Preserve original custody through uncertain
+  effects and resume the pending operation only after verified recovery.
 
 ## External dependent-product authentication handoff
 

@@ -92,5 +92,10 @@ Repeat this bounded loop:
 
 Do safe client-side actions directly when the active client provides a browser,
 UI, filesystem, plugin, or command capability and the user's request authorizes
-onboarding or repair. Pause only for user-owned sign-in, consent, or secure
-credential entry.
+onboarding or repair. For organization settings and platform-held API keys,
+apply [organization configuration](../../bos-mcp-client/references/organization-configuration.md)
+through the existing authenticated BOS MCP/API connection. This setup has no
+browser, console, file or manual-secret fallback. Pause only for genuine
+user-owned identity sign-in, provider consent or confirmation required by the
+actual operation; preserve precise incomplete capability when a managed source,
+issuer authority or private transport is unavailable.

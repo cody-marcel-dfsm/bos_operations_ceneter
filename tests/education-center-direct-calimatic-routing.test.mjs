@@ -35,25 +35,26 @@ test("Education Center service routing preserves BOS scope while honoring eviden
   assert.match(skill, /external connector supplies evidence only/i);
   assert.match(skill, /never changes BOS tenant, role, organization, or mutation authority/i);
   assert.match(skill, /org_id.*app_code.*installed_app_id.*delegated_role_id/is);
-  assert.match(skill, /Calimatic[\s\S]*short-lived BOS credential page[\s\S]*portal[\s\S]*API key/i);
+  assert.match(skill, /Calimatic API-key configuration uses eligible managed sources/i);
+  assert.match(skill, /organization-configuration\.md/);
   assert.match(skill, /Calimatic operation itself returns a structured[\s\S]*authorization_kind: api_key[\s\S]*status: configuration_required/i);
-  assert.match(skill, /Never ask the\s+customer to paste the key into chat[\s\S]*silently switch to another source[\s\S]*Resume the original query only\s+after BOS confirms provider setup/i);
-  assert.match(skill, /Never replace either path with dashboard navigation/i);
+  assert.match(skill, /Never ask the\s+customer to paste the key into\s+chat[\s\S]*silently switch to\s+another source[\s\S]*Resume the original query only after BOS confirms provider\s+setup/i);
+  assert.match(skill, /Connected setup[\s\S]*has no browser collector, dashboard, file or manual-secret fallback/i);
 });
 
 test("BOS request interception distinguishes Gmail OAuth from Calimatic API-key recovery", () => {
   const client = read("source/platform/bos-mcp-client/SKILL.md");
 
   assert.match(client, /request interceptor around every BOS domain[\s\S]*invocation on its discovered execution surface/i);
-  assert.match(client, /OAuth:[\s\S]*provider URL/i);
-  assert.match(client, /API key:[\s\S]*Calimatic[\s\S]*portal URL and API\s+key/i);
-  assert.match(client, /model and MCP client[\s\S]*never receive either value/i);
+  assert.match(client, /OAuth:[\s\S]*exact returned provider consent action/i);
+  assert.match(client, /API key:[\s\S]*eligible managed-source, provisioning[\s\S]*same BOS MCP\/API/i);
+  assert.match(client, /model never receives key values/i);
   assert.match(client, /follow the exact[\s\S]*service-returned operation action/i);
   assert.doesNotMatch(client, /call `bos_resume_operation`/i);
   assert.match(client, /explicit request to connect or authenticate[\s\S]*server-returned recovery `next_action`/i);
-  assert.match(client, /API-key recovery surface[\s\S]*provider credential collector/i);
-  assert.match(client, /never[\s\S]*launch product authentication[\s\S]*provider recovery/i);
-  assert.match(client, /Poll[\s\S]*`bos_get_authorization_status` once[\s\S]*provider_recovery_identity_boundary/i);
+  assert.match(client, /Missing source, issuer authority or transport[\s\S]*factual incomplete[\s\S]*no collector, browser, file or manual-secret fallback/i);
+  assert.match(client, /Never launch\s+product authentication[\s\S]*provider recovery/i);
+  assert.match(client, /preserve the original transaction[\s\S]*exact status action once[\s\S]*provider_recovery_identity_boundary/i);
   assert.match(client, /successful `bos_get_context`[\s\S]*BOS grant is already valid/i);
   assert.doesNotMatch(client, /go to (settings|the BOS dashboard)/i);
 });

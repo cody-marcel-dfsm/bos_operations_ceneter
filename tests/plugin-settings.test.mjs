@@ -107,7 +107,7 @@ test("plugin settings skills encode cache-first reads and delegated resilient mu
   assert.match(initialization, /bos_begin_plugin_service_connection/);
   assert.match(initialization, /bos_get_authorization_status/);
   assert.match(initialization, /Never silently enable a plugin/i);
-  assert.match(initialization, /Poll `bos_get_authorization_status`[\s\S]*refresh context and operation status[\s\S]*bos_list_plugin_services/i);
+  assert.match(initialization, /OAuth recovery contract declares[\s\S]*`bos_get_authorization_status`[\s\S]*poll it[\s\S]*refresh context and operation status[\s\S]*bos_list_plugin_services/i);
   assert.doesNotMatch(initialization, /refresh context and tools/i);
   assert.match(initialization, /Walk unresolved services one at a time/i);
   assert.match(initialization, /Return `connection_required`[\s\S]*preserve[\s\S]*pending request/i);
@@ -188,5 +188,37 @@ test("active generated clients contain equivalent plugin settings skills and hel
     await access(
       `${clientRoot}/bos-mcp-client/references/plugin-settings-cache-protocol.md`
     );
+  }
+});
+
+// Validate real product composition and relative-link delivery, including the
+// common reference used by provider recovery and both setup entry points.
+test("all active products deliver the same canonical organization configuration reference", async () => {
+  const reference = await readFile(
+    `${root}/source/platform/bos-mcp-client/references/organization-configuration.md`, "utf8"
+  );
+  const products = (await listProducts()).filter(({ manifest }) => manifest.release_status !== "disabled");
+  for (const { manifest } of products) {
+    const skills = await resolveProductSkills(manifest);
+    const client = skills.find(skill => skill.name === "bos-mcp-client");
+    assert.ok(client, `${manifest.name}: existing BOS client dependency`);
+    for (const skill of ["bos-plugin-settings", "bos-plugin-settings-initialization"]) {
+      assert.ok(skills.some(row => row.name === skill), `${manifest.name}: ${skill}`);
+    }
+  }
+  for (const clientRoot of [
+    "clients/codex/plugins", "clients/claude/plugins", "clients/copilot/products",
+    "clients/gemini/extensions", "clients/muse/plugins"
+  ]) {
+    for (const { manifest } of products) {
+      const productRoot = `${root}/${clientRoot}/${manifest.name}/skills`;
+      const delivered = `${productRoot}/bos-mcp-client/references/organization-configuration.md`;
+      assert.equal(await readFile(delivered, "utf8"), reference, delivered);
+      const composed = new Set((await resolveProductSkills(manifest)).map(row => row.name));
+      for (const skill of ["bos-mcp-client", "bos-plugin-settings", "bos-plugin-settings-initialization", "bos-plugin-console"].filter(name => composed.has(name))) {
+        const text = await readFile(`${productRoot}/${skill}/SKILL.md`, "utf8");
+        assert.ok(text.includes("organization-configuration.md"), `${productRoot}/${skill}: shared entry`);
+      }
+    }
   }
 });

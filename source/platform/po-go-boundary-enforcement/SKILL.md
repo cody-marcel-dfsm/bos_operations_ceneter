@@ -2,7 +2,7 @@
 name: po-go-boundary-enforcement
 description: Enforce BOS Router-to-PO-to-GO-to-database boundaries for runtime tools, reconciliation, metrics, transitions, plugins, migrations, and every data mutation path. Use when designing, implementing, or reviewing BOS operations that read or change tenant-scoped state.
 metadata:
-  version: "0.0.17"
+  version: "0.0.18"
   requires: "{}"
 ---
 

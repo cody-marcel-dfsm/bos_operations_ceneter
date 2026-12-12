@@ -2,8 +2,8 @@
 name: feedback-next
 description: Select the next actionable feedback item in a named category or lane through the existing authenticated BOS connection, using deterministic pagination and ordering. Use for next-item requests rather than a complete feedback review.
 metadata:
-  version: "0.0.3"
-  requires: "{\"bos-mcp-client\":\"0.0.17\"}"
+  version: "0.0.4"
+  requires: "{\"bos-mcp-client\":\"0.0.18\"}"
 ---
 
 

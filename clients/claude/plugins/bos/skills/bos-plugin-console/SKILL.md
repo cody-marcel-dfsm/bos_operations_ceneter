@@ -2,8 +2,8 @@
 name: bos-plugin-console
 description: Show and manage BOS plugin, connection, enablement, server-settings summary, and display-property status. When a signed-out request needs BOS data, use bos-mcp-client's host-supported identity recovery, preserve the pending request, and resume it afterward. Never substitute local inventory for authenticated results.
 metadata:
-  version: "0.0.37"
-  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-settings\":\"0.0.37\"}"
+  version: "0.0.38"
+  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-plugin-settings\":\"0.0.38\"}"
 ---
 
 
@@ -166,30 +166,47 @@ ends when the client has rendered the current in-memory response.
 
 ## Connect
 
-A row with a valid connection action displays **Connect**. Selecting it calls
-`bos_begin_plugin_service_connection` with the latest `plugin_ref` and
-`service_ref` from that same response.
+A row with a valid connection action displays **Connect** only when the
+current contract calls for a user action. A direct authorized Connect request,
+an initialization-triggered connection and a specific-plugin repair all use
+[organization configuration](../bos-mcp-client/references/organization-configuration.md).
+Keep a status-only console request free of setup effects. Reuse the latest
+server-returned `plugin_ref`, `service_ref`, source, dependency, input and
+operation references with the same selected context and existing BOS identity.
 
+- Discover the exact current configuration/connection contract. Use the
+  advertised `bos_begin_plugin_service_connection` action when its actual
+  schema and required effect fit the request. Carry existing setup authority
+  through routine supported actions; preserve genuine consent and explicit
+  confirmation required by the operation.
+- For a managed API key, use eligible BOS-owned sources, actual supported
+  issuer actions and reference-only configuration through that contract.
+  Private submission requires a verified app-only or host-private transport;
+  a printed Connect label or status component proves no secret-entry control.
+  No eligible source, issuer or private transport means factual incomplete
+  setup. It creates no browser collector, file dialog, manual entry or
+  parallel authentication path.
 - For missing BOS identity proof, follow `bos-mcp-client` recovery for the host:
   native **Connect**, **Sign in**, or **Authenticate** on OAuth-capable hosts;
   Muse's private identity-key configuration and key-specific recovery. Preserve
   the pending request and receive no key in chat.
-- For a provider grant, use the BOS-returned URL elicitation or resource link.
-  The customer signs in or enters a credential only on the provider or
-  BOS-hosted secure page. Validate that the opened surface matches the returned
-  authorization kind. When the BOS connection is authenticated, an API-key
-  recovery URL must show the provider credential collector. If it instead
-  renders, redirects to, or offers product MCP sign-in, never click or follow that
-  action and never launch or restart product authentication. Preserve the
-  transaction, poll its status once, and return
-  `provider_recovery_identity_boundary` if the correct provider surface remains
-  absent.
-- Poll the remote authorization transaction, refresh context or operation
-  status, call
-  `bos_list_plugin_services` again, and replace the component state in memory.
+- Genuine provider OAuth consent uses only the exact BOS-returned consent
+  action and its supported host flow. An authenticated BOS connection never
+  requires a separate product MCP browser session. If provider recovery offers
+  product MCP sign-in, never click, follow, launch or restart product
+  authentication. Preserve the transaction, observe its exact status action
+  once when supplied, and report `provider_recovery_identity_boundary` if that
+  identity boundary remains broken.
+- For uncertain configuration, retain original custody and follow only the
+  exact read-only state action and timing. Use only a declared safe
+  continuation of that same operation; never replay it or start a fresh
+  attempt. Refresh current context, readiness and inventory after verified
+  completion, replacing the component state in memory.
 
-Never place passwords, API keys, OAuth codes, tokens, authorization URLs, or
-provider payloads in chat, client files, or local storage.
+Never place passwords, API keys, OAuth codes, tokens, authorization URLs or
+provider payloads in chat, client files or local storage. Claim configuration
+only from actual receipts; read verification proves no provider write or
+business effect.
 
 ## Enable or disable
 

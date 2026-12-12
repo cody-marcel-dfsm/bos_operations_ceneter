@@ -24,7 +24,12 @@ confirmed cache, or an explicit repair request.
 4. Discover the canonical plugin-service connection inventory through the selected
    context's advertised contract and fresh handle. The client preserves ready services and
    walks actionable connections for enabled, selected services one at a time
-   through server-returned secure flows. Disabled, unselected, and inapplicable
+   through the canonical discovered BOS configuration/API contract in
+   [organization configuration](../../bos-mcp-client/references/organization-configuration.md),
+   also used by direct Plugin Console Connect and specific-plugin settings
+   recovery. Existing authorization covers routine supported setup; status
+   reads remain read-only and actual required consent remains explicit.
+   Disabled, unselected, and inapplicable
    services remain unchanged unless the user explicitly changes their canonical
    configuration. An unresolved actionable connection pauses initialization
    with `connection_required` and preserves the pending request.
@@ -57,8 +62,11 @@ enablement, selection, applicability, connection state, and action
 availability. `connected` and
 `not_required` rows need no interaction. Each enabled `connection_required`
 row for a selected service exposes at most one current connection action; after
-user activation, the client starts that exact BOS-owned flow, polls its
-sanitized transaction, refreshes context and operation status, and replaces the
+the operation's required authorization, the client invokes its exact supported
+managed configuration or genuine provider-consent action. Keep API-key values
+in server/private transport custody and preserve original references through
+uncertain effects, with no collector/manual setup fallback. Observe the exact
+sanitized state action, refresh context and operation status, and replace the
 inventory. The initializer does not connect a disabled, unselected, or
 inapplicable row, enumerate other organizations, batch authorization pages,
 infer provider requirements, or persist connection state locally.

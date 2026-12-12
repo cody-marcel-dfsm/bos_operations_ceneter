@@ -2,8 +2,8 @@
 name: bos-mcp-client
 description: Use first for every BOS API or connected-data request, including feedback reads. Resolve bos_get_context from the live host tool catalog and allow bounded tool startup before diagnosing missing access; then use the existing authenticated connection. Also handles BOS discovery, transport recovery, provider authorization and sign-out.
 metadata:
-  version: "0.0.17"
-  requires: "{\"bos-external-dependency-adapter\":\"0.0.17\"}"
+  version: "0.0.18"
+  requires: "{\"bos-external-dependency-adapter\":\"0.0.18\"}"
 ---
 
 
@@ -174,7 +174,11 @@ credential-wiring repair in the owning repository through its existing
 infrastructure identity and managed-credential mechanisms. Preserve this
 repository's server-handoff boundary and host/server credential custody;
 customer runtime skills receive no credentials. Current host or service results
-determine whether direct user consent or secure credential entry is required.
+determine whether genuine identity or provider consent is required. For every
+organization configuration or API-key setup action, apply
+[organization configuration](references/organization-configuration.md): discover
+and use the supported managed configuration contracts through this same BOS
+connection, with reference-only credential custody and no setup fallback.
 
 Preserve the affected request and continue independently authorized actionable
 work during recovery. Report the exact failed operation and returned recovery
@@ -461,8 +465,10 @@ apply only the generic handoff contract above and receive no operation state.
   following its exact service-returned state action. Never replay an uncertain
   mutation or create client retry, attempt, idempotency, or reconciliation state.
 - Ask for user action only when the host presents BOS Connect/Sign in or a
-  secure provider sign-in or credential-entry surface that inherently requires
-  the user's direct interaction. Never ask the user to paste a BOS key.
+  genuine provider consent that inherently requires the user's direct
+  interaction. Connected organization configuration follows
+  [organization configuration](references/organization-configuration.md) through
+  the existing BOS MCP/API path. Never ask the user to paste a BOS key.
 - When the host requires a fresh session to load repaired tools, create or
   continue a same-task session through the client's task controls when
   available, carry the continuation envelope into it, rediscover tools, verify
@@ -519,30 +525,27 @@ producing a final answer.
    Keep tokens, authorization codes, bearer values, and grant metadata out of
    chat, tool arguments, package files, and logs. Resume the original request
    after authentication succeeds and live discovery is refreshed.
-6. When a domain call returns `provider_authorization_required`, preserve its original
-   operation ID and activate the returned secure authorization path immediately
-   in the active request. Use the host's native URL-mode elicitation when it is
-   available; otherwise present the returned resource link as the next action.
-   The host obtains the customer's consent before opening the browser.
-   - OAuth: open the returned provider URL, let the customer sign in directly
-     with the provider, and poll `bos_get_authorization_status` with the exact
-     recovery token.
-   - API key: open the returned short-lived BOS HTTPS credential-collection
-     URL. For Calimatic, this BOS page asks for the Calimatic portal URL and API
-     key. The customer submits them directly to BOS; the model and MCP client
-     never receive either value. Poll the sanitized transaction status. The
-     expected API-key recovery surface is a provider credential collector. A
-     successful `bos_get_context` or authenticated provider-connection call
-     proves that the BOS grant is already valid for this request. If the
-     recovery page renders, redirects to, or offers product MCP **Sign in**, never
-     launch product authentication as a substitute for the provider recovery
-     transaction or treat a separate web cookie as required. Poll
-     `bos_get_authorization_status` once with the
-     existing recovery token to allow a delayed transaction advance. If the
-     provider form still does not appear, preserve the original operation and
-     recovery transaction, classify
-     `provider_recovery_identity_boundary`, and report the server-owned
-     recovery defect with sanitized evidence.
+6. When a domain call returns `provider_authorization_required`, preserve its
+   original operation and recovery references and apply
+   [organization configuration](references/organization-configuration.md).
+   - OAuth: invoke the exact returned provider consent action when genuine
+     provider consent is required; let the host complete its supported consent
+     flow, then observe the exact sanitized transaction status.
+   - API key: discover and execute eligible managed-source, provisioning and
+     reference-only configuration actions through the same BOS MCP/API
+     connection. This applies equally to Calimatic portal configuration and
+     every other provider's declared settings. BOS owns validation and
+     encrypted credential persistence; the model never receives key values.
+     Use private submission only when its actual protected transport exists.
+     Missing source, issuer authority or transport remains a factual incomplete
+     capability; provide no collector, browser, file or manual-secret fallback.
+   A successful `bos_get_context` or authenticated provider-connection call
+   proves that the BOS grant is already valid for this request. Never launch
+   product authentication as a substitute for provider recovery or require a
+   second BOS web session. If an exact returned provider action instead
+   presents product sign-in, preserve the original transaction, observe its
+   exact status action once, and report `provider_recovery_identity_boundary`
+   when the identity boundary remains broken.
 7. Poll and verify recovered authorization, then follow the exact
    service-returned operation action without asking the user to resubmit the
    request. Supply no client retry, attempt, idempotency, or reconciliation
@@ -553,7 +556,7 @@ For an explicit request to connect or authenticate a provider, call
 `bos_get_context` and invoke the exact server-returned recovery `next_action`
 for that provider. Do not substitute setup instructions, a dashboard route, or
 a request for the user to report completion. The same interceptor owns Gmail
-OAuth, Calimatic API-key collection, and every future provider authorization
+OAuth, Calimatic managed API-key configuration, and every future provider authorization
 kind returned by BOS.
 
 Provider readiness and authorization are local to the server-resolved

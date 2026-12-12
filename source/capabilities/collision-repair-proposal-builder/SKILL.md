@@ -2,8 +2,8 @@
 name: collision-repair-proposal-builder
 description: Build and revise collision-repair automation offers, scripts, onboarding questionnaires, proposals, contract-style scope, payment sections, PDFs, and prospect demo sites using the active tenant's verified offer and systems.
 metadata:
-  version: "0.0.17"
-  requires: "{\"corporate-counsel\":\"0.0.17\"}"
+  version: "0.0.18"
+  requires: "{\"corporate-counsel\":\"0.0.18\"}"
 ---
 
 # Collision Repair Proposal Builder

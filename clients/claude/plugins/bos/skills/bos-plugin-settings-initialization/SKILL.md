@@ -2,8 +2,8 @@
 name: bos-plugin-settings-initialization
 description: Initialize or repair plugin-service connections and required BOS plugin settings after client settings and BOS authentication are ready, using guided secure connection actions, sourced recommendations, consolidated confirmation, delegated persistence, and authority-scoped cache receipts.
 metadata:
-  version: "0.0.37"
-  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-console\":\"0.0.37\",\"bos-plugin-settings\":\"0.0.37\"}"
+  version: "0.0.38"
+  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-plugin-console\":\"0.0.38\",\"bos-plugin-settings\":\"0.0.38\"}"
 ---
 
 
@@ -157,7 +157,7 @@ denials; never invent missing setup tools or recurse into this initializer.
    Skip the workflow when its initialization epoch, required
    canonical field states, and local receipt are current.
 
-## Discovery fallback
+## Discover current configuration contracts
 
 The direct control-plane tools named above (`bos_list_plugin_services`,
 `bos_begin_plugin_service_connection`, `bos_get_plugin_settings_initialization`,
@@ -174,22 +174,29 @@ at reporting them missing. Use the live discovery chain for the same selected
    readiness is `configuration_required`, call `service.describe`. Collect its
    advertised queries, operations, and readiness recovery instructions.
 3. For an advertised settings, configuration, or connection operation, call
-   `api.contract.get` and execute only that exact contract through
-   `bos_execute`. Apply the same consolidated review, confirmation, and
-   single-record mutation rules as the direct tools.
-4. When a row advertises no usable operation, report it as incomplete with its
-   exact server-returned recovery instruction (for example, an operator
-   connecting the provider in the BOS app's Business Settings). Never invent a
-   tool, route, or argument, and never switch organization or role to find one.
+   `api.contract.get` and use its exact current execution contract. A freshly
+   advertised native operation uses its actual `bos_execute` envelope; a
+   described HTTPS operation uses the existing authenticated BOS adapter when
+   the host supplies it. Apply the same current authorization and mutation
+   rules as the direct tools, preserving prior setup authorization.
+4. Follow
+   [organization configuration](../bos-mcp-client/references/organization-configuration.md)
+   for managed credentials, provisioning, private input and uncertain results.
+   A row with no usable operation remains incomplete with its exact missing
+   capability. Connected setup has no fallback: provide no manual Settings,
+   browser, console, file or secret-entry handoff. Never invent a tool, route
+   or argument, and never switch organization or role to find one.
 
-Write no initialization receipt while any fallback row remains incomplete.
+Write no initialization receipt while any required row remains incomplete.
 Report the per-plugin checklist, then resume the pending request.
 
 ## Connection readiness
 
 Apply `bos-mcp-client`'s recovery ownership guidance through the existing BOS
 connection. Resolve provider readiness from current scoped status and returned
-actions. Keep authorized implementation wiring repair with its implementing
+actions through
+[organization configuration](../bos-mcp-client/references/organization-configuration.md).
+Keep authorized implementation wiring repair with its implementing
 agent; continue independently authorized actionable work while the affected
 service awaits recovery or direct consent.
 
@@ -203,10 +210,13 @@ server's labels, connection-state vocabulary, action availability, and order.
 - Treat each row's server-owned enablement, selection, applicability, and
   connection state as authoritative. Preserve disabled, unselected, and
   inapplicable services without opening their connection actions.
-- For each enabled `connection_required` row with `can_connect: true`, present
-  exactly one **Connect** action. After the user selects it, call
-  `bos_begin_plugin_service_connection` with the latest `plugin_ref` and
-  `service_ref` from that same response.
+- For each enabled `connection_required` row with `can_connect: true`, use
+  the shared organization-configuration contract and the latest `plugin_ref`
+  and `service_ref` from that same response. Existing setup authorization
+  covers routine supported actions. When the current contract requires genuine
+  user consent, present exactly one **Connect** action and call the advertised
+  `bos_begin_plugin_service_connection` action after that consent. Preserve
+  any explicit confirmation required by the actual operation.
 - For `bos_sign_in_required`, use the current host-supported identity proof:
   native **Connect**, **Sign in**, or **Authenticate** on OAuth-capable hosts;
   existing identity key in Muse's private host configuration with key-specific
@@ -216,20 +226,24 @@ server's labels, connection-state vocabulary, action availability, and order.
   user's explicit toggle or request through `bos-plugin-console`, followed by
   fresh context, operation status, and service inventory.
 
-Use only the BOS-returned URL-mode elicitation or sanitized resource link for a
-provider connection. The user signs in, consents, or enters credentials only on
-the provider or BOS-hosted secure page. Poll `bos_get_authorization_status` with
-the returned transaction's exact recovery token, refresh context and operation status, and
-call `bos_list_plugin_services` again. Advance only when the replacement row is
-`connected` or `not_required`; otherwise present its new server-owned status
-and one next action.
+Use only the exact current BOS-returned configuration and status actions.
+Managed API-key setup remains on the BOS MCP/API path with reference-only
+custody. Initial identity sign-in and genuine provider consent retain their
+supported host-owned flows; when an OAuth recovery contract declares
+`bos_get_authorization_status`, poll it with the exact returned transaction
+reference, refresh context and operation status, and call
+`bos_list_plugin_services` again. Advance only from the new authoritative
+connection/configuration state, with actual read/write readiness reported
+separately.
 
 Walk unresolved services one at a time. Return `connection_required`, preserve
-the pending request and initialization progress, and pause only for the current
-user-owned sign-in, consent, secure credential entry, or explicit deferral.
-Resume automatically after each successful connection. Never place credentials,
-authorization URLs, recovery tokens, provider payloads, or raw authority IDs in
-chat, package files, settings caches, or receipts.
+the pending request and initialization progress, and pause only for genuine
+user-owned sign-in, consent, required confirmation or explicit deferral.
+A missing managed source, issuer or private transport remains an incomplete
+capability without a manual setup fallback. Resume automatically after each
+verified configuration. Never place credentials, authorization URLs, recovery
+tokens, provider payloads or raw authority IDs in chat, package files, settings
+caches or receipts.
 
 ## Discover and review
 

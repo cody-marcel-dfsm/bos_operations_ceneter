@@ -2,8 +2,8 @@
 name: sendgrid-campaign-operations
 description: Build, approve, test, send, recover, monitor, and report permission-based Education Center SendGrid campaigns through the tenant-scoped BOS platform MCP. Use for customer-family audiences with documented marketing consent from Calimatic, Lead Director, Gmail, Calendar, camp, enrollment, inquiry, lead, or trial evidence; prioritized overlapping cohorts; governed recipient additions; suppression reconciliation; exact UTF-8 content review; manifest refresh and same-task continuation; deterministic test/list sends; delivery-event statistics; or structured missing-capability issues.
 metadata:
-  version: "0.0.37"
-  requires: "{\"bos-mcp-client\":\"0.0.17\",\"bos-plugin-settings-initialization\":\"0.0.37\",\"education-center-customer-initialization\":\"0.0.17\",\"education-center-service-routing\":\"0.0.37\"}"
+  version: "0.0.38"
+  requires: "{\"bos-mcp-client\":\"0.0.18\",\"bos-plugin-settings-initialization\":\"0.0.38\",\"education-center-customer-initialization\":\"0.0.18\",\"education-center-service-routing\":\"0.0.38\"}"
 ---
 
 
