@@ -262,7 +262,7 @@ function validateAction(value, { state = false } = {}) {
   return structuredClone(value);
 }
 
-function validatePayload(payload, schema) {
+export function validatePayload(payload, schema) {
   const snapshot = structuredSnapshot(payload, "returned action payload");
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   const validate = ajv.compile(schema);
@@ -271,7 +271,7 @@ function validatePayload(payload, schema) {
   return snapshot;
 }
 
-function validateDiscoveredOperation(value, payloadSupplied, payload) {
+export function validateDiscoveredOperation(value, payloadSupplied, payload) {
   const request = structuredSnapshot(
     {contact: value, ...(payloadSupplied ? {payload} : {})},
     "discovered operation request"
