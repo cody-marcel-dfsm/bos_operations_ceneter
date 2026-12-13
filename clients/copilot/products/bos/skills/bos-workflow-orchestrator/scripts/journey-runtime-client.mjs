@@ -785,19 +785,22 @@ export function interpretJourneyResponse(response, {registrationRequest} = {}) {
 
 export async function runJourneyRecovery(
   initialResponse,
-  { wait, invoke, contextHandle, registrationRequest } = {}
+  options = {}
 ) {
-  if (typeof wait !== "function" || typeof invoke !== "function") {
-    throw new Error("runJourneyRecovery requires wait and invoke functions");
+  const {wait, adapter, registrationRequest} = options;
+  if (Object.keys(options).some(key => !["wait", "adapter", "registrationRequest"].includes(key)) ||
+      typeof wait !== "function" || typeof adapter?.invokeStateAction !== "function") {
+    throw new Error("runJourneyRecovery requires wait and the existing BOS state adapter");
   }
   let response = initialResponse;
   while (true) {
     const decision = interpretJourneyResponse(response, {registrationRequest});
     if (decision.next !== "poll_state") return response;
     await wait(decision.retry_after_seconds);
-    const request = contextHandle === undefined
-      ? buildActionRequest(decision.action)
-      : buildIdentityV2JourneyActionRequest(decision.action, contextHandle);
-    response = await invoke(request);
+    const observed = await adapter.invokeStateAction(decision.action);
+    if (!Number.isInteger(observed?.status)) {
+      throw new Error("BOS state adapter response.status must be an integer");
+    }
+    response = {http_status: observed.status, body: observed.body, headers: observed.headers};
   }
 }

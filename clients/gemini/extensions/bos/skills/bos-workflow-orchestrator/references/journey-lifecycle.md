@@ -15,6 +15,14 @@ product, and presentation never receive or store the handle. Registration uses
 the same current handle through its discovered deterministic HTTPS contract.
 `buildActionRequest` is a pure formatter. HTTP execution always goes through
 the current context-binding adapter.
+
+Use `runJourneyRecovery(response, {adapter, wait, registrationRequest})` for an
+active HTTP recovery loop. The existing BOS adapter invokes each exact state
+action and validates fresh current context before transport. The helper
+preserves the actual status/body/headers when projecting the adapter response
+to the journey interpreter's http_status/body/headers envelope. Only the
+service-returned wait and state action control the next observation; existing
+registration provenance and terminal/denied behavior remain in force.
 When the host supplies no authenticated HTTPS and the selected context freshly
 advertises the native BOSL execution tools, invoke registration and each
 returned action through `scripts/native-bosl-execution.mjs` instead:

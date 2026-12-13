@@ -2,7 +2,7 @@
 name: bos-workflow-orchestrator
 description: Explain, compose, or operate governed deterministic workflows across the user's installed BOS service mesh, including ad hoc dynamic workflows created for the current objective. Use for multi-step or cross-service outcomes, custom journeys, requests to explain an organization's automation plugin, dependency resolution, approvals, recovery, and completion verification.
 metadata:
-  version: "0.0.29"
+  version: "0.0.30"
   requires: "{\"bos-app-discovery\":\"0.0.24\",\"bos-mcp-client\":\"0.0.21\",\"bos-visual-output\":\"0.0.22\"}"
 ---
 
@@ -103,7 +103,13 @@ unchanged. Use the actual host-authenticated HTTPS capability when required.
 
 Preserve the returned request object for
 `interpretJourneyResponse(response, {registrationRequest: request})` and carry it
-into `runJourneyRecovery` when that helper is used. A descriptor-advertised
+into `runJourneyRecovery` when that helper is used. Supply the existing BOS
+adapter as `adapter` and the service-timed wait as `wait`. Recovery invokes
+`adapter.invokeStateAction` for each returned state action, fetching current
+context inside that same adapter on every observation. It converts the actual
+adapter `{status, body, headers}` response to the journey interpreter's
+`{http_status, body, headers}` envelope and preserves the registration request
+object. A descriptor-advertised
 commercial admission error is handled before lifecycle state parsing. An actual
 service-declared HTTP 403 access denial requests no login or automatic payment; an unavailable
 entitlement HTTP 503 supplies only declared retryability and actual returned
