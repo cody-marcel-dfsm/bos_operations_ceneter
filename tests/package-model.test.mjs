@@ -3116,8 +3116,6 @@ test("feedback review uses the plugin connection and leaves no feedback unread",
     "current contract's completed/history selection",
     "current schemas",
     "every returned list cursor",
-    "`comments_next_cursor`",
-    "`history_next_cursor`",
     "helper scripts",
     "minted keys",
     "separate deployment"
@@ -3126,8 +3124,9 @@ test("feedback review uses the plugin connection and leaves no feedback unread",
   assert.match(feedback, /read every in-scope item and all returned\s+comment\/history pages/);
   assert.doesNotMatch(feedback, /lists the reporter's own submissions/);
   const contract = await readFile(`${root}/source/platform/submit-feedback/references/feedback-contract.md`, "utf8");
-  for (const required of ["`view`", "`cursor`", "`next_cursor`", "`comments_next_cursor`", "`history_next_cursor`", "`context_handle`"])
-    assert(contract.includes(required), required);
+  assert.match(contract, /operation schemas, effects, limits and exact\s+POST contacts/);
+  assert.match(contract, /business bodies\s+contain no actor, organization or execution-context selectors/);
+  assert.match(contract, /currently advertised operation's exact argument shape/);
   assert.doesNotMatch(contract, /Lists contain only the caller's own|at most 100\s+comments/);
   assert.match(client, /BOS feedback skill's\s+\*\*Feedback API access\*\*/);
 });
