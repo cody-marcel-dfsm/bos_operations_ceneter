@@ -77,25 +77,18 @@ export async function createFeedbackDiscussion({host, discovery, itemRef, taskRe
   for (const [key, maximum] of Object.entries({max_frame_bytes: 16384, page_size: 50, max_delivery_bytes: 1048576})) {
     if (!Number.isSafeInteger(limits?.[key]) || limits[key] < 1 || limits[key] > maximum) fail();
   }
-  // Current producers advertise a rolling per-socket max_commands_per_minute and no
-  // session deadline. Legacy producers advertised a lifetime max_commands and a
-  // max_connection_seconds deadline; those are honored only when advertised.
-  const optional = (key, maximum) => limits[key] === undefined || Number.isSafeInteger(limits[key]) && limits[key] >= 1 && limits[key] <= maximum;
-  if (!optional("max_commands_per_minute", 600) || !optional("max_commands", 120) || !optional("max_connection_seconds", 300) ||
-      (limits.max_commands_per_minute === undefined) === (limits.max_commands === undefined)) fail();
+  if (!Number.isSafeInteger(limits.max_commands_per_minute) || limits.max_commands_per_minute < 1 || limits.max_commands_per_minute > 600 ||
+      Object.hasOwn(limits, "max_commands") || Object.hasOwn(limits, "max_connection_seconds")) fail();
   const scope = await host.captureExecutionScope(); if (typeof scope !== "function") fail();
-  let stopped = false, channel = null, subscribed = false, connections = 0, commands = 0, comment = "none", resyncRequired = false, admitted = [];
+  let stopped = false, channel = null, subscribed = false, connections = 0, comment = "none", resyncRequired = false, admitted = [];
   // The server counts comment and ping frames per socket; subscribe is not counted.
-  // A legacy lifetime cap counts every frame on the socket, as that producer did.
   const commandAdmissible = frame => {
-    if (limits.max_commands !== undefined) return commands < limits.max_commands;
     if (frame.type === "subscribe") return true;
     const now = clock(); while (admitted.length && admitted[0] <= now - 60000) admitted.shift();
     return admitted.length < limits.max_commands_per_minute;
   };
   const admitCommand = frame => {
-    if (limits.max_commands !== undefined) commands++;
-    else if (frame.type !== "subscribe") admitted.push(clock());
+    if (frame.type !== "subscribe") admitted.push(clock());
   };
   const guard = async () => {if (stopped || signal?.aborted || await scope() !== true) {stopped = true; await channel?.close(); fail();}};
   const verify = async (kind, payload) => {
@@ -162,14 +155,12 @@ export async function createFeedbackDiscussion({host, discovery, itemRef, taskRe
       // subscribed connection resets it, so long-lived push survives ordinary drops.
       connections++;
       const controller = new AbortController();
-      // Only a producer-advertised deadline closes a connection; none exists otherwise.
-      const timer = limits.max_connection_seconds === undefined ? null : setTimeout(() => controller.abort(), limits.max_connection_seconds * 1000); timer?.unref?.();
       const stop = () => controller.abort(); signal?.addEventListener("abort", stop, {once: true});
       let next = "reconnect", reconnectCursor, stopCode;
       try {
         channel = await host.openAuthenticatedFeedbackDiscussion({discovery: clone(discovery), itemRef, taskRef, signal: controller.signal});
         if (typeof channel?.send !== "function" || typeof channel?.close !== "function" || typeof channel?.messages?.[Symbol.asyncIterator] !== "function") fail();
-        commands = 0; admitted = []; subscribed = false;
+        admitted = []; subscribed = false;
         controller.signal.addEventListener("abort", () => {void channel?.close();}, {once: true});
         const state = await load(); await send({type: "subscribe", ...(state.cursor === null ? {} : {cursor: state.cursor})});
         for await (const raw of channel.messages) {
@@ -209,7 +200,7 @@ export async function createFeedbackDiscussion({host, discovery, itemRef, taskRe
         if (stopped || signal?.aborted) {stopped = true; next = "stop";}
         else {await guard(); next = error instanceof FeedbackDiscussionTransportError ? "reconnect" : "stop"; stopped = next === "stop";}
       } finally {
-        clearTimeout(timer); signal?.removeEventListener("abort", stop);
+        signal?.removeEventListener("abort", stop);
         await channel?.close(); channel = null; subscribed = false;
         if (comment === "awaiting_commit") comment = "uncertain";
       }

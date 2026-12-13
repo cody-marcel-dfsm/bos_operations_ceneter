@@ -2,8 +2,8 @@
 name: bos-google-review-outreach
 description: Prepare, approve, send, and report Google Business Profile review requests to documented-consent families with an existing Education Center service relationship through tenant-scoped BOS MCP workflows. Use for eligible Calimatic class and camp families, Google review links, Drive templates, bounded follow-up, completion tracking, reviewer and rating enrichment, and dependency diagnosis.
 metadata:
-  version: "0.0.42"
-  requires: "{\"bos-mcp-client\":\"0.0.21\",\"bos-visual-output\":\"0.0.22\"}"
+  version: "0.0.43"
+  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-visual-output\":\"0.0.23\"}"
 ---
 
 # BOS Google Review Outreach

@@ -100,10 +100,10 @@ The descriptor supplies limits; the facade admits only bounded supported values.
 The current producer advertises a rolling per-socket `max_commands_per_minute`
 (comment and ping frames in the last 60 seconds; subscribe is not counted) and no
 connection deadline. The facade refuses a comment that would exceed that window
-before sending it, so the comment stays unsent rather than uncertain. A legacy
-producer's lifetime `max_commands` and `max_connection_seconds` are honored only
-when advertised; exactly one command policy must be present. No other timer closes
-a connection. Default policy allows three consecutive connections that end before
+before sending it, so the comment stays unsent rather than uncertain.
+`max_commands_per_minute` is required; displaced `max_commands` and
+`max_connection_seconds` fields are rejected before execution. The host owns
+task cancellation and its finite registration lifetime. Default policy allows three consecutive connections that end before
 a journal and 200 pending events (maximum five/500); a subscribed connection resets
 that budget, so a long-lived subscription survives ordinary drops while a tight
 failure loop stops. `run()` opens **one** connection, subscribes once with the

@@ -2,8 +2,8 @@
 name: bos-plugin-settings-initialization
 description: Initialize or repair plugin-service connections and required BOS plugin settings after client settings and BOS authentication are ready, using guided secure connection actions, sourced recommendations, consolidated confirmation, delegated persistence, and authority-scoped cache receipts.
 metadata:
-  version: "0.0.42"
-  requires: "{\"bos-mcp-client\":\"0.0.21\",\"bos-plugin-console\":\"0.0.42\",\"bos-plugin-settings\":\"0.0.42\"}"
+  version: "0.0.43"
+  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-plugin-console\":\"0.0.43\",\"bos-plugin-settings\":\"0.0.43\"}"
 ---
 
 
@@ -24,27 +24,27 @@ HTTP 429/503 stops the current attempt with Retry-After intact; it never trigger
 The host owns connection multiplexing and coordinated identity refresh; keep fresh
 organization, application, installation, role, and operation context independent per call.
 
-First apply the versioned identity-context workflow in `bos-mcp-client`.
-For live `bos-identity-mcp/v2`, resolve explicit request scope or the saved
-customer default against fresh authorized contexts, discover tools for the
-selected handle, and execute with that same handle. This branch governs
-context selection throughout this skill, including older scoped-grant wording.
+Follow the current identity-context workflow in `bos-mcp-client`.
+Call `bos_get_context` through the existing connection and validate
+`bos-identity-mcp/v2` before private or organization-scoped work.
+Match an explicit request first, otherwise the calling plugin's confirmed
+default, against fresh authorized contexts; clarify unresolved safe-label
+choices. Discover the selected context's current operation and execute
+with that same opaque handle. The server revalidates current organization,
+application, installation, role, capability and consent on every operation.
+Existing restricted grants retain their exact original ceilings.
+Unsupported or denied discovery creates no alternate execution or login path.
 A missing operation never permits changing organization or role to find it.
-The following single-context rules apply only to legacy scoped-grant discovery.
-
-Before the first private or organization-scoped operation, follow
-`bos-mcp-client` and call `bos_get_context` to validate the exact scoped OAuth
-connection. The server-owned grant fixes organization, application, installation,
-and role authority. Never add `org_id`, `app_code`, `installed_app_id`,
+Never add `org_id`, `app_code`, `installed_app_id`,
 `delegated_role_id`, `context_id`, or another authority selector to a business
 operation. Invoke only the operation's live-declared business arguments.
-Use the same scoped connection for BOS installed-app discovery. Preserve the
+Use the same BOS connection for installed-app discovery. Preserve the
 server-advertised MCP contact and deterministic HTTPS API contract without
 reconstructing or substituting raw authority identifiers.
 
-An operation that requires a different organization, application, installation,
-or role requires the BOS-owned scoped authorization flow. The client never changes
-authority by adding request arguments.
+For another explicitly requested authorized context, obtain fresh server
+discovery through the same connection. Context selection adds no authority
+and starts no new login or grant.
 
 ## Client mutation safety
 

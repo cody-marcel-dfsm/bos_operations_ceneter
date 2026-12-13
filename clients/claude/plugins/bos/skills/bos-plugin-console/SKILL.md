@@ -2,8 +2,8 @@
 name: bos-plugin-console
 description: Show and manage BOS plugin, connection, enablement, server-settings summary, and display-property status. When a signed-out request needs BOS data, use bos-mcp-client's host-supported identity recovery, preserve the pending request, and resume it afterward. Never substitute local inventory for authenticated results.
 metadata:
-  version: "0.0.42"
-  requires: "{\"bos-mcp-client\":\"0.0.21\",\"bos-plugin-settings\":\"0.0.42\"}"
+  version: "0.0.43"
+  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-plugin-settings\":\"0.0.43\"}"
 ---
 
 

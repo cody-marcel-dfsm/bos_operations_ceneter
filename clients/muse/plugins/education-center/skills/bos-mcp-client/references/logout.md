@@ -19,8 +19,8 @@ accepts an empty object and returns `structuredContent` with
 `status: signed_out` and `scope: current_connection`. Use the exact discovered
 callable and its schema. Invoke it directly on the platform connection without
 `bos_get_context`, organization/default selection, `bos_execute`, or a context
-handle. Connection logout applies to both identity-v2 and legacy platform
-grants. Its arguments contain no token, client, tenant, grant, or role selector.
+handle. Connection logout revokes the current connection's grant through its
+canonical owner. Its arguments contain no token, client, tenant, grant, or role selector.
 
 An explicit sign-out request authorizes this current-connection revocation.
 Invoke the operation once with empty arguments. On the exact terminal receipt,

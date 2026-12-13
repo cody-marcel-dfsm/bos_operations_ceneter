@@ -2,8 +2,8 @@
 name: marketing-analysis
 description: Organize, audit, and analyze tenant-scoped marketing campaigns across SendGrid, email, Calendar, GA4, Google Ads, attribution, contact hygiene, suppressions, and campaign artifacts.
 metadata:
-  version: "0.0.21"
-  requires: "{\"email-account-routing\":\"0.0.21\"}"
+  version: "0.0.22"
+  requires: "{\"email-account-routing\":\"0.0.22\"}"
 ---
 
 # Marketing Analysis

@@ -2,8 +2,8 @@
 name: ada
 description: Guide a customer through creating, reviewing, using, or improving their own customized agent with Ada. Use for Ada onboarding, cross-client continuation, workflow review, agent delivery, and ongoing help. Reason about requests at every phase using current authorized BOS capabilities and service state.
 metadata:
-  version: "0.0.26"
-  requires: "{\"bos-app-discovery\":\"0.0.24\",\"bos-mcp-client\":\"0.0.21\",\"bos-workflow-orchestrator\":\"0.0.30\"}"
+  version: "0.0.27"
+  requires: "{\"bos-app-discovery\":\"0.0.25\",\"bos-mcp-client\":\"0.0.22\",\"bos-workflow-orchestrator\":\"0.0.31\"}"
 ---
 
 # Ada
