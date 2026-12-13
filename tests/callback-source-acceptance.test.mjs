@@ -1,3 +1,17 @@
+
+import {createBosExternalDependencyAdapter} from "../source/platform/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs";
+function stateAdapter(invoke) {
+  return createBosExternalDependencyAdapter({
+    hostTransport: {request: async request => {const r = await invoke(request); return {
+      status: r.http_status, body: r.body, headers: r.headers ?? {}};},
+      getProtectedResource: async () => "https://dfsm.ai/mcp/apps/bos/platform",
+      recoverAuthentication: async () => {throw new Error("Unexpected authentication recovery");}},
+    contextProvider: {getCurrentContext: async () => ({contract_version: "bos-identity-mcp/v2", context: {
+      context_handle: context, organization_name: "Example Organization", application_name: "Lead Director",
+      installation_name: "Primary", role_label: "Operator", is_default: true}}),
+      getExecutionContextHeader: async () => "X-BOS-Context-Handle"}});
+}
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
@@ -242,7 +256,7 @@ async function runSourceAcceptance(config) {
     assert.deepEqual(selected, runAction);
     const pending = await invoke(buildIdentityV2JourneyActionRequest(selected, context));
     assert.equal(interpretJourneyResponse(pending).next, "poll_state");
-    const recovered = await runJourneyRecovery(pending, {contextHandle: context, wait: async seconds => assert.equal(seconds, 1), invoke});
+    const recovered = await runJourneyRecovery(pending, {wait: async seconds => assert.equal(seconds, 1), adapter: stateAdapter(invoke)});
     const terminal = interpretJourneyResponse(recovered);
     assert.equal(terminal.next, "terminal"); assert.deepEqual(terminal.body.outcome.inspected_event, event);
     assert.equal(activated, 1); assert.equal(polls, 2);

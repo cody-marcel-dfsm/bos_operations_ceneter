@@ -120,7 +120,7 @@ test("no-send callback lifecycle discovers, reviews, activates, pages and recove
     const concurrent=await Promise.all([invoke(request()),invoke(request())]);
     assert.equal(completions,1);assert.deepEqual(concurrent[0].body,concurrent[1].body);
     const pending=wrap({identity,status:"in_progress",current_node:{code:"finish",type:"server",operation:"fixture.finish"},retry_after_seconds:1,action:selected});
-    const recovered=await runJourneyRecovery({http_status:202,body:pending},{contextHandle:context,wait:async seconds=>assert.equal(seconds,1),invoke});
+    const recovered=await runJourneyRecovery({http_status:202,body:pending},{wait:async seconds=>assert.equal(seconds,1),adapter});
     const next=interpretJourneyResponse(recovered);assert.equal(next.next,"invoke_action");assert.equal(next.action.verb,"step");
     const caught=await follow(next.action);assert.equal(caught.body.lifecycle.status,"failure_caught");
     assert.deepEqual((await follow(caught.body.actions.replay)).body,caught.body);

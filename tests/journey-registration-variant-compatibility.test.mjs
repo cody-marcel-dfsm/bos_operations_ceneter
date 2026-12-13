@@ -57,7 +57,7 @@ test('branch wait preserves open service status strings and returned continuatio
   const request=buildIdentityV2JourneyActionRequest(decision.branches[1].instruction.after_success,contextHandle);
   assert.equal(request.href,response.body.branches[1].instruction.after_success.href);assert.equal(request.body,'{}');
   let waits=0,invocations=0;
-  assert.equal(await runJourneyRecovery(response,{wait:async()=>{waits++;},invoke:async()=>{invocations++;}}),response);
+  assert.equal(await runJourneyRecovery(response,{wait:async()=>{waits++;},adapter:{invokeStateAction:async()=>{invocations++;}}}),response);
   assert.equal(waits,0);assert.equal(invocations,0);assert.equal(JSON.stringify(response),original);
 });
 
