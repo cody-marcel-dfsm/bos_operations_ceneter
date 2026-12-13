@@ -3112,17 +3112,18 @@ test("feedback review uses the plugin connection and leaves no feedback unread",
   for (const required of [
     "## Feedback API access",
     "## Complete feedback review",
-    "every context `bos_get_context` returns",
-    "`view: \"team\"`",
-    "`feedback_operation_not_allowed`",
-    "`status: \"closed\"`",
-    "`next_cursor`",
+    "every authorized context returned by a",
+    "current contract's completed/history selection",
+    "current schemas",
+    "every returned list cursor",
     "`comments_next_cursor`",
     "`history_next_cursor`",
     "helper scripts",
     "minted keys",
     "separate deployment"
   ]) assert(feedback.includes(required), required);
+  assert.match(feedback, /current discovery determines whether views differ or a\s+view argument is ignored/);
+  assert.match(feedback, /read every in-scope item and all returned\s+comment\/history pages/);
   assert.doesNotMatch(feedback, /lists the reporter's own submissions/);
   const contract = await readFile(`${root}/source/platform/submit-feedback/references/feedback-contract.md`, "utf8");
   for (const required of ["`view`", "`cursor`", "`next_cursor`", "`comments_next_cursor`", "`history_next_cursor`", "`context_handle`"])

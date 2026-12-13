@@ -12,6 +12,7 @@ import {openFeedbackSocket} from "../source/host-runtime/bos-journey-notificatio
 import {createFeedbackDiscussionHost} from "../source/host-runtime/bos-journey-notifications/feedback-discussion-host.mjs";
 import {createCompanionBridge,callCompanion} from "../source/host-runtime/bos-journey-notifications/muse-companion-host.mjs";
 import {FeedbackDiscussionTransportError} from "../source/platform/submit-feedback/scripts/item-discussion.mjs";
+import {compactScratch} from "./helpers/scratch.mjs";
 
 const project=new URL("../",import.meta.url).pathname;
 const secret="synthetic-existing-bos-key",context="bos_ctx_v2_"+"4".repeat(64),item="item_demo";
@@ -40,8 +41,7 @@ function descriptor(origin="https://service.example.invalid"){
 const journal=(cursor,events=[{event_id:id(1)}])=>({type:"journal",feedback_id:item,cursor,comments:events,history:[],earlier_history:false});
 const detail=()=>({feedback_id:item,comments:[],history:[],comments_total:0,history_total:0,comments_next_cursor:null,history_next_cursor:null});
 const until=async predicate=>{for(let n=0;n<300;n++){if(await predicate())return;await delay(10);}throw Error("Synthetic host condition timed out");};
-async function directory(t){await mkdir(join(project,"Vault/tmp"),{recursive:true});const root=await mkdtemp(join(project,"Vault/tmp/fh-"));
-  return root;}
+async function directory(t){return compactScratch("fh");}
 async function fixture(t,options={}){
   const root=await directory(t),credential=join(root,"credential");await writeFile(credential,secret,{mode:0o600});
   let current=true,source=true,denied=false,dropAck=false;const discovery=descriptor(),frames=[],sockets=[],requests=[],sends=[];
