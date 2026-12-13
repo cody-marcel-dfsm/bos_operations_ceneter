@@ -981,10 +981,11 @@ test("application runtime packages ship agent-owned MCP lifecycle recovery", asy
     assert.match(guidance, /same sealed\s+product resource/i);
     assert.match(guidance, /restart authorization once/i);
     assert.match(guidance, /authorization_required/i);
-    assert.match(guidance, /authorization path immediately[\s\S]*active request/i);
+    assert.match(guidance, /provider_authorization_required[\s\S]*original operation and recovery references[\s\S]*organization configuration/i);
     assert.match(guidance, /request interceptor around every BOS domain[\s\S]*invocation on its discovered execution surface/i);
-    assert.match(guidance, /Calimatic[\s\S]*portal URL and API\s+key/i);
-    assert.match(guidance, /model and MCP client[\s\S]*never receive either value/i);
+    assert.match(guidance, /eligible managed-source, provisioning and\s+reference-only configuration actions through the same BOS MCP\/API\s+connection/i);
+    assert.match(guidance, /Calimatic portal configuration/i);
+    assert.match(guidance, /encrypted credential persistence; the model never receives key values/i);
     assert.match(guidance, /follow the exact[\s\S]*service-returned operation action[\s\S]*without asking the user to resubmit/i);
     assert.doesNotMatch(guidance, /call `bos_resume_operation`/i);
     assert.doesNotMatch(guidance, /unnamed endpoint as.*runtime connection/is);
