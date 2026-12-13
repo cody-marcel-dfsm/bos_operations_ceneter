@@ -27,9 +27,13 @@
     {
       "criterion": "Complete the reached public dependency contract contracts/external-product-dependency.v2.md in the same canonical identity migration: current closed bos-identity-mcp/v2 and exact X-BOS-Context-Handle bind every invocation through the existing host-owned connection with exact restricted grant ceilings. Remove the superseded header-free identity execution declaration. Include the canonical generator outputs contracts/bos-client-dependency.v1/manifest.json, package-manifest.json, skill-release-manifest.json and release README, preserving generation through existing tooling and exact source hashes. Keep all existing public API, contract and protocol version identifiers unchanged. Preserve all A1-A6 and all T1-T11 identities/layers/purposes/coverage; T11 also checks the reached normative contract. Add no authority, transport, credential export, model service or spending commitment.",
       "id": "A7"
+    },
+    {
+      "criterion": "Repair actual completed-source F001 from run20261213T002811Z-f71b58 without resetting its history or original clocks. runJourneyRecovery is an async state-dispatch entry, not a pure formatter: remove its optional header-free direct invoke/request branch and route every recovery state invocation through the SAME existing BOS adapter.invokeStateAction(decision.action). That adapter obtains and validates fresh current context and exact header for every invocation. Keep buildActionRequest pure, preserve actual service-returned state actions/Retry-After, response interpretation and registrationRequest provenance, commercial/permission denials and uncertain-write no-replay. Require the current adapter capability at the recovery entry; retire old invoke/contextHandle recovery options and migrate every actual caller, including the four added test consumers and current instructions. Actual adapter negatives prove missing/malformed/v1/current-scope failures stop before network; multi-observation cases prove current context is fetched per invocation without replay or another connection. Preserve all prior A1-A7, T1-T11 and generated/parity/privacy/history/release obligations, current grant ceilings, and public API/protocol version identifiers. The internal helper correction adds no permission, server retry identity, credential export or alternate transport. Preserve the adapter result envelope explicitly: carry its actual status as interpreter http_status together with its unchanged body and returned headers; do not fabricate success or lose Retry-After. Keep the initial response unchanged when interpretation requires no state observation, while validating the required canonical adapter capability at entry.",
+      "id": "A8"
     }
   ],
-  "base": "ee37985a309c3d97c63802f5c25d8ce702af8069",
+  "base": "626258c33b10fd991dff6cc5c8eef288ccaf28ab",
   "change_class": "deep_bug_fix",
   "classifications": {
     "authentication": "authentication",
@@ -45,7 +49,8 @@
     "source/platform/bos-mcp-client/scripts/customer-preferences.mjs: bos.plugin-customer-preferences/v1 with plugin_name and closed default_context safe-label intent",
     "source/verticals/education-center/education-center-customer-initialization/scripts/customer-settings.mjs: customer settings default_context role_label normalization/validation",
     "contracts/identity-context-compatibility.v1.json: current identity-context consumption metadata within its existing contract version",
-    "source/platform/submit-feedback/scripts/feedback-lifecycle.mjs: current discovered read/mutation/completion descriptor, schema-validated detail/payload/completion observation and preview options; exact same-record identity, declared semantics and original recovery references, without a client-owned status or authority matrix"
+    "source/platform/submit-feedback/scripts/feedback-lifecycle.mjs: current discovered read/mutation/completion descriptor, schema-validated detail/payload/completion observation and preview options; exact same-record identity, declared semantics and original recovery references, without a client-owned status or authority matrix",
+    "source/platform/bos-workflow-orchestrator/scripts/journey-runtime-client.mjs: runJourneyRecovery options require wait, the existing BOS adapter with invokeStateAction and optional original registrationRequest; retired direct invoke/contextHandle options are refused. Canonical adapter status/body/headers results adapt to existing interpreter http_status/body/headers without changing the wire or public API contract."
   ],
   "findings": [],
   "kind": "vitr-spec/1",
@@ -61,9 +66,13 @@
     "contracts/external-product-dependency.v2.md",
     "contracts/identity-context-compatibility.v1.json",
     "scripts/build-bos-client-dependency-contract.mjs",
-    "scripts/build-packages.mjs"
+    "scripts/build-packages.mjs",
+    "source/platform/bos-workflow-orchestrator/scripts/journey-runtime-client.mjs",
+    "source/platform/bos-workflow-orchestrator/references/journey-lifecycle.md",
+    "source/platform/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs",
+    "Vault/tmp/client-canonical-cutover-20261212/source-completion-3.json"
   ],
-  "replaces": "7960c4b40f154ae8742b0464ba02a2a61d4037fd875fab05a31a296ecd26d6db",
+  "replaces": "9fd40a109360c626d0e5d35be321e80235265a9955b2a1432a31617ca4017385",
   "scope": [
     "source/platform/bos-mcp-client/SKILL.md",
     "source/platform/bos-mcp-client/references/identity-context.md",
@@ -105,13 +114,17 @@
     "contracts/bos-client-dependency.v1/manifest.json",
     "package-manifest.json",
     "skill-release-manifest.json",
-    "README.md"
+    "README.md",
+    "tests/callback-policy-recovery.test.mjs",
+    "tests/journey-registration-variant-compatibility.test.mjs",
+    "tests/callback-lifecycle-acceptance.test.mjs",
+    "tests/callback-source-acceptance.test.mjs"
   ],
-  "seal": "9fd40a109360c626d0e5d35be321e80235265a9955b2a1432a31617ca4017385",
+  "seal": "30ec0ed215517b2937695c562e04cfb89d09c15c701eea38cf05c693c1b2a09e",
   "stamp": {
     "engine": "caller",
     "model": null,
-    "time": "2026-12-13T00:22:20Z",
+    "time": "2026-12-13T00:41:02Z",
     "vitr": "0.0.1.dev0"
   },
   "tests": [
@@ -156,11 +169,12 @@
     {
       "covers": [
         "A1",
-        "A2"
+        "A2",
+        "A8"
       ],
       "id": "T5",
       "layer": "unit",
-      "purpose": "actual journey/Describe request construction requires exact current header/handle, rejects old body overload and preserves payload/URI/provenance validation.",
+      "purpose": "actual journey/Describe request construction requires exact current header/handle, rejects old body overload and preserves payload/URI/provenance validation. Reproduce F001 against the actual previous asynchronous export and prove canonical-adapter-only recovery, retired-option refusal, zero network for missing/malformed/v1/foreign current context or denied scope, and fresh validated context on each successive observation. Exercise the real adapter result status/body/headers conversion, unchanged terminal/branch/commercial-denial interpretation, original registrationRequest provenance and no mutation/registration replay.",
       "target": "tests/journey-runtime-client.test.mjs"
     },
     {
@@ -227,6 +241,54 @@
       "layer": "unit",
       "purpose": "generated manifests current exact same MCP resource/identity contract, no second binding or required displaced method. Also checks contracts/external-product-dependency.v2.md requires the current closed bos-identity-mcp/v2 context and exact X-BOS-Context-Handle, rejects the superseded header-free declaration, retains exact restricted-grant ceilings and unchanged public API/contract/protocol identifiers, and verifies canonical generator manifest inventories and source hashes.",
       "target": "tests/product-mcp-contract.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A5",
+        "A8"
+      ],
+      "id": "T12",
+      "layer": "unit",
+      "purpose": "Migrate this actual recovery consumer to the canonical BOS state adapter while preserving its current callback/lifecycle/registration/provenance/commercial/authority assertions; no raw invoke/contextHandle execution branch remains.",
+      "target": "tests/callback-policy-recovery.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A5",
+        "A8"
+      ],
+      "id": "T13",
+      "layer": "unit",
+      "purpose": "Migrate this actual recovery consumer to the canonical BOS state adapter while preserving its current callback/lifecycle/registration/provenance/commercial/authority assertions; no raw invoke/contextHandle execution branch remains.",
+      "target": "tests/journey-registration-variant-compatibility.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A5",
+        "A8"
+      ],
+      "id": "T14",
+      "layer": "unit",
+      "purpose": "Migrate this actual recovery consumer to the canonical BOS state adapter while preserving its current callback/lifecycle/registration/provenance/commercial/authority assertions; no raw invoke/contextHandle execution branch remains.",
+      "target": "tests/callback-lifecycle-acceptance.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A5",
+        "A8"
+      ],
+      "id": "T15",
+      "layer": "unit",
+      "purpose": "Migrate this actual recovery consumer to the canonical BOS state adapter while preserving its current callback/lifecycle/registration/provenance/commercial/authority assertions; no raw invoke/contextHandle execution branch remains.",
+      "target": "tests/callback-source-acceptance.test.mjs"
     }
   ],
   "title": "Complete canonical identity, preferences and feedback caller migration",
