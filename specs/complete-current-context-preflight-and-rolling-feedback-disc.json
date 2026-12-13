@@ -1,0 +1,142 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Generated active product preflights use the existing host-owned BOS connection, validated bos-identity-mcp/v2 discovery, fresh authorized context selection and operation-specific discovery. Remove the superseded single-context execution/login branch. Preserve restricted-grant ceilings, plugin-specific default intent, explicit-request precedence, clarification for ambiguity, denial behavior and exclusion of authority selectors from business payloads. Unsupported discovery creates no alternate execution or login method.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The discussion facade requires an integer max_commands_per_minute between 1 and 600 and rejects either displaced max_commands or max_connection_seconds field before scope capture, intent verification, store access or socket dispatch. Remove the facade's lifetime counter and connection-deadline timer. Preserve cancellation and the actual host-owned finite registration lifetime. Migrate positive direct-helper and socket-host fixtures to the current contract.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Preserve rolling per-socket accounting for comment and ping frames, excluding subscribe; window expiry admits later commands and reconnect resets socket accounting. Rate-limited comments remain unsent. Preserve exact committed acknowledgments, uncertain-write reconciliation without replay, scope/discovery/revocation stops, item isolation, atomic cursor/queue publication, deduplication, gap recovery and bounded transport recovery. Keep displaced shapes as negative rejection cases and retain freshly discovered native item-wait behavior.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Canonical guidance and generated active products remain consistent across supported hosts. Explicit logout precedes context selection, initialization and authentication recovery and terminates on its current-connection outcome. Use deterministic release and skill reverse-dependency version tools. Preserve public API/protocol identifiers, the existing BOS MCP binding and dependent authentication delegation. Complete package, privacy, publication and history gates through the established release workflow; verify installed published parity separately. Local qualification establishes no live socket, native wake, peer participation or server rollout.",
+      "id": "A4"
+    }
+  ],
+  "base": "c46e219514711268f89ef699c88050c7855b43e8",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "authentication": "authentication",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Discussion limits require max_commands_per_minute; max_commands and max_connection_seconds are rejected in feedback discussion descriptors.",
+    "Generated instruction preflight uses the current identity-context contract without a legacy runtime grant-format branch."
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md",
+    "Vault/docs/CONSTITUTION.md",
+    "Vault/docs/architecture.md",
+    "Vault/docs/design/feedback-item-collaboration-client.md",
+    "Vault/specs/bos-single-connection-multi-context-authentication.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md",
+    "Vault/decisions/2026-08-29-codex-package-owned-mcp.md",
+    "Vault/decisions/2026-09-08-product-owned-mcp-connections.md",
+    "Vault/decisions/2026-09-23-claude-package-owned-mcp-parity.md",
+    "Vault/docs/issues/conclusions/2026-09-16-bos-platform-native-auth-button.md",
+    "Vault/docs/issues/conclusions/2026-09-24-bos-client-dependency-seams.md"
+  ],
+  "scope": [
+    "scripts/lib/package-model.mjs",
+    "source/platform/submit-feedback/scripts/item-discussion.mjs",
+    "source/platform/submit-feedback/references/item-discussion.md",
+    "source/platform/bos-mcp-client/references/logout.md",
+    "source/host-runtime/bos-journey-notifications/feedback-discussion-host.mjs",
+    "tests/feedback-item-discussion.test.mjs",
+    "tests/feedback-socket-host.test.mjs",
+    "tests/feedback-event-subscriber.test.mjs",
+    "tests/package-model.test.mjs",
+    "tests/bos-logout.test.mjs",
+    "source/**/SKILL.md",
+    "clients/**",
+    "products/**",
+    "package.json",
+    "package-lock.json",
+    ".claude-plugin/**",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "README.md",
+    "Vault/docs/design/feedback-item-collaboration-client.md",
+    "Vault/docs/issues/ISSUE_HISTORY.md"
+  ],
+  "seal": "7508ac3527e5fddbd9f3cab3b2c09fc44d10732bcc8671ed01514bcbd24932a0",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6.1-sol",
+    "time": "2026-12-13T01:27:43Z",
+    "vitr": "0.0.1.dev0"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Establish fail-before/pass-after rejection of displaced policies with scope, intent, store and socket call counters remaining zero. Exercise current rolling limits, window boundaries, unsent excess comments, cancellation, journal/queue integrity, uncertainty, isolation, native wait examples and generated helper/reference parity.",
+      "target": "tests/feedback-item-discussion.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A4"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Reproduce the stale generated preflight and prove current-context-only guidance across active products and hosts while preserving authority limits, operation readiness, settings routing and logout precedence.",
+      "target": "tests/package-model.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A4"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify discovered empty-input current-connection logout, terminal challenged-401 handling, scoped cleanup, preserved preferences and generated precedence without context selection or renewed authentication.",
+      "target": "tests/bos-logout.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A4"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Verify generated MCP declarations, existing protocol identifiers, one BOS connection owner and dependent-product authentication boundaries.",
+      "target": "tests/product-mcp-contract.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "Exercise actual host-to-facade callers and TLS loopback with current rolling descriptors. Preserve descriptor-drift rejection, credential/scope revocation, finite host lifetime, cancellation, protected queue handling, recovery and uncertain comments.",
+      "target": "tests/feedback-socket-host.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "Exercise the event-driven host consumer using its existing current descriptor, proving committed queue/event delivery, authority checks, terminal retirement and cancellation without claiming native wake acceptance.",
+      "target": "tests/feedback-event-subscriber.test.mjs"
+    }
+  ],
+  "title": "Complete current-context preflight and rolling feedback discussion migration",
+  "verdict": "APPROVED"
+}

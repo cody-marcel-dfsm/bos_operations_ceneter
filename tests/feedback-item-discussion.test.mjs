@@ -22,8 +22,27 @@ function discovery() {
       closed({type: {const: "ack"}, operation: {const: "comments.create"}, feedback_id: text, status: {const: "committed"}}),
       closed({type: {const: "gap"}, feedback_id: text, cursor: text, recovery_operation: {const: "feedback.get"}}),
       closed({type: {const: "error"}, code: text}), closed({type: {const: "reconnect"}, cursor: text}), closed({type: {const: "pong"}})
-    ]}, limits: {max_frame_bytes: 16384, page_size: 50, max_delivery_bytes: 1048576, max_connection_seconds: 1, max_commands: 120}
+    ]}, limits: {max_frame_bytes: 16384, page_size: 50, max_delivery_bytes: 1048576, max_commands_per_minute: 120}
   }};
+}
+for (const policy of ["lifetime commands", "connection deadline"]) {
+  test(`displaced discussion ${policy} refuses before scope, intent, store or socket effects`, async () => {
+    const supplied = currentDiscovery();
+    if (policy === "lifetime commands") {
+      delete supplied.discussion.limits.max_commands_per_minute;
+      supplied.discussion.limits.max_commands = 120;
+    } else supplied.discussion.limits.max_connection_seconds = 1;
+    const calls = {scope: 0, intent: 0, store: 0, socket: 0};
+    const host = {
+      getFeedbackDiscussionCapabilities: async () => ({authenticatedItemSocket: true, protectedAtomicQueue: true}),
+      captureExecutionScope: async () => {calls.scope++; return async () => true;},
+      verifyFeedbackDiscussionIntent: async () => {calls.intent++; return true;},
+      getFeedbackDiscussionStore: async () => {calls.store++; return {load: async () => {}, commit: async () => true};},
+      openAuthenticatedFeedbackDiscussion: async () => {calls.socket++;}
+    };
+    await assert.rejects(createFeedbackDiscussion({host, discovery: supplied, itemRef: "item_demo", taskRef: "task_demo"}));
+    assert.deepEqual(calls, {scope: 0, intent: 0, store: 0, socket: 0});
+  });
 }
 const journal = (cursor, comments = [], history = []) => ({type: "journal", feedback_id: "item_demo", cursor,
   comments: comments.map(event_id => ({event_id})), history: history.map(event_id => ({event_id})), earlier_history: false});
@@ -170,7 +189,7 @@ async function liveSetup({discovery: supplied = currentDiscovery(), clock} = {})
 const settle = async predicate => {for (let n = 0; n < 500 && !predicate(); n++) await new Promise(resolve => setTimeout(resolve, 2));
   assert(predicate(), "synthetic condition not reached");};
 
-test("current producer descriptor is accepted; legacy-only limits are no longer required", async () => {
+test("current producer descriptor is accepted and displaced limits are rejected", async () => {
   const f = await liveSetup(); assert.equal(f.session.available, true);
   for (const mutate of [d => {delete d.discussion.limits.max_commands_per_minute;},
     d => {d.discussion.limits.max_commands = 120;}, d => {d.discussion.limits.max_commands_per_minute = 601;},
@@ -204,26 +223,11 @@ test("a comment beyond the advertised rate is refused before dispatch and is not
   assert.equal(f.session.commentStatus().status, "committed"); assert.equal(f.sends().filter(frame => frame.type === "comment").length, 120);
   await f.session.close(); await running;
 });
-test("no connection deadline exists when none is advertised; a legacy advertised deadline is honored", async () => {
+test("current connection stays active until its host closes it", async () => {
   const current = await liveSetup(); const running = current.session.run(); await settle(() => current.state().cursor === "c0");
   await new Promise(resolve => setTimeout(resolve, 1300));
   assert.equal(current.ended(), false); current.push(journal("late", [id(77)]));
   await settle(() => current.state().cursor === "late"); await current.session.close(); await running;
-  const legacy = discovery(); const old = await liveSetup({discovery: legacy}); const ended = old.session.run();
-  await settle(() => old.state().cursor === "c0");
-  // This in-memory socket has no native I/O handle. Keep the test alive while
-  // the actual unreferenced producer deadline closes it; a missing close fails.
-  let guard;
-  try {
-    await Promise.race([ended, new Promise((_, reject) => {guard = setTimeout(() => reject(new Error("Legacy deadline did not close its socket")), 2000);})]);
-    assert.equal(old.ended(), true);
-  } finally {clearTimeout(guard); await old.session.close();}
-});
-test("legacy lifetime max_commands still bounds a legacy producer's socket", async () => {
-  const legacy = discovery(); legacy.discussion.limits.max_commands = 3; legacy.discussion.limits.max_connection_seconds = 300;
-  const f = await liveSetup({discovery: legacy}); const running = f.session.run(); await settle(() => f.state().cursor === "c0");
-  for (let n = 0; n < 2; n++) {await f.session.submitComment({body: `legacy ${n}`}); await settle(() => f.session.commentStatus().status === "committed");}
-  await assert.rejects(f.session.submitComment({body: "legacy over"})); await f.session.close(); await running;
 });
 
 // The instructions carry real tool examples: validate their closed envelopes and

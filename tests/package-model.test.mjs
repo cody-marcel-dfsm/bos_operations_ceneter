@@ -439,7 +439,9 @@ test("scoped authorization preflight forbids client-selected authority", () => {
   const output = injectOrganizationScopePreflight(source);
   assert.match(output, /^---\nname: example\ndescription: Example\.\n---/);
   assert.match(output, /## Scoped authorization preflight/);
-  assert.match(output, /server-owned grant fixes organization[\s\S]*application[\s\S]*installation[\s\S]*role/i);
+  assert.match(output, /server revalidates[\s\S]*organization[\s\S]*application[\s\S]*installation[\s\S]*role/i);
+  assert.match(output, /restricted grants retain their exact original ceilings/i);
+  assert.doesNotMatch(output, /legacy scoped-grant|single-context rules|scoped authorization flow/i);
   assert.match(output, /Never add[\s\S]*`context_id`[\s\S]*authority selector/i);
 });
 

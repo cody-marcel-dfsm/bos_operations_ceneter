@@ -34,7 +34,7 @@ function descriptor(origin="https://service.example.invalid"){
         closed({type:{const:"ack"},operation:{const:"comments.create"},feedback_id:str,status:{const:"committed"}}),
         closed({type:{const:"gap"},feedback_id:str,cursor:str,recovery_operation:{const:"feedback.get"}}),
         closed({type:{const:"reconnect"},cursor:str}),closed({type:{const:"pong"}})]},
-      limits:{max_frame_bytes:16384,page_size:50,max_delivery_bytes:1048576,max_connection_seconds:30,max_commands:120}}
+      limits:{max_frame_bytes:16384,page_size:50,max_delivery_bytes:1048576,max_commands_per_minute:120}}
   };
 }
 const journal=(cursor,events=[{event_id:id(1)}])=>({type:"journal",feedback_id:item,cursor,comments:events,history:[],earlier_history:false});
@@ -108,7 +108,7 @@ test("server denial, descriptor replacement, queue tampering and cross-item jour
   for(const kind of ["denied","discovery","queue","item"]){await t.test(kind,async t=>{
     const f=await fixture(t);await f.start();
     if(kind==="denied"){f.deny();await assert.rejects(f.host.readPending());}
-    if(kind==="discovery"){f.discovery.discussion.limits.max_commands=119;
+    if(kind==="discovery"){f.discovery.discussion.limits.max_commands_per_minute=119;
       f.frames.push({type:"reconnect",cursor:"hint"});await until(async()=>{try{await f.host.assertCurrent();return false;}catch{return true;}});}
     if(kind==="queue"){const directory=(await readdir(f.root)).find(name=>name.startsWith("q-"));const path=join(f.root,directory,"pending.json");
       const value=JSON.parse(await readFile(path));value.state.cursor="tampered";await writeFile(path,JSON.stringify(value));await assert.rejects(f.host.poll());}
@@ -219,7 +219,7 @@ test("actual bundled WebSocket loopback covers authenticated handshake, journal,
       });
     });
   });
-  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));origin=`https://127.0.0.1:${server.address().port}`;discovery=descriptor(origin);discovery.discussion.limits.max_connection_seconds=5;
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));origin=`https://127.0.0.1:${server.address().port}`;discovery=descriptor(origin);
   t.after(async()=>{for(const client of wsServer.clients)client.terminate();await new Promise(resolve=>wsServer.close(resolve));server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
   const credential=join(root,"credential");await writeFile(credential,secret,{mode:0o600});
   const fetchImpl=(url,options)=>new Promise((resolve,reject)=>{const req=request(url,{method:options.method,headers:options.headers,ca:cert,signal:options.signal},async res=>{
