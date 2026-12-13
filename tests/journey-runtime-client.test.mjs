@@ -16,6 +16,19 @@ import {
 
 const contextHandle = `bos_ctx_v2_${"a".repeat(64)}`;
 
+import {createBosExternalDependencyAdapter} from "../source/platform/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs";
+function stateAdapter(invoke, getCurrentContext = async () => ({contract_version: "bos-identity-mcp/v2", context: {
+  context_handle: contextHandle, organization_name: "Example Organization", application_name: "Lead Director",
+  installation_name: "Primary", role_label: "Operator", is_default: true}})) {
+  return createBosExternalDependencyAdapter({
+    hostTransport: {request: async request => {const r = await invoke(request); return {
+      status: r.http_status, body: r.body, headers: r.headers ?? {}};},
+      getProtectedResource: async () => "https://dfsm.ai/mcp/apps/bos/platform",
+      recoverAuthentication: async () => {throw new Error("Unexpected authentication recovery");}},
+    contextProvider: {getCurrentContext, getExecutionContextHeader: async () => "X-BOS-Context-Handle"}});
+}
+
+
 test("parallel client waits preserve success and failure continuation semantics", async () => {
   const {branchWaitResponse, returnedAction} = await import("./helpers/registration-variant-contract.mjs");
   const response = branchWaitResponse();
@@ -144,15 +157,14 @@ test("canonical percent-encoded journey identity is preserved by action and reco
       action: canonicalEncodedState
     }
   }, {
-    contextHandle,
     wait: async () => {},
-    invoke: async (request) => {
+    adapter: stateAdapter(async (request) => {
       requests.push(request);
       return {
         http_status: 200,
         body: {identity, status: "completed", outcome: {successful_sends: 1}}
       };
-    }
+    })
   });
   assert.equal(response.body.status, "completed");
   assert.equal(requests[0].href, canonicalEncodedState.href);
@@ -316,12 +328,11 @@ test("every journey request builder rejects unsafe routes before context attachm
           action: {...state, href}
         }
       }, {
-        contextHandle,
         wait: async () => { waitCalls += 1; },
-        invoke: async () => {
+        adapter: stateAdapter(async () => {
           transportCalls += 1;
           return {http_status: 200, body: {}};
-        }
+        })
       }),
       /safe origin-relative \/bos\/ URI/
     );
@@ -460,9 +471,8 @@ test("public journey envelopes reject internal locator and retry state", () => {
 test("registration interpretation preserves the returned start without beginning execution", async () => {
   const response = {http_status: 201, headers: {}, body: {compiled: true, identity, actions: {start}}};
   const recovered = await runJourneyRecovery(response, {
-    contextHandle,
     wait: async () => assert.fail("registration must not poll"),
-    invoke: async () => assert.fail("registration must not begin execution")
+    adapter: stateAdapter(async () => assert.fail("registration must not begin execution"))
   });
   assert.equal(recovered, response);
   const request = buildIdentityV2JourneyActionRequest(interpretJourneyResponse(response).action, contextHandle);
@@ -591,12 +601,11 @@ test("in-progress recovery waits exactly and invokes only returned state actions
     }
   ];
   const result = await runJourneyRecovery(responses.shift(), {
-    contextHandle,
     wait: async (seconds) => waits.push(seconds),
-    invoke: async (request) => {
+    adapter: stateAdapter(async (request) => {
       calls.push(request);
       return responses.shift();
-    }
+    })
   });
   assert.deepEqual(waits, [7]);
   assert.deepEqual(calls, [{
@@ -1044,7 +1053,7 @@ test("declared commercial errors are interpreted before lifecycle without retry 
     assert.equal(Object.hasOwn(result,"action"),false);
     assert.equal(Object.hasOwn(result,"retry_after"),false);
     let calls=0;
-    assert.deepEqual(await runJourneyRecovery(response,{registrationRequest:request,wait:async()=>{calls++;},invoke:async()=>{calls++;}}),response);
+    assert.deepEqual(await runJourneyRecovery(response,{registrationRequest:request,wait:async()=>{calls++;},adapter:stateAdapter(async()=>{calls++;})}),response);
     assert.equal(calls,0);
     assert.throws(()=>interpretJourneyResponse(response));
     for(const mutate of [r=>{r.http_status=402;},r=>{r.body.error.retryable=!r.body.error.retryable;},r=>{r.body.status="failed";},r=>{r.body.error.details=[{org_id:"private-ledger"}];}]){
@@ -1056,4 +1065,47 @@ test("declared commercial errors are interpreted before lifecycle without retry 
   const undeclared=structuredClone(contract);undeclared.public_errors=undeclared.public_errors.filter(e=>!e.code.startsWith("MCP_")&&e.code!=="PAID_PLAN_REQUIRED");
   const other=buildJourneyRegistrationRequest(undeclared,"bos_ctx_v2_"+"e".repeat(64),document);
   assert.throws(()=>interpretJourneyResponse(f.admission_responses[0],{registrationRequest:other}));
+});
+
+
+test("recovery rejects retired raw invocation before dispatch", async () => {
+  const requests = [];
+  const response = {http_status: 202, body: {identity, status: "in_progress",
+    current_node: {code: "send_campaign", type: "server", operation: "sendgrid.campaign.send"},
+    retry_after_seconds: 0, action: state}};
+  await assert.rejects(runJourneyRecovery(response, {wait: async () => {},
+    invoke: async request => {requests.push(request); return {http_status: 200,
+      body: {identity, status: "completed", outcome: {}}};}}), /existing BOS state adapter/);
+  assert.equal(requests.length, 0);
+});
+
+test("recovery obtains current context for every actual state observation", async () => {
+  const progress = () => ({http_status: 202, body: {identity, status: "in_progress",
+    current_node: {code: "send_campaign", type: "server", operation: "sendgrid.campaign.send"},
+    retry_after_seconds: 0, action: state}});
+  const requests = []; let contexts = 0;
+  const adapter = stateAdapter(async request => {
+    requests.push(request);
+    return requests.length === 1 ? progress() : {http_status: 200, body: {identity, status: "completed", outcome: {}}};
+  }, async () => ({contract_version: "bos-identity-mcp/v2", context: {
+    context_handle: `bos_ctx_v2_${(++contexts === 1 ? "a" : "b").repeat(64)}`,
+    organization_name: "Example Organization", application_name: "Lead Director",
+    installation_name: "Primary", role_label: "Operator", is_default: true}}));
+  const result = await runJourneyRecovery(progress(), {wait: async () => {}, adapter});
+  assert.equal(result.body.status, "completed");
+  assert.equal(contexts, 2);
+  assert.deepEqual(requests.map(request => request.headers["X-BOS-Context-Handle"]),
+    ["a", "b"].map(value => `bos_ctx_v2_${value.repeat(64)}`));
+  assert.ok(requests.every(request => request.method === "GET" && request.body === undefined));
+  const response = progress();
+  for (const descriptor of [{contract_version: "bos-identity-mcp/v1"},
+    {contract_version: "bos-identity-mcp/v2", context: {context_handle: "invented"}}]) {
+    let calls = 0;
+    await assert.rejects(runJourneyRecovery(response, {wait: async () => {},
+      adapter: stateAdapter(async () => {calls++;}, async () => descriptor)}), /current BOS execution context is unavailable/);
+    assert.equal(calls, 0);
+  }
+  await assert.rejects(runJourneyRecovery(response, {wait: async () => {}, adapter,
+    contextHandle}), /existing BOS state adapter/);
+  assert.equal(requests.length, 2);
 });
