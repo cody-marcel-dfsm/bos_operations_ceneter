@@ -291,6 +291,9 @@ export function buildDiscoveredOperationRequest(contract, contextHandle, payload
   if (contract.execution.transport !== null && contract.execution.transport !== undefined) {
     throw new Error("journey_runtime operations are not direct HTTPS operations");
   }
+  if (contract.execution.context_header !== bosContextHeader) {
+    throw new Error(`operation contract must declare ${bosContextHeader}`);
+  }
   validateHref(contract.execution.uri, "operation contract.execution.uri");
   requireObject(contract.input_schema, "operation contract.input_schema");
 
@@ -300,13 +303,6 @@ export function buildDiscoveredOperationRequest(contract, contextHandle, payload
     href: contract.execution.uri,
     payload_schema: contract.input_schema
   };
-  const expandedExecution = Object.hasOwn(contract.execution, "context_header") ||
-    Object.hasOwn(contract.execution, "transport");
-  if (!expandedExecution) {
-    return arguments.length >= 2
-      ? buildActionRequest(action, contextHandle)
-      : buildActionRequest(action);
-  }
   const request = arguments.length >= 3
     ? buildActionRequest(action, payload)
     : buildActionRequest(action);

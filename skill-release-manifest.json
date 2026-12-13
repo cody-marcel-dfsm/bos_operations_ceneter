@@ -1,18 +1,18 @@
 {
   "package": "bos-operations-center",
-  "release": "0.0.255",
+  "release": "0.0.256",
   "skills": {
     "ada": {
-      "version": "0.0.24",
+      "version": "0.0.25",
       "requires": {
-        "bos-app-discovery": "0.0.23",
-        "bos-mcp-client": "0.0.20",
-        "bos-workflow-orchestrator": "0.0.28"
+        "bos-app-discovery": "0.0.24",
+        "bos-mcp-client": "0.0.21",
+        "bos-workflow-orchestrator": "0.0.29"
       },
       "path": "source/platform/ada",
       "files": {
         "SKILL.md": {
-          "sha256": "e544587baaef736b8615de4ac94157050b86b59feead2efd9bd83e21f2d75a9c",
+          "sha256": "0a022af2bb0ac490aa338ea3d1afb399888f25dd9f8973f2447ad9294616d80e",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -57,19 +57,19 @@
         }
       },
       "effective": {
-        "bos": "c9657d7d91264599d77dcb5b5dc60d4c35b34fd2b6491ee90e7c0e1947cc7853"
+        "bos": "0456f57cc0135e26c9000c042ff8fc8907654a4dddfa93bc2f136c9a539eafd5"
       }
     },
     "agent-call-operations": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "education-center-service-routing": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "education-center-service-routing": "0.0.41"
       },
       "path": "source/capabilities/agent-call-operations",
       "files": {
         "SKILL.md": {
-          "sha256": "16bf308155cb7c5024b40940505d60134324fbf9b0e88aed0e6d517ea2f17a33",
+          "sha256": "a15f3d0de46bd457591457cda5d260735f5d14a83e4ac431d1ec1a4b5e2aee5e",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -82,16 +82,16 @@
         }
       },
       "effective": {
-        "education-center": "aa2f438973edad97a1b2e5c7ee7057f237006415d916748d166d23b8f6a52ed5"
+        "education-center": "cc5c22b2b386a881339ed359a9f0fa9fb41246ccd33a3f1706f742722cb0190e"
       }
     },
     "authentication-context-integrity": {
-      "version": "0.0.22",
+      "version": "0.0.23",
       "requires": {},
       "path": "source/platform/authentication-context-integrity",
       "files": {
         "SKILL.md": {
-          "sha256": "60c9048ec51ce3071d0d24326288c9333570d23d09668b7d09a51cf13cb71b48",
+          "sha256": "c64609d05c8cb4ef43a7c98231fc2673b805396a0e8dc3f2cabe3ceb7f6e8256",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -100,18 +100,18 @@
         }
       },
       "effective": {
-        "bos": "18f2d91a01cdfbb49d5b0c4378d9d137a42009557011e81ae07d3a69c8f4fa46"
+        "bos": "30512ea042c4f320e823fef0c26a25c8f81f44842c844aeabf1b82a9ba658efe"
       }
     },
     "bos-app-discovery": {
-      "version": "0.0.23",
+      "version": "0.0.24",
       "requires": {
-        "bos-mcp-client": "0.0.20"
+        "bos-mcp-client": "0.0.21"
       },
       "path": "source/platform/bos-app-discovery",
       "files": {
         "SKILL.md": {
-          "sha256": "5466089d9535f754c3c07451600bcd8e4eeeaa673f5b8222a17774790f737a02",
+          "sha256": "c82a5eee905b69081eda2eb26ab73be86d226c07aba37bee7d00f224caae121c",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -119,7 +119,7 @@
           "mode": 420
         },
         "references/discovery-contract.md": {
-          "sha256": "792e7ed5c6c208195cd5f0307156bf3aba590c03159889a24d32a5eb085424a9",
+          "sha256": "9a1a122ce2555bce19f274dffdc97b1223465270f9adc0d742499df3e68059c9",
           "mode": 420
         },
         "scripts/compare-schema-surfaces.mjs": {
@@ -140,16 +140,16 @@
         }
       },
       "effective": {
-        "bos": "5c49010e3d43250e4cb58402e1c080d14b1690231983f1f88e4dbec44fbd848d"
+        "bos": "88d1633d0a7a895c81a5f13b49fa63e8c9afbaec4b328273af6eb63f34591389"
       }
     },
     "bos-cache-maintenance": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/platform/bos-cache-maintenance",
       "files": {
         "SKILL.md": {
-          "sha256": "9c2272664459ddcdeaf0b63eecd2f8e9276311402277a8874ec46f0876e2ac06",
+          "sha256": "b62545b8957bc99f6c4d998151e63eaf8f5657f4a8e20c464741f34aa944c57e",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -162,19 +162,19 @@
         }
       },
       "effective": {
-        "bos": "e58d3be917b5424b806ec880550f3a268c8b911b930b583014a53f7921b9e80a"
+        "bos": "1364f77f6f419226a8912db5e5b73143ec3e5b4a108637bce3553c27eb2e020b"
       }
     },
     "bos-customer-initialization": {
-      "version": "0.0.27",
+      "version": "0.0.28",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-plugin-settings-initialization": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-plugin-settings-initialization": "0.0.41"
       },
       "path": "source/platform/bos-customer-initialization",
       "files": {
         "SKILL.md": {
-          "sha256": "046365b5849c739738506d7b34a660c5ee5915e82b20d7134ce76f60ca52a4a3",
+          "sha256": "b08ed1c0f5ecfb70b106655ee942d4d666ddd32632ccb43c17b17fe533255aaa",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -187,16 +187,16 @@
         }
       },
       "effective": {
-        "bos": "9d45e2f4c6127dbf507236edc19da5bfa4dd280a6a310ca25905c864d767feda"
+        "bos": "c3bf22c68e76f3dfc3c7067e171c7ab5ba669a3683ec5bc93de12b2880e885ed"
       }
     },
     "bos-external-dependency-adapter": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/platform/bos-external-dependency-adapter",
       "files": {
         "SKILL.md": {
-          "sha256": "6eeff5f1c69e59336463f47f3e2932089625feed52f77979b1e437163befe210",
+          "sha256": "ece02a3deda74a9b2d136c920433f2f437af8fa27506c10d322203405364b81f",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -204,7 +204,7 @@
           "mode": 420
         },
         "references/dependency-adapter.md": {
-          "sha256": "60874a4a27a27d0b4bcf844f52f018e96151459ea1f4a91901fa2c950845bbff",
+          "sha256": "82ef266d45798525f83180dce024e21749719b43ed869d5ead207da42e9e823c",
           "mode": 420
         },
         "scripts/binary-response.mjs": {
@@ -216,7 +216,7 @@
           "mode": 420
         },
         "scripts/external-dependency-adapter.mjs": {
-          "sha256": "a91baa04497a453432e23f6a34e3b878d665dc3f23f64f97217e1654a51707ae",
+          "sha256": "22113043516cfb78e19efd41df7cc08da1fc20a95d7eb1de312bb7851cd984a9",
           "mode": 420
         },
         "scripts/safe-execution-uri.mjs": {
@@ -233,19 +233,19 @@
         }
       },
       "effective": {
-        "bos": "6e0f6e156134cef02a2c113fb34bdab6607e4c977dcf47f14ebfb6c00af27947"
+        "bos": "f8ba4d8d3d08bde40f4f80afed44fc02b0483d041d982e7cb0e700d4382da0ef"
       }
     },
     "bos-google-review-outreach": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22"
       },
       "path": "source/capabilities/review-outreach",
       "files": {
         "SKILL.md": {
-          "sha256": "5ee28417cd5b50f9f546f704563e0acbc5aff1b6b0441efa012d7d0147427270",
+          "sha256": "7aa23d8822df42fccb34e4cfb85c1ce6e900fd2ee5567e4db54bc45680840be1",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -266,18 +266,18 @@
         }
       },
       "effective": {
-        "education-center": "b437f336fda5a888fdea7f2449d04fd320f6e3d6251952a0f7224b4c2234acf9"
+        "education-center": "ea23ce24653b9e64fd9a653d6f017c98174985f163d404335ddb299de2862825"
       }
     },
     "bos-guided-support": {
-      "version": "0.0.22",
+      "version": "0.0.23",
       "requires": {
-        "bos-mcp-client": "0.0.20"
+        "bos-mcp-client": "0.0.21"
       },
       "path": "source/platform/bos-guided-support",
       "files": {
         "SKILL.md": {
-          "sha256": "7a30fc4ede81c027121372f3bf4a2a4d29a34b2814356cc5636aa204e0977744",
+          "sha256": "633fc69eb79a0f0acb8104f7baa1f9ec78ec3de6dbeded65be867d34b976ecf4",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -302,18 +302,18 @@
         }
       },
       "effective": {
-        "bos": "992420fcd96966d3d2c349b45e363652d02e1719f002e1fd99e41e4d10db0a75"
+        "bos": "ee5ec46c5bac8324887a18dafd9c63709a9761b2b8315ff13c57316d3011712d"
       }
     },
     "bos-mcp-client": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {
-        "bos-external-dependency-adapter": "0.0.20"
+        "bos-external-dependency-adapter": "0.0.21"
       },
       "path": "source/platform/bos-mcp-client",
       "files": {
         "SKILL.md": {
-          "sha256": "00062ed4e6f66a6de1660866eaf361ea48d9774bec6421ff602ac71bfa2e1f15",
+          "sha256": "6e84b7fd64bb82c0dbf64c65d08862fb34241d9c925615b1cdac480f9d8c10b5",
           "mode": 420
         },
         "references/document-cache-protocol.md": {
@@ -329,7 +329,7 @@
           "mode": 420
         },
         "references/identity-context.md": {
-          "sha256": "327e68b94fb2518451f89cc8c3a914a9a8f75390cb6dd170d0be5836f6fae8db",
+          "sha256": "43b2229fa4f8affc65bfd5a37d24a590cc9807d200dd114fbcdc52be5a7fc282",
           "mode": 420
         },
         "references/journey-contract-cache-protocol.md": {
@@ -373,7 +373,7 @@
           "mode": 420
         },
         "scripts/customer-preferences.mjs": {
-          "sha256": "b73af5730c64d2dd335e1d32345ee22421e90684dd21bc8c08ac5c8db18a50da",
+          "sha256": "be3c68f6ff16226086aaf8de00e88e17f4f9d512322eda0c8a02dd78ed022033",
           "mode": 420
         },
         "scripts/logout.mjs": {
@@ -390,20 +390,20 @@
         }
       },
       "effective": {
-        "bos": "f0ac51033f42b74d957e76afb0f7c57dc05b8610661f14def47c6b860fdbea05",
-        "education-center": "f0ac51033f42b74d957e76afb0f7c57dc05b8610661f14def47c6b860fdbea05"
+        "bos": "9a86de122138166b091aa4f8ea644e402cfa2cf5d7580ef289d24e002cd1baa3",
+        "education-center": "9a86de122138166b091aa4f8ea644e402cfa2cf5d7580ef289d24e002cd1baa3"
       }
     },
     "bos-plugin-console": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-plugin-settings": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-plugin-settings": "0.0.41"
       },
       "path": "source/platform/bos-plugin-console",
       "files": {
         "SKILL.md": {
-          "sha256": "a68e1c127cbd5b313ce116cc36a6c5e98ea727dc4a7f6c4634a9e33935d72122",
+          "sha256": "e7c0ec70494fe930f03fb3fa55100c9ebd4a6c29e7c8adad364ac2228d40eeef",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -412,21 +412,21 @@
         }
       },
       "effective": {
-        "bos": "acba398102460592fbe248104bb8415e408ad9c44cfaa431e495248ab82a1841"
+        "bos": "bca4f0f647e65786b7e83b8f779b15567cf42843f6c9a3bd849cbf06dda1ea45"
       }
     },
     "bos-plugin-settings": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-plugin-console": "0.0.40",
-        "bos-plugin-settings-initialization": "0.0.40",
-        "submit-feedback": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-plugin-console": "0.0.41",
+        "bos-plugin-settings-initialization": "0.0.41",
+        "submit-feedback": "0.0.41"
       },
       "path": "source/platform/bos-plugin-settings",
       "files": {
         "SKILL.md": {
-          "sha256": "77985eb5c43cf732a0546b13eef44eee9f900f8df79e3844e3f28a58d712ba13",
+          "sha256": "bcd2437e30325760928974d1e52d15eb9b3e8a76f7d8ed0f41ea913409e2db54",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -439,21 +439,21 @@
         }
       },
       "effective": {
-        "bos": "1437530c4e08071e1acef3596333d646ca761aaae55255ca6cd151d654f8a532",
-        "education-center": "1437530c4e08071e1acef3596333d646ca761aaae55255ca6cd151d654f8a532"
+        "bos": "e9d68ef0c67c36d7a904bb582eae75ef2549e569543742c248d9464b4d51e246",
+        "education-center": "e9d68ef0c67c36d7a904bb582eae75ef2549e569543742c248d9464b4d51e246"
       }
     },
     "bos-plugin-settings-initialization": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-plugin-console": "0.0.40",
-        "bos-plugin-settings": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-plugin-console": "0.0.41",
+        "bos-plugin-settings": "0.0.41"
       },
       "path": "source/platform/bos-plugin-settings-initialization",
       "files": {
         "SKILL.md": {
-          "sha256": "b520a3695d28c3749d912a30da3a549b9d7f4a814cb08343c243820b267a938a",
+          "sha256": "89facbc3ebee1430a2a9f460ae09392f464fd3ddb725100b64bd5d07fe58afb8",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -466,17 +466,17 @@
         }
       },
       "effective": {
-        "bos": "331dc7e0a85cb159802cf5c42ade3f2ca8eb045058dcf6d455c79119839f4bf0",
-        "education-center": "3ffb0269d0a7ac23c0ff3f353aaecb9268f05377bf3aa5e6d3452f63cf151622"
+        "bos": "168c157a0303e3a19c007001b0c4e1e1ff54de56eab0c1ea6b67b229a1573a90",
+        "education-center": "21e236f83deab85f9d075bf844e6b853af3a2e38b75a316d4f355d975ae5016d"
       }
     },
     "bos-visual-output": {
-      "version": "0.0.21",
+      "version": "0.0.22",
       "requires": {},
       "path": "source/platform/bos-visual-output",
       "files": {
         "SKILL.md": {
-          "sha256": "e75ec549165963089d90b773fa6d16bda1bfd701751fc7f1c36b7b2303a69188",
+          "sha256": "1aeaf94ffb92c500da77f7666c2cfd3c29e7905a596cbb0b25a93d2c8d9e47f7",
           "mode": 420
         },
         "references/graph-rendering.md": {
@@ -489,20 +489,20 @@
         }
       },
       "effective": {
-        "bos": "c2a29651c72d8cbf5d45acece4eebe27f5acabb83308f031382b1e166cd335e4"
+        "bos": "e4505c6e637fdc020b4d1a5969910e7b846378bb40589610307d0c17f0aff777"
       }
     },
     "bos-workflow-orchestrator": {
-      "version": "0.0.28",
+      "version": "0.0.29",
       "requires": {
-        "bos-app-discovery": "0.0.23",
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21"
+        "bos-app-discovery": "0.0.24",
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22"
       },
       "path": "source/platform/bos-workflow-orchestrator",
       "files": {
         "SKILL.md": {
-          "sha256": "962d648be4a34477e0265864c83cc686bb9b3ae18f9bb74d7fbbcce6d6b1e127",
+          "sha256": "33ab84617b9d0241b637077226487605c961522b78ea1e2ef4d7a1ce46b1f7a2",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -510,7 +510,7 @@
           "mode": 420
         },
         "references/bosl-authoring.md": {
-          "sha256": "7ecc49bf9515dd00a7eae834a981a6b326a2b46648039db21b131e1ebc84999a",
+          "sha256": "42856cd3532be0e5aaf2d210c293c5d76323ffd1c50e9a1ed40aacf47bddd2e1",
           "mode": 420
         },
         "references/callback-journeys.md": {
@@ -518,7 +518,7 @@
           "mode": 420
         },
         "references/canonical-walkthrough.md": {
-          "sha256": "872e4551bb605c30feaa92359f223dfb02c41d1f720db99965e99cd373fa85d9",
+          "sha256": "69ef297f4db7ade6f3027a7bcefd31426ec0e7b76c18fd5fc1d8b4ef3b6aa5d5",
           "mode": 420
         },
         "references/client-instructions.md": {
@@ -530,7 +530,7 @@
           "mode": 420
         },
         "references/journey-lifecycle.md": {
-          "sha256": "1c76a9938ebae69e3794e10a857e51984cdf8cd39e6057443a7caf8c175c50df",
+          "sha256": "416e4c067b199e6841c3f09c6480d585569f2ef96d30b5a0905e093bf4de9169",
           "mode": 420
         },
         "references/journey-notifications.md": {
@@ -566,7 +566,7 @@
           "mode": 420
         },
         "scripts/journey-runtime-client.mjs": {
-          "sha256": "d770c6854020cac56b603b6452c39d0f8837459adda8c6bbe10e09075243bca7",
+          "sha256": "b26c920e39ed6b05619482dafd23b3cef46d1cfbdf1777f2b5777c5f736546ac",
           "mode": 420
         },
         "scripts/native-bosl-execution.mjs": {
@@ -595,18 +595,18 @@
         }
       },
       "effective": {
-        "bos": "c6ff861dbd3cfd88dcaf6bb1dabe88a6d52601700112ff716a55e371551713eb"
+        "bos": "7e2b32d2328bfb75b4659721cbb46e224074a801fa812713cad27a1a98460858"
       }
     },
     "build-sotu": {
-      "version": "0.0.5",
+      "version": "0.0.6",
       "requires": {
-        "bos-mcp-client": "0.0.20"
+        "bos-mcp-client": "0.0.21"
       },
       "path": "source/platform/build-sotu",
       "files": {
         "SKILL.md": {
-          "sha256": "dced5fc9edc9335fcc91db42493219119faa558590feede0f9f266e136428a9d",
+          "sha256": "8f4b97232ff2c2b6a8751e9fe7ca55a7ac00c29751519b9066064ed386592d36",
           "mode": 420
         },
         "scripts/build-sotu.cjs": {
@@ -615,19 +615,19 @@
         }
       },
       "effective": {
-        "bos": "59e5a20d10745d9bce2c52b707a41163a65a83e5e30fa845443d173dc3949cd1"
+        "bos": "62c1f904188cf32099470d6cac85425daffb9c379720ac2be3928174237a2b33"
       }
     },
     "camp-capacity-planning": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22"
       },
       "path": "source/verticals/education-center/camp-capacity-planning",
       "files": {
         "SKILL.md": {
-          "sha256": "f0c4a70efa2fa9fc7a3b0681b9892c9972b3064bd11bb18ccfcdbb7bcb2d7509",
+          "sha256": "58b2ad1f08f65092f40ebc9875c834f3e5963d08baf036bfa1e30a9049759da2",
           "mode": 420
         },
         "references/data-model.md": {
@@ -640,84 +640,84 @@
         }
       },
       "effective": {
-        "education-center": "699d0bf736063001e6059004730ad2dccdc503755609cd1880508a3d0777d115"
+        "education-center": "7016c30e0b28f599dc4c7901ee46babb3c7adfe231e30473e34717a322412258"
       }
     },
     "campaign-offer-marketing-sales": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {
-        "landing-page-copywriting": "0.0.20",
-        "meta-ads-conversion-optimization": "0.0.20"
+        "landing-page-copywriting": "0.0.21",
+        "meta-ads-conversion-optimization": "0.0.21"
       },
       "path": "source/capabilities/campaign-offer-marketing-sales",
       "files": {
         "SKILL.md": {
-          "sha256": "94f1b10a6d186509a013ea602993a3859e91563b948c0d4f51845d1345d88778",
+          "sha256": "81d31f166527286867a3bb57a77606a7d3b206db16fe1d53380ed6a2947062d0",
           "mode": 420
         }
       },
       "effective": {
-        "bos": "90270566b8729b56ef70b9a852855b9f208978cfb1f909b9b96fe9c0fd4bc40f"
+        "bos": "b4894493935a746b4360dd25f8c72d96d1b2c676ac5b73e69a8b3d17707c654b"
       }
     },
     "collision-call-audit-email": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/capabilities/collision-call-audit-email",
       "files": {
         "SKILL.md": {
-          "sha256": "954a3a26587d5cb1fea950d4446f01b599f81bf76f316aa1aeacf0e5622a31d5",
+          "sha256": "7f839da2301da7c17af2cd07a57584b2655c2382e0958378e28877e259613dcb",
           "mode": 420
         }
       },
       "effective": {
-        "bos": "69cf0aa28ca88a5073fce53f48feb7edc7e6d17565fbd754f08b16fe823ce15e"
+        "bos": "0a83a87b5aa1cf1fb70df6d940538f1f02984678c2f69a61e5cc68d3346fb8e9"
       }
     },
     "collision-repair-proposal-builder": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {
-        "corporate-counsel": "0.0.20"
+        "corporate-counsel": "0.0.21"
       },
       "path": "source/capabilities/collision-repair-proposal-builder",
       "files": {
         "SKILL.md": {
-          "sha256": "e1b17172d7aeb420fd2dbb538c5313131ad2f5c18579dfb959bcdf4d1455a0ed",
+          "sha256": "1f81ac734f596e3d97425f6fef6bd708afb4b357744b628adc43cff9a93ba133",
           "mode": 420
         }
       },
       "effective": {
-        "bos": "534de3232131845ea85a74cf13b30da21585951699549ed157ee15a29cd3603f"
+        "bos": "29483f0a201316a23534b8f8fa7e89e462011baa38151abbe5d62e9f5d8b3f6a"
       }
     },
     "corporate-counsel": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/capabilities/corporate-counsel",
       "files": {
         "SKILL.md": {
-          "sha256": "87a7daddaa148057b8cafb0cf0c30519930b391f58e8d12ffe1b40c6927ef7c0",
+          "sha256": "9029e2ffc92520320501c3471087b03884568ea07c20e203408810d542d92ee6",
           "mode": 420
         }
       },
       "effective": {
-        "bos": "1df8da02d01ecf8487688b372822f9b729cf545ff99b6255751e8180335322dc"
+        "bos": "0a564b866adb119d2f6bcc40feafba89f371d64e4bfb72513f8f6832fb79fdb0"
       }
     },
     "education-center-class-operations": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "camp-capacity-planning": "0.0.40",
-        "education-center-invoice-operations": "0.0.40",
-        "education-center-service-routing": "0.0.40",
-        "email-account-routing": "0.0.20"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "camp-capacity-planning": "0.0.41",
+        "education-center-invoice-operations": "0.0.41",
+        "education-center-service-routing": "0.0.41",
+        "email-account-routing": "0.0.21"
       },
       "path": "source/verticals/education-center/education-center-class-operations",
       "files": {
         "SKILL.md": {
-          "sha256": "e42a1a473c689ac4f603a51c39264d0cafd72f4d31a3edc054a4bc180893523b",
+          "sha256": "f0e909a2137f909c35dacc42fa626b2c5ff71e7785ac018a2d7c53f8d79c8f5c",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -730,18 +730,18 @@
         }
       },
       "effective": {
-        "education-center": "cee5d24e673ed332a307f2c8e3a53afd7199f59c66ad9d6c31873de359c84116"
+        "education-center": "9b1418b31e9d040b47344f528f02527addacc77c6ad57fb4e2a87c13e9927ad6"
       }
     },
     "education-center-customer-initialization": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {
-        "bos-mcp-client": "0.0.20"
+        "bos-mcp-client": "0.0.21"
       },
       "path": "source/verticals/education-center/education-center-customer-initialization",
       "files": {
         "SKILL.md": {
-          "sha256": "3109d416d72090501477a72f97b174bd86060d0d1fb4f77bce873272becb6966",
+          "sha256": "5810ddd9cb250a5f38a9a2f820a7e2ad16e700ba606868a1aef384fac16ca17d",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -749,29 +749,29 @@
           "mode": 420
         },
         "scripts/customer-settings.mjs": {
-          "sha256": "ae425652e5b142b1ead9b05dfb772b551cfaa8d102467b88f8dfb92bd0f1049a",
+          "sha256": "90e4c0526bd873837431b04c82411663d21c7f82803efb948b16fa8f3f0763d2",
           "mode": 420
         }
       },
       "effective": {
-        "education-center": "4b841a3d1e50d063bf1f65ece170a1acd3cf9677f077673261b9dd0651745171"
+        "education-center": "4c37e4415e8cc25ec738c95678cd02ed10e8af3be3828f8233f12d2ad618e87c"
       }
     },
     "education-center-director-daily-planner": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "education-center-class-operations": "0.0.40",
-        "education-center-customer-initialization": "0.0.20",
-        "education-center-service-routing": "0.0.40",
-        "education-center-student-operations": "0.0.40",
-        "email-account-routing": "0.0.20"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "education-center-class-operations": "0.0.41",
+        "education-center-customer-initialization": "0.0.21",
+        "education-center-service-routing": "0.0.41",
+        "education-center-student-operations": "0.0.41",
+        "email-account-routing": "0.0.21"
       },
       "path": "source/verticals/education-center/education-center-director-daily-planner",
       "files": {
         "SKILL.md": {
-          "sha256": "f10d9117c4d086d89403d1569f959e11a476fc63605d518468e5d5f0399eb1b5",
+          "sha256": "876a58cdca0c6f1c353b4b38195d8fea3d96c6e581555a8d6a03a871032cb3b8",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -808,20 +808,20 @@
         }
       },
       "effective": {
-        "education-center": "e32c40f03f581cd4279c25b309b71bb15ad1ff557b8d046380f031d4bd39f68f"
+        "education-center": "5bcb806204123374c578fee5230f063bbedb64fbcada33e9665e4c7b6ff0b306"
       }
     },
     "education-center-instructor-operations": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "education-center-service-routing": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "education-center-service-routing": "0.0.41"
       },
       "path": "source/verticals/education-center/education-center-instructor-operations",
       "files": {
         "SKILL.md": {
-          "sha256": "5bedbdf47641467c20becdee83dbf0691785bdd5be6af046fd94a829016d8b04",
+          "sha256": "2afc359c9d5edffaa317473605f6a6ff7a72bee8840763a2e0c10f7bbd262dae",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -830,22 +830,22 @@
         }
       },
       "effective": {
-        "education-center": "87e96c73fcb3e4242b84758af0d0889888023545b741432f7c8e21ccdfc9348d"
+        "education-center": "40cc78dc3b0c43235e7575a31af29ac529cf417e732a290bb0371e5fc346099f"
       }
     },
     "education-center-invoice-operations": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "education-center-class-operations": "0.0.40",
-        "education-center-customer-initialization": "0.0.20",
-        "education-center-service-routing": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "education-center-class-operations": "0.0.41",
+        "education-center-customer-initialization": "0.0.21",
+        "education-center-service-routing": "0.0.41"
       },
       "path": "source/verticals/education-center/education-center-invoice-operations",
       "files": {
         "SKILL.md": {
-          "sha256": "8e5e6874b6e0fd8d8846f8239619aef836c157662d9a80c0676dcbb0ae205d81",
+          "sha256": "8ce1bd87cc55af926023f1ef49beb942ca1ec1c0dfcb7721c1d9099e73156922",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -870,20 +870,20 @@
         }
       },
       "effective": {
-        "education-center": "d1cd95364c69d76a60a64e2340dadad32a87010170ba3d1107e618b0c688a714"
+        "education-center": "20620af9eee56e985ea4664696ce6465f2b161ec6f1ed11cbac0488ca5f152f7"
       }
     },
     "education-center-paid-attribution-operations": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "education-center-service-routing": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "education-center-service-routing": "0.0.41"
       },
       "path": "source/verticals/education-center/education-center-paid-attribution-operations",
       "files": {
         "SKILL.md": {
-          "sha256": "b625508d15e1d8545121f6d0ccf96e735d3d3aefd7ae69f02326be8dda5440e6",
+          "sha256": "979eb9cfe4d81487e4451a2173a296020ae60cc4ab7e5db1b44a8712310ae482",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -900,22 +900,22 @@
         }
       },
       "effective": {
-        "education-center": "253b0ef7936398602e9062b991a569128b202f8ec29b202b99a76d983b8035b4"
+        "education-center": "ac7ab4798b423aa1c1251b2927a67bfe8056b472298e5811edc1f336fce1bc75"
       }
     },
     "education-center-parent-communications": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-google-review-outreach": "0.0.40",
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "education-center-service-routing": "0.0.40",
-        "email-account-routing": "0.0.20"
+        "bos-google-review-outreach": "0.0.41",
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "education-center-service-routing": "0.0.41",
+        "email-account-routing": "0.0.21"
       },
       "path": "source/verticals/education-center/education-center-parent-communications",
       "files": {
         "SKILL.md": {
-          "sha256": "be682082f5b19779fd65c5121019bb000ca3cc777bf6a3262a1dd04cad887ad2",
+          "sha256": "eb61fc4ea508c149128130d668ae310682e236b92370ce390a3e8443a006c6aa",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -924,22 +924,22 @@
         }
       },
       "effective": {
-        "education-center": "bac9e89327c6441dc00e3be9c37dcb60130d54490590e6ba504f664ae3611d35"
+        "education-center": "fbbacc6afc26e0399e38e795acef55cc6618b2ebfbce3872698d1fc9b685da41"
       }
     },
     "education-center-service-routing": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "bos-workflow-orchestrator": "0.0.28",
-        "education-center-customer-initialization": "0.0.20",
-        "email-account-routing": "0.0.20"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "bos-workflow-orchestrator": "0.0.29",
+        "education-center-customer-initialization": "0.0.21",
+        "email-account-routing": "0.0.21"
       },
       "path": "source/verticals/education-center/education-center-service-routing",
       "files": {
         "SKILL.md": {
-          "sha256": "a57add346d5aa0a023edb624db63fa4743bf7891791b90fe1c9e9804fec2ad92",
+          "sha256": "80e506bc84345f53d4aed5438f281211bdd58fd00d2934f74b5182b131fb5cba",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -948,19 +948,19 @@
         }
       },
       "effective": {
-        "education-center": "f226ca54dbc96f1e97ac7b1c79a7ee690e7bc0dd901a5e7f8049b71dce2ce341"
+        "education-center": "65867ce9f8f18fe3e552085a167c60e9ba7db2f1cf2e489fca56fd1f10589ccf"
       }
     },
     "education-center-student-operations": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "education-center-service-routing": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "education-center-service-routing": "0.0.41"
       },
       "path": "source/verticals/education-center/education-center-student-operations",
       "files": {
         "SKILL.md": {
-          "sha256": "20160b9f0707c731faae3049cf3564e926b42180297a5373cfd69f406b42ac79",
+          "sha256": "0ed1df17a461848ee4299fad7dd1b5ad5a6f57ef86d75c430405f1b232e0b854",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -969,20 +969,20 @@
         }
       },
       "effective": {
-        "education-center": "432586655e3397d56e295ade33dc21b701d8d3847478b3e4f03e96012f1c2740"
+        "education-center": "d5fb580682b01eba72f529904e96ea5a716119344c426b1f0c3ba1394ecbde32"
       }
     },
     "education-center-trial-reconciliation": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-visual-output": "0.0.21",
-        "education-center-service-routing": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "bos-visual-output": "0.0.22",
+        "education-center-service-routing": "0.0.41"
       },
       "path": "source/verticals/education-center/education-center-trial-reconciliation",
       "files": {
         "SKILL.md": {
-          "sha256": "ff8b5600e3bd8e61f8399d8740a7b0a3bb710d4681a41321089b1cd3f3ee3b27",
+          "sha256": "60e4589cf7a3f1c781e74d14f7e0ae7ffd0190c5b9b27fe862f764f254fa5db4",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -991,32 +991,32 @@
         }
       },
       "effective": {
-        "education-center": "0a0b5d71cfac6747da68068aff3a12b9fcecdacd52edb3efe07b05ed7bfa295e"
+        "education-center": "7dda14b54c48907ca1dd104042e7c76fc6418138379fe583e349f637d74368a3"
       }
     },
     "email-account-routing": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/capabilities/email-account-routing",
       "files": {
         "SKILL.md": {
-          "sha256": "b0c06ae56123fce1f4a229d05d211fbaf5f78160dc725b5f9b685705bb074edd",
+          "sha256": "c040d3e2cd60839bd7f0b62122f628d3329241737f2e7eb4091c412014133385",
           "mode": 420
         }
       },
       "effective": {
-        "bos": "122ca0232e39acda1ed690848681fa4f5ca244ef10630bc295ea00a7df492bfd"
+        "bos": "10618cd9082e6cb5c39033d961af40d923e28ab95876c6527f7533f0f5a91aa4"
       }
     },
     "feedback-next": {
-      "version": "0.0.6",
+      "version": "0.0.7",
       "requires": {
-        "bos-mcp-client": "0.0.20"
+        "bos-mcp-client": "0.0.21"
       },
       "path": "source/platform/feedback-next",
       "files": {
         "SKILL.md": {
-          "sha256": "692e960e70ff6d2fa72dad23c633b15170b676921366fc3f4b68a0ca553eb1be",
+          "sha256": "c4b7924e2c2b9d116f1bdb0941e321699c9f95c1e7adac640fbfc59f76b4e587",
           "mode": 420
         },
         "scripts/feedback-next.cjs": {
@@ -1025,16 +1025,16 @@
         }
       },
       "effective": {
-        "bos": "e14870f4f683ba63125870b3115644d3268dcf9aea0d0167c54a7ac5a35dad84"
+        "bos": "0bb17cb63a6e77129213d16f577e5f06fe614bbaae636ab54e08d4ecbc790a90"
       }
     },
     "implementation": {
-      "version": "0.0.23",
+      "version": "0.0.24",
       "requires": {},
       "path": "source/platform/implementation",
       "files": {
         "SKILL.md": {
-          "sha256": "8e5bc3964f4f65214c19d419acb29391aec53bda25eb1e0deb3522ea272f196e",
+          "sha256": "3d5e15228254aba5a0473d7eaa7719a377e21c597545794aad738bebbeb94ba1",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1043,16 +1043,16 @@
         }
       },
       "effective": {
-        "bos": "ae3002121ceb8e3f27bf60bd558372e9c9f954d0497da49a3543294154bbfb48"
+        "bos": "5581b872908c0fc64b6d4baa832f35516468073c5b57e4ad557adecb46d4bd87"
       }
     },
     "landing-page-copywriting": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/capabilities/landing-page-copywriting",
       "files": {
         "SKILL.md": {
-          "sha256": "1a9b8f98db6b98c16dc6b0cc08dff2f7b4f0e3251c426e0958477302de415d8e",
+          "sha256": "93eb7b2c8594dde5d6973433ba5198624dfe181be149175d94748c6d99433903",
           "mode": 420
         },
         "references/life-force-8.md": {
@@ -1069,18 +1069,18 @@
         }
       },
       "effective": {
-        "bos": "35cd962b3a35634cc2ad3c4036d8721a802e675e3437eaad9b7f3c1733500f97"
+        "bos": "3ef1da8aaf1ff02f9c351d2d19f39795bb5ff95b604b71bc4e3bf6fefbd0cc36"
       }
     },
     "local-school-market-research": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "marketing-analysis": "0.0.20"
+        "marketing-analysis": "0.0.21"
       },
       "path": "source/verticals/education-center/local-school-market-research",
       "files": {
         "SKILL.md": {
-          "sha256": "8d5e5a1d8e71f6e8a5714f0b978f781f5bf3af103630b39aa605af85bc880fac",
+          "sha256": "2e892bddc03ab5c9f18ffa18033b9eaae7ac58503f022558186a61a38c67215e",
           "mode": 420
         },
         "references/research-fields.md": {
@@ -1089,16 +1089,16 @@
         }
       },
       "effective": {
-        "education-center": "9f998409e9b7066f5a9ab2761374583034260a1843c98f120be84fc2667943a8"
+        "education-center": "724893bd90239a966774ae6b6975200396061d400b7c8afadeef5554d11526b2"
       }
     },
     "manage-customer-extension": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {},
       "path": "source/platform/manage-customer-extension",
       "files": {
         "SKILL.md": {
-          "sha256": "51d29349f037b40ef0dc46249a32dd88780e9620d7fa592002a358a1d7c4aa09",
+          "sha256": "70dfa988d692358439c446040e8bc3bf27de43ccb2b18e6cdad5d8bc0905abf7",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1111,19 +1111,19 @@
         }
       },
       "effective": {
-        "bos": "8af4955e11481872e6759679ee5c65575fcf8f6b7d52550a2400c30c7483c9e7",
-        "education-center": "d328e265fccde8863aade900b37d1b5856fe2480f56a711a59ea3d82b6d9e199"
+        "bos": "fdfb97eaf4cd84a5ac716507963b064673da24f71024b97cb15fee183f605e2d",
+        "education-center": "26b26ba17c4cbe5797454cc6ff1a623d41d120f7a49847390f3409eec40b77aa"
       }
     },
     "marketing-analysis": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {
-        "email-account-routing": "0.0.20"
+        "email-account-routing": "0.0.21"
       },
       "path": "source/capabilities/marketing-analysis",
       "files": {
         "SKILL.md": {
-          "sha256": "1c0143efcecc137f1406e7a7012bc50671abfa74fb8b7cf37f4f3f8516b0fde6",
+          "sha256": "bf830354221fa410e77dfebf83f4eb4674955b72b06db05a4e41cb28cc2214ec",
           "mode": 420
         },
         "scripts/inventory_campaign.py": {
@@ -1136,16 +1136,16 @@
         }
       },
       "effective": {
-        "bos": "d3452b2560daaf9fda150bc35cb2382f4d35d353474c88b9e72ba9187d2d944b"
+        "bos": "14adedc4b15301c04b5e38f09f66517b843e91c7029c7a06dd0ff495db156fd7"
       }
     },
     "meta-ads-conversion-optimization": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/capabilities/meta-ads-conversion-optimization",
       "files": {
         "SKILL.md": {
-          "sha256": "3c0edfc988f82d926a9c5b66f12e784207a4af89c6fe0210688794f4f34cd847",
+          "sha256": "4b3aed589e2677a8efdebdf9b5f830a17cf48ae471c3718700f7f8127a702f3a",
           "mode": 420
         },
         "references/conversion-playbook.md": {
@@ -1154,16 +1154,16 @@
         }
       },
       "effective": {
-        "bos": "c8400a481ae28357a41d295564812220db177e3ef70f086b4ff855c50a050727"
+        "bos": "2492eccc185c50546ac1c80a55708b8bee765708ee5ccb0ae45158e5b4313641"
       }
     },
     "openai-plugin-publishing": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/platform/openai-plugin-publishing",
       "files": {
         "SKILL.md": {
-          "sha256": "5fbf576435c6eaa33527c519ca7b6c491b2003f77dfb4583ed93dd1f38e784fb",
+          "sha256": "517bc6ec41bbb3eb2f1e5c1dad1a4aff4fa6102d54b9a6f01424d437f46bfa90",
           "mode": 420
         },
         "references/submission-requirements.md": {
@@ -1172,30 +1172,30 @@
         }
       },
       "effective": {
-        "bos": "192c80f88902bc5550c18ed4d4a05c330c91820cde68b6e9ca7472baec718856"
+        "bos": "040048bbf84b53f14fed6b24001d20cc41186d6c593d2a2c19fc18da1d0a8532"
       }
     },
     "partnership-proposal-builder": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {},
       "path": "source/verticals/education-center/partnership-proposal-builder",
       "files": {
         "SKILL.md": {
-          "sha256": "9b917804c227837837dd9347015c8991e041aa9781238db5b639d9b48c456bf4",
+          "sha256": "16fe011e4a7c83cc69bad1a2751ae956c6994731432911cf4c29633e4ba460a7",
           "mode": 420
         }
       },
       "effective": {
-        "education-center": "b2af3e86d8974c90003bca51ae0fae7dedc2bdcff8725284dc3cc45f3e01608e"
+        "education-center": "f7141cdab2d3b008cd322b406518e06d90ef26fd214892f847abfa5c247d32f7"
       }
     },
     "planning": {
-      "version": "0.0.21",
+      "version": "0.0.22",
       "requires": {},
       "path": "source/platform/planning",
       "files": {
         "SKILL.md": {
-          "sha256": "3f2c061e1169ddf2edcce9be579f73e38b333171a049cdd7c4914155b1f009e6",
+          "sha256": "07709bad43999bbc71c39934aed0120202efe256742948c397037279fd567d2f",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1204,16 +1204,16 @@
         }
       },
       "effective": {
-        "bos": "c1a9712e15fa4a213834acb1702321ea3b3476beffb27a9deeaf0017313424fb"
+        "bos": "c64818b5f8fb62c552554db85ebf27ee249890b71ecc5dc71fb26a5dba915454"
       }
     },
     "po-go-boundary-enforcement": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {},
       "path": "source/platform/po-go-boundary-enforcement",
       "files": {
         "SKILL.md": {
-          "sha256": "3e085ac75a736ef02362e5186eee9dc3f133f2db6a82628739609824271b7ec7",
+          "sha256": "9b7dfebf4e8ccd8f927cb440a8433dba5bed205f9beda324d656c5a8cefbb296",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1222,16 +1222,16 @@
         }
       },
       "effective": {
-        "bos": "e0240ad147d3d648ab32695d7c7eac0702a6e23308075ca56e66aa0b21be4082"
+        "bos": "4b24774424f14d12d48666cd3cbf27a58c0d146482fc59bb7948f3ff3119a3a2"
       }
     },
     "review": {
-      "version": "0.0.21",
+      "version": "0.0.22",
       "requires": {},
       "path": "source/platform/review",
       "files": {
         "SKILL.md": {
-          "sha256": "8f58a2ea4b2fd65ac68e31e4e6203abb647d659fea10e5a00566539a2515f5f9",
+          "sha256": "9f396145b56553f891fe38921fa2b4fc726a71a7c7a8849eff61950b48040e30",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1240,19 +1240,19 @@
         }
       },
       "effective": {
-        "bos": "97cdd11bed6f531de4bfba5a54f4c84d1029ffeeb5b95d6131e6d459d273cb33"
+        "bos": "565e191b1131f78f44eccd02862d9965324aafd79c0c97c19ae4bbe8215b5324"
       }
     },
     "sendgrid-campaign-operations": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "education-center-service-routing": "0.0.40"
+        "bos-mcp-client": "0.0.21",
+        "education-center-service-routing": "0.0.41"
       },
       "path": "source/capabilities/sendgrid-campaign-operations",
       "files": {
         "SKILL.md": {
-          "sha256": "9f4c2e487c2b0db101b4c74a1dfa1b590789eabc8c3e1678f565fd47a66c11e6",
+          "sha256": "160d0e1568128509d2a89b9aea33bdf5624ff850fb2e06876b4de6f4434e98b7",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1273,34 +1273,34 @@
         }
       },
       "effective": {
-        "education-center": "d6425d4229f013bdc4570a380dd5071786afa1c56187a05687faaad9c573f9dd"
+        "education-center": "e85677c5086fcc3e8e05479133b1f65857ef2a99fc964d6bb770a3dd8ab25343"
       }
     },
     "sendgrid-campaigns": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {
-        "marketing-analysis": "0.0.20"
+        "marketing-analysis": "0.0.21"
       },
       "path": "source/capabilities/sendgrid-campaigns",
       "files": {
         "SKILL.md": {
-          "sha256": "e14b10685327f28c1920cfa7a466685697c7df2d82fb836e46082b7f9506cbb8",
+          "sha256": "cd49941dd9b69e9a735266a7aeec4ab0904959102de79c858071ea8edd9f9068",
           "mode": 420
         }
       },
       "effective": {
-        "bos": "1dd39473e0b11ecf47df9675dfef1718f6a7cefdcc850764bd14b26d4f92a3bc"
+        "bos": "426d03346d0e6b319213d3a018cde3ec4642e8343fe0eb95851a8ed3e416035e"
       }
     },
     "seo-improvement-loop": {
-      "version": "0.0.21",
+      "version": "0.0.22",
       "requires": {
-        "review": "0.0.21"
+        "review": "0.0.22"
       },
       "path": "source/capabilities/seo-improvement-loop",
       "files": {
         "SKILL.md": {
-          "sha256": "537d6792b187acc3ac3c0080f5a76485241709630209651fc959984289a78db5",
+          "sha256": "f2ba26e046aa4393b38e715d0d8b97ab7b95ced70c8eef5c2adab62ec5a1673a",
           "mode": 420
         },
         "references/action-playbook.md": {
@@ -1325,20 +1325,20 @@
         }
       },
       "effective": {
-        "bos": "6b55c80cb5ced990f5277f6410b394b7bf882c58cf2e597dd6529b92557ffabf"
+        "bos": "9e41af842cb9a0e99c068e4506f3dd57e5bf64dabed8c4f9333d1592ee8e1db3"
       }
     },
     "submit-feedback": {
-      "version": "0.0.40",
+      "version": "0.0.41",
       "requires": {
-        "bos-mcp-client": "0.0.20",
-        "bos-workflow-orchestrator": "0.0.28",
-        "feedback-next": "0.0.6"
+        "bos-mcp-client": "0.0.21",
+        "bos-workflow-orchestrator": "0.0.29",
+        "feedback-next": "0.0.7"
       },
       "path": "source/platform/submit-feedback",
       "files": {
         "SKILL.md": {
-          "sha256": "228ffb82b2233b8213e6fec34fad5607f17af2fc1419fc326dd730f4d4acd69e",
+          "sha256": "349989bc6b5fc7dc0dabd134e9bb54e41406be01e1e760da88c188b52cebb27e",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1346,7 +1346,7 @@
           "mode": 420
         },
         "references/feedback-contract.md": {
-          "sha256": "3f6fff599935fc755deefd1c5cf9c8f67432b7de706dd9146648157d0d6c10db",
+          "sha256": "14d421f1eb1295607919a11cf956ef20a6244874edc3294f883ecf51bbf70feb",
           "mode": 420
         },
         "references/item-discussion.md": {
@@ -1358,7 +1358,7 @@
           "mode": 420
         },
         "scripts/feedback-lifecycle.mjs": {
-          "sha256": "a795cef142218c54d85deb71ea593215eed330b30f948530aaec906bb9956703",
+          "sha256": "bb525ccf3fdfb1b57dc7258ac640f5c829651f093dc3cfb65e750b6c7b169114",
           "mode": 420
         },
         "scripts/item-discussion.mjs": {
@@ -1367,8 +1367,8 @@
         }
       },
       "effective": {
-        "bos": "c941e4f0de8f887196fea0d7dfb0bbf2c5a258f73958641dbad44e0b9c31a426",
-        "education-center": "23423afe2ac9f815b9d46f4342d46d6ac01cb870a2d3172039eab58b0811bc76"
+        "bos": "991abbc9f3347aedf38f0d72c7c3074437d1ab2683c32df909eae6d5ca999f09",
+        "education-center": "b8a62d6a76534289cdb075a95a5d00e1071993ee8ef4565d621e5105b8e1be0d"
       }
     },
     "video-ad-briefing": {
@@ -1388,14 +1388,14 @@
       "effective": {}
     },
     "video-ad-drive-delivery": {
-      "version": "0.0.20",
+      "version": "0.0.21",
       "requires": {
-        "bos-mcp-client": "0.0.20"
+        "bos-mcp-client": "0.0.21"
       },
       "path": "source/capabilities/video-ad-drive-delivery",
       "files": {
         "SKILL.md": {
-          "sha256": "a2492ce46afb0f7db5aaf18d865bce3d7390cbc5ab37e51e0b3522985ea60dc3",
+          "sha256": "efd19e6cedbeede98a039b0e989b8e76634824e16e2c1f0e81838bb364646fb7",
           "mode": 420
         },
         "agents/openai.yaml": {
@@ -1406,14 +1406,14 @@
       "effective": {}
     },
     "video-ad-generation": {
-      "version": "0.0.21",
+      "version": "0.0.22",
       "requires": {
-        "bos-mcp-client": "0.0.20"
+        "bos-mcp-client": "0.0.21"
       },
       "path": "source/capabilities/video-ad-generation",
       "files": {
         "SKILL.md": {
-          "sha256": "2131e9155f86e0c0b89b553501873e4f5aab76e1075c2c2b63cdf51c9ab40f77",
+          "sha256": "7c131c300b5a4ce70c840f0a559ec6819ec7187ce8922f9d8788122a5c805c0d",
           "mode": 420
         },
         "agents/openai.yaml": {

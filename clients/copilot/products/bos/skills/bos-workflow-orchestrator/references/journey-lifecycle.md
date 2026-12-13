@@ -13,7 +13,8 @@ For an identity-v2 BOS context, invoke every returned `start`, `complete`,
 only `X-BOS-Context-Handle`; the action envelope, payload, cache, dependent
 product, and presentation never receive or store the handle. Registration uses
 the same current handle through its discovered deterministic HTTPS contract.
-Legacy/v1 actions remain header-free through `buildActionRequest`.
+`buildActionRequest` is a pure formatter. HTTP execution always goes through
+the current context-binding adapter.
 When the host supplies no authenticated HTTPS and the selected context freshly
 advertises the native BOSL execution tools, invoke registration and each
 returned action through `scripts/native-bosl-execution.mjs` instead:

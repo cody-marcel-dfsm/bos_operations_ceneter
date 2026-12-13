@@ -14,10 +14,9 @@ Construct the adapter with:
   authentication handoff;
 - `hostTransport.waitForAuthentication(message)` when the host reports an
 active authentication action that must finish; and
-- `contextProvider.getCurrentContext()` for either
+- `contextProvider.getCurrentContext()` for
   `{ contract_version: "bos-identity-mcp/v2", context }` with the freshly
-  selected safe public context, or the explicit
-  `{ contract_version: "bos-identity-mcp/v1" }` legacy marker; and
+  selected closed safe public context; and
 - `contextProvider.getExecutionContextHeader()` for the static
   `execution.context_header` name published by the selected Describe contract.
 
@@ -63,8 +62,8 @@ operation with the published
 `input_schema`. `GET` is bodyless; every other advertised HTTPS method requires
 that payload. It obtains a fresh identity-v2 context internally, invokes the
 advertised method and origin-relative URI through the existing host transport,
-and returns a sanitized response. Legacy identity-v1 execution remains
-header-free. Authentication recovery uses the same single bounded BOS-owned
+and returns a sanitized response. Unsupported context contracts fail before
+transport. Authentication recovery uses the same single bounded BOS-owned
 cycle as returned actions.
 
 For a declared binary response, the existing transport result is
@@ -103,10 +102,8 @@ returned-action methods.
 The dependency-facing product supplies the exact origin-relative returned
 action and only the
 payload declared by `payload_schema`. At invocation the adapter reads a fresh
-context. An identity-v2 context causes the adapter to add
-the discovered `X-BOS-Context-Handle` name and current opaque value inside the
-host request. A legacy/v1 context causes no
-context header. The header and value never enter the returned action, payload,
+context. The adapter adds the discovered `X-BOS-Context-Handle` name and current
+opaque value inside every host request. The header and value never enter the returned action, payload,
 dependent-product cache, or public response.
 
 For `payload_schema: null`, omit the caller payload. The adapter internally

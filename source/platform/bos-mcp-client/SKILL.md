@@ -2,8 +2,8 @@
 name: bos-mcp-client
 description: Use first for every BOS API or connected-data request, including feedback reads. Resolve bos_get_context from the live host tool catalog and allow bounded tool startup before diagnosing missing access; then use the existing authenticated connection. Also handles BOS discovery, transport recovery, provider authorization and sign-out.
 metadata:
-  version: "0.0.20"
-  requires: "{\"bos-external-dependency-adapter\":\"0.0.20\"}"
+  version: "0.0.21"
+  requires: "{\"bos-external-dependency-adapter\":\"0.0.21\"}"
 ---
 
 
@@ -243,8 +243,8 @@ execution, or journey state.
 The same identity-v2 binding applies to raw BOSL registration and every
 server-returned journey `start`, `complete`, `step`, `failed`, and `state`
 HTTP action. Use the packaged journey transport adapter so dependent products
-never receive the handle and action payloads remain unchanged. Legacy/v1
-actions remain header-free.
+never receive the handle and action payloads remain unchanged. Every request
+uses the current validated context and declared static context header.
 
 Use current server-returned operations and app contracts through their supported
 transport. Keep app endpoints, graph identities, service names, and API operation

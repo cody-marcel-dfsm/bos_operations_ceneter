@@ -1,4 +1,4 @@
-# BOS identity context compatibility — v1
+# BOS identity context
 
 ## One BOS identity; OAuth and identity-key parity
 
@@ -21,11 +21,11 @@ malformed or denied authority retains its existing fail-closed behavior.
 Credentials remain with the host; no skill reads or transfers them.
 
 
-This versioned compatibility branch applies only when live `bos_get_context`
-returns `contract_version: bos-identity-mcp/v2` and the host exposes
-`bos_list_context_tools` and `bos_execute`. It takes precedence over legacy
-single-grant wording in domain and control-plane workflows. Legacy discovery
-retains its exact grant boundary and never gains multi-context authority.
+The current operating contract is `bos-identity-mcp/v2`. Validate that closed
+contract before selecting or executing a context through `bos_list_context_tools`
+and `bos_execute`. Restricted grants retain their exact stored ceilings under
+the same server enforcement. Unsupported discovery is reported with its actual
+contract; it creates no second execution method or new authentication flow.
 
 ## Setup and customer defaults
 
@@ -38,9 +38,8 @@ outside managed plugin caches. Read the calling plugin's file with `read
 `default_context` matching preferences:
 `organization_name`, optional `installation_name`, and optional `role_label`.
 Each value matches the corresponding safe label in fresh discovery as intent
-only. The reader converts an existing inert `role_code` preference to
-`role_label` in memory for upgrade compatibility, leaves the existing file
-untouched, and still requires an exact fresh label match before use.
+only. The reader accepts the canonical plugin schema and `role_label` fields;
+confirmed canonical preferences remain unchanged across updates.
 No setting grants access, and account changes require fresh authorized matching.
 Never read another plugin's default, fall back to it, or copy it as a substitute.
 An explicit task-scoped selection replaces the calling plugin's saved fields for
@@ -70,17 +69,11 @@ Control-plane status may use an explicit request without initializing unrelated
 product fields. If persistence is unavailable, retain the explicit scope for the
 current request and report that saving the default remains incomplete.
 
-For the `bos` plugin only, the reader also accepts the previously confirmed
-shared `bos.customer-preferences/v1` file and `bos-client-preferences/v1` file
-when the new BOS plugin file is absent. It reads the historical platform-native
-`ai.dfsm.bos/client-preferences/v1/preferences.json` path (Windows:
-`DFSM/BOS/client-preferences/v1/preferences.json`) or its absolute
-`BOS_CLIENT_PREFERENCES_DIR` override. It converts only the confirmed organization
-label in memory, leaves the legacy file untouched, and still requires fresh
-live authorized matching. Reuse that organization without asking again; resolve
-any remaining installation/role ambiguity separately. Invalid or unauthorized
-legacy values require repair and never trigger silent fallback. A dependent
-plugin never inherits either historical BOS default.
+Runtime reads use only the calling plugin's canonical preference file.
+Historical preference files remain inert. A finite upgrade migration, when
+needed, verifies previously confirmed facts against fresh authorized labels and
+writes the canonical namespace once; existing canonical preferences take
+precedence. Credentials and authority handles never enter a preference file.
 
 ## Resolve and execute
 
@@ -157,8 +150,8 @@ plugin never inherits either historical BOS default.
    contract. Apply step 6's deterministic HTTP binding to raw BOSL registration
    and to every returned journey `start`, `complete`, `step`, `failed`, and
    `state` action. Returned actions carry no context field; the BOS transport
-   adapter binds the fresh handle only while invoking them. Preserve
-   header-free behavior for legacy/v1 actions.
+   adapter binds the fresh handle only while invoking them. Every HTTP action
+   requires the current closed context and exact published context header.
    Owner-directed native BOSL execution exception (2026-11-19): when the host
    supplies no authenticated HTTPS on the BOS connection, use these exact tools
    only when the fresh `bos_list_context_tools` response for the selected

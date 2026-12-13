@@ -2,8 +2,8 @@
 name: bos-workflow-orchestrator
 description: Explain, compose, or operate governed deterministic workflows across the user's installed BOS service mesh, including ad hoc dynamic workflows created for the current objective. Use for multi-step or cross-service outcomes, custom journeys, requests to explain an organization's automation plugin, dependency resolution, approvals, recovery, and completion verification.
 metadata:
-  version: "0.0.28"
-  requires: "{\"bos-app-discovery\":\"0.0.23\",\"bos-mcp-client\":\"0.0.20\",\"bos-visual-output\":\"0.0.21\"}"
+  version: "0.0.29"
+  requires: "{\"bos-app-discovery\":\"0.0.24\",\"bos-mcp-client\":\"0.0.21\",\"bos-visual-output\":\"0.0.22\"}"
 ---
 
 
@@ -258,8 +258,8 @@ route. Invoke every identity-v2 `start`, `complete`, `step`, `failed`, and
 fresh opaque handle; keep the handle out of action payloads and dependent
 products. Without host HTTPS, invoke each returned action by its exact href
 through freshly advertised `lead-director.journeys.action` as
-[journey lifecycle](references/journey-lifecycle.md) describes. Legacy/v1
-returned actions stay header-free. For reconnection
+[journey lifecycle](references/journey-lifecycle.md) describes. Every HTTP
+invocation requires the current context binding. For reconnection
 recovery, invoke the sole exact returned `state` action and resume from its
 authoritative response.
 

@@ -2,7 +2,7 @@
 name: bos-external-dependency-adapter
 description: Provide the installed BOS product's authenticated dependency seam to external BOS-family plugins without giving those plugins tokens, context handles, authority selectors, or a second connection.
 metadata:
-  version: "0.0.20"
+  version: "0.0.21"
   requires: "{}"
 ---
 
@@ -54,7 +54,8 @@ The core public dependency seam is:
 envelope and payload, obtains the current fresh context internally, attaches
 the identity-v2 context handle under the static header name published by
 Describe only inside the host transport request, and
-returns a sanitized service response. Legacy/v1 calls remain header-free.
+returns a sanitized service response. Every call requires the closed current
+context and exact published context header before transport.
 
 `contact` is the complete current operation descriptor returned by Describe.
 The adapter validates its described deterministic HTTPS execution and input

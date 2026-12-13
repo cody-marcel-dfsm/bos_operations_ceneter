@@ -420,8 +420,8 @@ material, retry identity, idempotency identity, execution state, or journey
 state. For journey registration, the discovered contract supplies this binding;
 every returned lifecycle/state HTTP action receives the same fresh handle from
 the BOS transport adapter even though the action envelope carries no context
-field. Dependent products never receive the handle. Legacy/v1 HTTP remains
-header-free. `execution.transport: "journey_runtime"` selects the journey
+field. Dependent products never receive the handle. Every deterministic HTTP
+request uses the current validated context and exact declared header. `execution.transport: "journey_runtime"` selects the journey
 runtime instead and has no context header.
 
 Evaluate each capability only when its step is reached after BOS directory

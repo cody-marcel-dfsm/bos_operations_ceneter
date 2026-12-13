@@ -9,6 +9,17 @@ const section = text => {
   assert.ok(value, "Feedback guidance must explain adding evidence to an existing discussion");
   return value;
 };
+const currentRules = text => {
+  assert.match(text, /current.*schema|schema.*current/is);
+  assert.match(text, /existing.*BOS.*connection/is);
+  assert.match(text, /server.*authoriz/is);
+  assert.match(text, /fresh.*detail/is);
+  assert.match(text, /historical.*observation/is);
+  assert.match(text, /uncertain.*reconcil|uncertain.*replay/is);
+  for (const displaced of [/run local BOS auth/i, /local authentication flow/i, /The ordinary transitions are/i, /view: \"team\".*requires current triage/i, /closes atomically and records/i]) {
+    assert.doesNotMatch(text, displaced);
+  }
+};
 const requirements = text => {
   assert.match(text, /current.*schema/i);
   assert.match(text, /comments.*text-only/i);
@@ -25,7 +36,9 @@ const requirements = text => {
 
 test("canonical skill and reference distinguish comment limits from attachment support", async () => {
   for (const name of ["SKILL.md", "references/feedback-contract.md"]) {
-    requirements(section(await readFile(`${canonical}/${name}`, "utf8")));
+    const text = await readFile(`${canonical}/${name}`, "utf8");
+    requirements(section(text));
+    currentRules(text);
   }
 });
 
@@ -60,7 +73,9 @@ test("every generated feedback skill and reference retain the evidence workflow"
         muse: `clients/muse/plugins/${manifest.name}`
       };
       for (const name of ["SKILL.md", "references/feedback-contract.md"]) {
-        const generated = section(await readFile(`${root}/${roots[client]}/skills/submit-feedback/${name}`, "utf8"));
+        const full = await readFile(`${root}/${roots[client]}/skills/submit-feedback/${name}`, "utf8");
+        currentRules(full);
+        const generated = section(full);
         requirements(generated);
         assert.equal(generated, section(await readFile(`${canonical}/${name}`, "utf8")));
       }

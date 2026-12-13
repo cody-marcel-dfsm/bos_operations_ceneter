@@ -7,7 +7,7 @@ declared `X-BOS-Context-Handle` header name and attach the current opaque
 selected handle. This includes registration plus every returned `start`,
 `complete`, `step`, `failed`, and `state` request. The BOS transport adapter
 adds the header only at invocation time; the walkthrough payloads and dependent
-products never contain it. Legacy/v1 requests remain header-free. Add no other
+products never contain it. Every invocation requires that current binding. Add no other
 client authority or execution state.
 
 1. Describe the Calendar search and read operations required by the prompt.

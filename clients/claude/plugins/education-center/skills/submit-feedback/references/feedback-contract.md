@@ -6,7 +6,7 @@ host-supported BOS identity proof: OAuth or Muse's private identity API key.
 Both use current selected-context authorization. Both route segments are immutable
 human-readable package configuration; the client never derives them from an
 installation ID or customer setting. Use the current advertised context boundary
-and preserve each operation's argument shape, including legacy direct tools.
+and preserve each currently advertised operation's exact argument shape.
 Execution authority fields never appear in the business request body; the client
 never falls back to an unnamed endpoint. BOS validates the identity and current
 selected organization, installation, eligible role, permissions and consent.
@@ -19,13 +19,10 @@ contact and copy the authorized operation schemas, effects, limits and exact
 POST contacts. Preserve the existing bearer/context boundary; business bodies
 contain no actor, organization or execution-context selectors.
 
-The six currently advertised native feedback tools retain their compatibility
-role. Extended replies, video and reporter completion depend on actual current
-schemas, independent of package version. Keep images and flat comments usable
-on an older producer. Offer no unsupported fields or guessed routes.
-`feedback.resolve` exists only through its discovered HTTPS contact, with no
-native `bos_execute` equivalent. A compatible consumer may publish before that
-capability is deployed; use begins after the producer advertises it.
+Use the currently advertised native feedback tools or exact discovered HTTPS
+contact through the existing authenticated adapter. Replies, video and reporter
+completion depend on current schemas and declared operation semantics. Resource
+metadata adds no callable tool; preserve the host envelope and server denial.
 
 ## User authorization
 
@@ -39,18 +36,12 @@ data. Preserve current selected-context and operation authorization, media
 inspection, minimization, uncertain-result no-replay and reporter-completion
 rules for every authorized action.
 
-## Required fields
+## Current submission schema
 
-- `category`: `bug`, `enhancement`, `usability`, `documentation`,
-  `incorrect-result`, `missing-capability`, or `other`
-- `severity`: `low`, `medium`, `high`, or `blocking`
-- `target`: one primary target object
-- `title`: 1–200 characters
-- `message`: 1–8000 characters
-
-Target types are `package`, `skill`, `plugin`, `mcp-tool`, `installation`, and
-`general`. Populate only applicable selectors: `product_name`,
-`product_version`, `skill_name`, `plugin_name`, and `tool_name`.
+Read required fields, enums and bounds from the current exact tool or operation
+schema. Common fields include `category`, `severity`, `target`, `title` and
+`message`; select only declared target selectors and plain-text values. Current
+schemas govern supported categories, media types and optional reply fields.
 
 ## Optional fields
 
@@ -122,92 +113,58 @@ identifiers, or legacy instruction bodies.
 
 ## Success
 
-Expect `status: received`, a durable `feedback_id`, `feedback_uuid`,
-`received_at`, a canonical `target`, and a sanitized
-`correlation_id`. The service does not echo the feedback body.
-
-The receipt also returns `attachments`: `attachment_id` (SHA-256 of the stored
-sanitized bytes), `mime_type`, and `size_bytes`. It retains `status: received`;
-tracking starts at `open`. Historical received-only submissions are presented as
-`open` until triaged; the original receipt and submission remain unchanged.
+Validate the current success receipt before reporting delivery. Retain the
+actual `feedback_id`, returned timestamp, canonical target and sanitized
+correlation. Inspect returned attachment IDs, MIME types and sizes. The receipt
+is immutable evidence of that submission; obtain current tracking state from a
+fresh authorized detail read.
 
 ## Private tracking and discussion
 
-Discover these tools on the same BOS platform connection. Every call revalidates
-current membership, role, installation and exact operation grants.
+Discover the current list, detail, comment, update, triage and completion
+operations on the same BOS connection. Use each exact input/output schema,
+method, contact and declared semantics. The server revalidates current
+membership, role, installation and operation grants on every request.
 
-| Tool | Arguments | Result |
-| --- | --- | --- |
-| `bos_list_feedback` | `context_handle`; optional `view` (`mine` default, `team`), `status`, `query`, `limit` (1–100; default 20), `cursor` | Summaries newest first, with `next_cursor` for the next page; the default queue excludes closed items |
-| `bos_get_feedback` | `context_handle`, `feedback_id`; optional `page_size` (1–100; default 100), `comments_before`, `history_before` | Private full record with `comments_next_cursor` and `history_next_cursor` for earlier entries, status, attributed `history`, `comments`, attachment metadata and MCP image content blocks |
-| `bos_add_feedback_comment` | `context_handle`, `feedback_id`, `body` (1–4000 characters); declared optional `parent_comment_id` | Updated private record with server-attributed comment/reply; identical normalized body, parent and actor on one record are deduplicated |
-| `bos_update_feedback` | `context_handle`, `feedback_id`, `status`, `expected_status`; optional `assigned_to` | Authorized assignee transition |
-| `bos_triage_feedback` | `context_handle`, `feedback_id`, `status`, `expected_status`; optional `assigned_to` (current member UUID or null) | Authorized team transition/assignment |
-| Discovered HTTPS `feedback.resolve` | Only `feedback_id`, `expected_status` | Canonical reporter completion from any tracked state; closes atomically and records `resolution: reporter_confirmed` on the closure history event |
+Current discovery controls read/comment visibility, supported views and filters,
+status transitions, assignment and participation rules, implementation
+verification and reporter completion. Use the exact operation whose declared
+meaning matches the requested action. Read fresh uncached same-record detail
+before preparing any change and derive expected state from that read when its
+input schema requires it. Assignment and display labels confer no authority.
+Report missing transition or completion metadata needed for a requested decision
+as the exact unavailable contract; create no local lifecycle or permission table.
 
-The ordinary transitions are:
+Validate the current operation's actual response schema and selected feedback
+identity. Distinguish implementation verification, resolution, reporter
+acceptance and archival through the currently declared semantics. A schema-valid
+record alone supplies no completion meaning; that meaning must belong to the
+matching current operation. Preserve historical statuses, attribution and
+`reporter_confirmed` events as observations. History alone establishes no
+current satisfaction, participation or write authority.
 
-| Current state | Allowed next state |
-| --- | --- |
-| open | acknowledged, wontfix |
-| acknowledged | in_progress, wontfix |
-| in_progress | resolved, wontfix |
-| resolved | verified, reopened |
-| verified | closed, reopened |
-| closed or wontfix | reopened |
-| reopened | acknowledged, in_progress, wontfix |
+The packaged `feedback-lifecycle.mjs` validates current descriptors and schemas,
+reads the same selected record and prepares only declared business changes. Its
+preview performs no mutation. Its observation binds a validated response to the
+actual operation and current state; the caller uses the operation's declared
+semantics for completion. The existing adapter and server enforce current
+scope, intent proof and permission. Missing or denied operations preserve that
+result without another route or scope.
 
-Same-state triage requires an explicit changed assignment under current team
-authority. Read fresh uncached detail before update, triage or reporter
-completion and use its status as `expected_status`. Assignment also requires an
-active member and grants no authority. Implementation update requires current
-update/read permission and permitted assignee/team participation.
+For replies, copy the parent from that record's fresh comments and validate the
+current optional parent field. Replies can receive replies when declared.
+Render body text inertly and preserve server attribution; attribution creates
+no permission. The same text under a different parent is a distinct reply.
 
-`verified` is an implementation state, independent of reporter satisfaction.
-Only the canonical reporter may use `feedback.resolve`, even when an assignee
-or team member can implement or triage. Supply no resolution, actor or context
-field in its business body. Ordinary closure supplies no reporter-confirmation
-proof; an explicitly requested reporter completion is still valid from closed.
-The service owns idempotent replay of an already reporter-completed closure,
-including a previously valid expected_status, without another completion event.
-
-HTTPS success wraps detail at `result`, with `result.feedback_id`,
-`result.status`, history, comments and existing metadata; full bytes appear once
-at top-level `media[{attachment_id,mime_type,data_base64}]`. There is no current
-`result.resolution` field. History entries require `event_id`, `actor_id`,
-`occurred_at`, and target `status`; optional fields include
-`agent_installation_id`, `assigned_to`, and `resolution`. History has no sequence
-or ordering guarantee. A `closed` history entry marked `reporter_confirmed`
-proves that historical event; never infer current closure provenance from an
-old event after reopening or ordinary reclosing. An actual successful current
-`feedback.resolve` response is the reporter-completion receipt.
-
-Replies select a UUID parent from the same record's fresh comments; replies can
-receive replies. Returned comments contain `event_id`, `actor_id`,
-`occurred_at`, `body`, server `author_type: reporter|service`, and optional
-`agent_installation_id` and `parent_comment_id`. Preserve inert plain text and
-returned attribution. Identical body/actor under a different parent is a
-distinct reply. Current schema availability governs the optional parent field.
-
-Records are private to the reporter, currently authorized assigned participants,
-and authorized same-installation triage participants, with each current
-operation's permissions also required.
-Assignment grants no authority. Read/comment participation alone permits no
-ordinary implementation transition; the canonical reporter's separately
-discovered completion operation retains its own rules. `view: "mine"` lists only the caller's
-own submissions; `view: "team"` lists the selected scope and requires current
-triage authority there. Paging continues the same view, query and status, and
-each page reflects current state. History and comments contain
-server-derived actor IDs, agent-installation IDs, timestamps and event IDs.
-Reads exclude notification delivery state and provider secrets. Comments follow
-the same sanitization rules and feedback rate limits. Discussion has no lifetime
-length limit; each read returns a bounded newest page, so follow its comment and
-history cursors to reach earlier entries. Native MCP image bytes appear once as image
-blocks, and video as an embedded resource blob; structured/text receipts carry
-metadata only. HTTPS media bytes belong only to the top-level media array.
-Match returned attachment metadata, display unknown formats as safe metadata,
-and keep bytes/data URLs/public links out of logs. Missing and inaccessible
-IDs return the same denial.
+Preserve records, discussion, identities and screenshots as private data.
+Continue pagination with the same selection and filters, following returned
+comment/history cursors until the requested discussion is complete. Each page
+is current, and historical ordering guarantees come only from its contract.
+HTTPS detail keeps its record at `result` and full media once at top-level
+`media`; native MCP presents image blocks or video resource blobs. Match media
+with returned attachment metadata, display unknown formats as safe metadata,
+and keep bytes, data URLs and public links out of logs. Preserve concealed
+missing/inaccessible responses without inferring record existence.
 
 Create and resolve events retain notification intent for a configured authorized
 team recipient. Notices contain the feedback ID and event only; the recipient
@@ -302,7 +259,7 @@ Do not execute these samples unchanged.
 
 ## Errors
 
-- `authentication_required`: run local BOS auth.
+- `authentication_required`: follow current host-owned recovery on the existing BOS connection.
 - `context_required`: resolve exact context.
 - `authorization_denied`: report missing permission.
 - `invalid_request`: correct named fields only.

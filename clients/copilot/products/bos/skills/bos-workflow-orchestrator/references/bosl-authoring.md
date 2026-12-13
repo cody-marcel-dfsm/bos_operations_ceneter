@@ -105,8 +105,8 @@ For identity-v2, the BOS transport adapter attaches the current fresh opaque
 handle under the registration contract's discovered
 `execution.context_header`. The header name must be
 `X-BOS-Context-Handle`. The raw BOSL body remains unchanged, and the handle is
-never inserted into that document. A legacy/v1 registration contract without
-the expanded execution fields remains header-free. When the host supplies no
+never inserted into that document. Registration requires the declared context
+header and the current opaque handle. When the host supplies no
 authenticated HTTPS and the selected context freshly advertises
 `lead-director.journeys.register`, submit the same validated raw document as
 `{"document": <document>}` through `bos_execute` under the native BOSL

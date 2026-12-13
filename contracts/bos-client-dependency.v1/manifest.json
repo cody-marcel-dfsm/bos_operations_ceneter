@@ -14,7 +14,7 @@
     {
       "id": "external_dependency_adapter",
       "path": "skills/bos-external-dependency-adapter/scripts/external-dependency-adapter.mjs",
-      "sha256": "a91baa04497a453432e23f6a34e3b878d665dc3f23f64f97217e1654a51707ae"
+      "sha256": "22113043516cfb78e19efd41df7cc08da1fc20a95d7eb1de312bb7851cd984a9"
     },
     {
       "id": "external_dependency_schema_runtime",
@@ -84,5 +84,5 @@
       "sha256": "046c4dd184af18af526ed64bd37a75dd316397b3d1437886eb7f57deb5e99d2d"
     }
   ],
-  "bundle_sha256": "51c8adda3605956c76b872ba69d53aa790f2fe3e9b5a556cb6a1e2eb47886d1b"
+  "bundle_sha256": "f5d3d49a9f4339f114104cb0b2b7382bed1f20755c23763906e106621bfbd59c"
 }

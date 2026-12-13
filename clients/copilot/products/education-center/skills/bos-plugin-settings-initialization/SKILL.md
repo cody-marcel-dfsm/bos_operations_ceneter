@@ -2,8 +2,8 @@
 name: bos-plugin-settings-initialization
 description: Initialize or repair plugin-service connections and required BOS plugin settings after client settings and BOS authentication are ready, using guided secure connection actions, sourced recommendations, consolidated confirmation, delegated persistence, and authority-scoped cache receipts.
 metadata:
-  version: "0.0.40"
-  requires: "{\"bos-mcp-client\":\"0.0.20\",\"bos-plugin-console\":\"0.0.40\",\"bos-plugin-settings\":\"0.0.40\",\"education-center-customer-initialization\":\"0.0.20\"}"
+  version: "0.0.41"
+  requires: "{\"bos-mcp-client\":\"0.0.21\",\"bos-plugin-console\":\"0.0.41\",\"bos-plugin-settings\":\"0.0.41\",\"education-center-customer-initialization\":\"0.0.21\"}"
 ---
 
 

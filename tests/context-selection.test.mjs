@@ -37,7 +37,8 @@ test('identity compatibility publishes only the approved v2 context shape and he
     'journey_registration',
     'returned_journey_lifecycle_and_state_actions'
   ]);
-  assert.equal(contract.legacy_http_context_header, null);
+  assert.equal(contract.restricted_grant_policy, "RETAIN_EXACT_STORED_GRANT_CEILINGS");
+  assert.equal(Object.hasOwn(contract, "legacy_fallback"), false);
   const serialized = JSON.stringify(contract.public_context_fields);
   for (const forbidden of [
     'org_id', 'app_code', 'installed_app_id', 'role_id', 'rank', 'capabilities'
