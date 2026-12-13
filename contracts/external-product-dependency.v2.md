@@ -46,8 +46,9 @@ executable dependency seam. Its public methods are `recoverAuthentication`,
 and `invokeStateAction`.
 External products supply only the exact resource/condition or server-returned
 Describe contact/action and payload. BOS injects the existing host transport and fresh context
-provider, keeps tokens and identity-v2 handles private, and preserves
-header-free legacy/v1 invocation.
+provider and keeps credentials and context handles private. Every invocation
+requires the fresh closed `bos-identity-mcp/v2` context and the exact discovered
+`X-BOS-Context-Handle` binding. Restricted grants retain their original ceilings.
 
 The packaged `bos-mcp-client` also publishes
 `bos.shared-cache-consumer/v1`. External products supply a complete structured

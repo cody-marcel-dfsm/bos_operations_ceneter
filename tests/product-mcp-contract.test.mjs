@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { scratchRoot } from "./helpers/scratch.mjs";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -630,4 +630,13 @@ test("current product and generated runtime contracts require the canonical conn
       }
     }
   }
+});
+
+
+test("public dependency contract declares only the current context execution method", async () => {
+  const text = await readFile(new URL("../contracts/external-product-dependency.v2.md", import.meta.url), "utf8");
+  assert.match(text, /bos-identity-mcp\/v2/);
+  assert.match(text, /X-BOS-Context-Handle/);
+  assert.match(text, /Restricted grants retain their original ceilings/);
+  assert.doesNotMatch(text, /header-free|bos-identity-mcp\/v1/);
 });
