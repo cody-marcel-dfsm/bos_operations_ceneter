@@ -1,7 +1,7 @@
 {
   "schema_version": "2",
   "name": "education-center",
-  "version": "0.0.262",
+  "version": "0.0.263",
   "client": "gemini",
   "application_name": "leaddirector",
   "connection_owner": "bos",
