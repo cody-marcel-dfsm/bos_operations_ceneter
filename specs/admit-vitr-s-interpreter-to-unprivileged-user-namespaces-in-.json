@@ -1,15 +1,15 @@
 {
   "acceptance": [
     {
-      "criterion": "The publication workflow admits only its resolved Vitr virtual-environment interpreter to unprivileged user namespaces, using a run-scoped profile name and refusing invalid names, unsafe interpreter paths, and an already-loaded profile name. Profile creation does not overwrite an existing file, and the workflow does not change the kernel-wide user-namespace restriction.",
+      "criterion": "The publication workflow admits only its resolved Vitr virtual-environment interpreter to unprivileged user namespaces, using a run-scoped profile name, and rejects invalid names, unsafe interpreter paths, or an already-loaded profile name. Profile creation does not overwrite an existing file or change the kernel-wide user-namespace restriction.",
       "id": "A1"
     },
     {
-      "criterion": "Before the Vitr range check, the workflow verifies as the unprivileged runner user that the admitted interpreter is running under the expected profile, can write and read back within its run scratch directory through gitio.confine, and cannot write vitr.toml through that confinement.",
+      "criterion": "Before the Vitr range check, the workflow verifies as the unprivileged runner user that the admitted interpreter runs under the expected profile, can write and read back within its run scratch directory through gitio.confine, and cannot write vitr.toml through that confinement.",
       "id": "A2"
     },
     {
-      "criterion": "The workflow continues to run its safety checks and Vitr range check unconditionally and in the specified order. The release candidate’s CI run passes the range check.",
+      "criterion": "The workflow runs its safety checks and Vitr range check unconditionally and in the specified order, with admission and confinement between “Install Vitr” and the range check.",
       "id": "A3"
     },
     {
@@ -21,7 +21,7 @@
       "id": "A5"
     }
   ],
-  "base": "f55e19e421d9a6fee08567dfc83b042a8a52e86e",
+  "base": "c1dc7576c9c9f5c0ecf0bcdf6c8a523f28335bb1",
   "change_class": "deep_bug_fix",
   "classifications": {
     "authentication": "none",
@@ -30,37 +30,19 @@
     ]
   },
   "data_types": [],
-  "findings": [
-    {
-      "acceptance_checks": [
-        "Compare the revised scope and acceptance criteria with the current workflow and test; do not specify duplicate additions as future work.",
-        "Keep the 0.0.260 version consistency criterion and its test if the fix-forward release is the remaining change."
-      ],
-      "affected_paths": [
-        ".github/workflows/publication-safety.yml",
-        "tests/publication-safety.test.mjs",
-        "package.json"
-      ],
-      "id": "F001",
-      "kind": "defect",
-      "origin": "initial",
-      "reproduction": "Read `.github/workflows/publication-safety.yml`: it already has `Admit Vitr's interpreter to unprivileged user namespaces` and `Verify Vitr's confinement` before the Vitr range check. `tests/publication-safety.test.mjs` already asserts both steps, their safeguards, and their order. The current package version is 0.0.259.",
-      "required_behavior": "The proposal should state which part remains to be changed for the 0.0.260 fix-forward, distinguishing existing workflow behavior from any genuinely new code or test work.",
-      "risk": "medium",
-      "state": "open",
-      "summary": "The proposal describes adding the AppArmor admission and confinement steps, but the current workflow already contains both steps, and the current workflow test already checks their ordering and safeguards. The proposal should account for that existing source state so the sealed specification does not plan duplicate work."
-    }
-  ],
+  "findings": [],
   "kind": "vitr-spec/1",
   "references": [
     "AGENTS.md — Review with Vitr, Model mode, and versioning rules",
     "Vault/docs/CONSTITUTION.md — principles 9, 22, 25, and 26",
     "Vault/docs/architecture.md — Runtime invariants; Knowledge and review; repository ownership and release-only client delivery"
   ],
-  "replaces": "92a9bafb0d81742a8bfbf5ff6666a84b17bb69d75077a2bf75810b601db017d3",
+  "replaces": "96af4bd1902d01f43011e2680ae6d7a8d4fa8e1c9d6bfdd1b564056b2950410f",
   "scope": [
     ".github/workflows/publication-safety.yml",
     "tests/publication-safety.test.mjs",
+    "tests/release-version.test.mjs",
+    "acceptance/publication-safety.acceptance.mjs",
     "package.json",
     "package-lock.json",
     "package-manifest.json",
@@ -72,11 +54,11 @@
     "clients/**/plugin.json",
     "clients/**/gemini-extension.json"
   ],
-  "seal": "96af4bd1902d01f43011e2680ae6d7a8d4fa8e1c9d6bfdd1b564056b2950410f",
+  "seal": "b98e5ae846367786b74e2a136170096298039ca3d4aa7770a83941ac6d378fb6",
   "stamp": {
     "engine": "codex",
     "model": "gpt-6-luna",
-    "time": "2026-12-14T16:44:26Z",
+    "time": "2026-12-14T16:48:12Z",
     "vitr": "0.0.12"
   },
   "tests": [
@@ -88,7 +70,7 @@
       ],
       "id": "T1",
       "layer": "unit",
-      "purpose": "Check workflow step ordering, run-scoped profile construction and safeguards, confinement probe assertions, and unconditional execution.",
+      "purpose": "Check workflow ordering, run-scoped profile construction and safeguards, confinement probe assertions, and unconditional execution.",
       "target": "tests/publication-safety.test.mjs"
     },
     {
@@ -97,7 +79,7 @@
       ],
       "id": "T2",
       "layer": "unit",
-      "purpose": "Check release version consistency across the specified version-carrying files.",
+      "purpose": "Check release-version consistency across the specified version-carrying files.",
       "target": "tests/release-version.test.mjs"
     },
     {
@@ -108,7 +90,7 @@
       ],
       "id": "T3",
       "layer": "acceptance",
-      "purpose": "Verify the release candidate on the GitHub runner by executing the profile admission, confinement probe, and Vitr range check.",
+      "purpose": "Run the workflow’s confinement probe, extracted from .github/workflows/publication-safety.yml, with the pinned Vitr interpreter. Run it in full when VITR_CI_PROFILE is set, as on the GitHub runner after profile admission; elsewhere omit the two profile lines. Pass only when the confined run is unprivileged, writes and reads back its run directory, and is refused when writing vitr.toml.",
       "target": "acceptance/publication-safety.acceptance.mjs"
     },
     {
@@ -117,7 +99,7 @@
       ],
       "id": "T4",
       "layer": "unit",
-      "purpose": "Check that the workflow change preserves authentication and public API behavior and that its permission-authority classification is recorded.",
+      "purpose": "Check that authentication and public API behavior are unchanged and the permission-authority classification is recorded.",
       "target": "tests/publication-safety.test.mjs"
     }
   ],
