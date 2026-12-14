@@ -1,0 +1,78 @@
+{
+  "acceptance": [
+    {
+      "criterion": "When skill-release-manifest.json is present and its release matches the current package version, version:next advances its release field to the next package release version.",
+      "id": "A1"
+    },
+    {
+      "criterion": "A skill manifest whose release differs from the current package version produces an error before package version files are written.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The release bump leaves individual skill versions unchanged; those versions remain owned by skill:version.",
+      "id": "A3"
+    }
+  ],
+  "base": "0fc6e5151754161e59e2d5c1db7bb542a91abfb8",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "JSON package release metadata in skill-release-manifest.json"
+  ],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "Provide a reproduction that fails against the current source if a defect remains.",
+        "Ensure proposal cause and recommended change correspond to the observed implementation gap.",
+        "Retain coverage that package release metadata advances without changing individual skill versions."
+      ],
+      "affected_paths": [
+        "scripts/bump-release-version.mjs",
+        "tests/release-version.test.mjs"
+      ],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "Inspect scripts/bump-release-version.mjs: bumpReleaseVersion reads skill-release-manifest.json, checks that skillManifest.release equals current, assigns next to skillManifest.release, and writes the manifest. tests/release-version.test.mjs contains a fixture asserting that a 0.4.27 manifest advances to 0.4.28 while the individual skill version stays 0.0.27. The proposal instead says the function does not write the manifest and every release requires hand-editing it.",
+      "required_behavior": "Align the proposal with the actual source state: establish a current failing reproduction before proposing a new fix, or scope the change to a remaining defect supported by evidence. Keep version ownership rules explicit: package release advances through version:next, while individual skill versions advance through skill:version.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The proposal describes a bug that is already addressed in the inspected source, so its problem and cause do not match current behavior."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md — principles 25 and 26",
+    "Vault/docs/architecture.md — versioning and release metadata behavior",
+    "AGENTS.md — Versioning rules"
+  ],
+  "scope": [
+    "scripts/bump-release-version.mjs",
+    "tests/release-version.test.mjs"
+  ],
+  "seal": "59ab4b8d223ed00c79c6e4e9ecea10b170c8ba3706c787e33957975d676ea014",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T19:59:26Z",
+    "vitr": "0.0.14"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise the release bump’s manifest update, mismatch handling, and separation of package release and individual skill versions.",
+      "target": "tests/release-version.test.mjs"
+    }
+  ],
+  "title": "The release version bump sets the skill release manifest’s release",
+  "verdict": "APPROVED"
+}

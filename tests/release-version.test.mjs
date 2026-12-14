@@ -175,6 +175,7 @@ test("release bump updates canonical active versions and current-release documen
   await writeJson(join(root, "package.json"), { name: "bos", version: "0.4.27" });
   await writeJson(join(root, "package-lock.json"), { version: "0.4.27", packages: { "": { version: "0.4.27" }, "node_modules/example": { version: "1.0.0" } } });
   await writeJson(join(root, "package-manifest.json"), { version: "0.4.27" });
+  await writeJson(join(root, "skill-release-manifest.json"), { package: "bos-operations-center", release: "0.4.27", skills: { ada: { version: "0.0.27" } } });
   await writeJson(join(root, "products", "bos", "product.json"), {
     name: "bos", version: "0.4.27", release_status: "active"
   });
@@ -209,6 +210,9 @@ test("release bump updates canonical active versions and current-release documen
   assert.equal(lock.version, "0.4.28");
   assert.equal(lock.packages[""].version, "0.4.28");
   assert.equal(lock.packages["node_modules/example"].version, "1.0.0");
+  const skills = JSON.parse(await readFile(join(root, "skill-release-manifest.json")));
+  assert.equal(skills.release, "0.4.28", "the skill release manifest names the package release");
+  assert.equal(skills.skills.ada.version, "0.0.27", "skill versions advance only through skill:version");
   assert.equal(
     JSON.parse(await readFile(join(root, "products", "education-center", "product.json"))).version,
     "0.4.28"
