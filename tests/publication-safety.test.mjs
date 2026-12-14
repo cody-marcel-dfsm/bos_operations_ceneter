@@ -65,6 +65,9 @@ test("publication workflow runs the safety checks unconditionally, then Vitr's r
     "os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW", "['sudo', 'apparmor_parser', '-r', str(policy)]"])
     assert.ok(admission.includes(fragment), `admission: ${fragment}`);
   assert.doesNotMatch(workflow, /sysctl|apparmor_restrict_unprivileged_userns=0/u, "the kernel-wide restriction stays in force");
+  // The range check's result is readable without a GitHub sign-in: annotations and step summary,
+  // and the step still exits with the check's own status.
+  assert.match(workflow, /status=0\n {10}tools\/vitr check --base "\$RANGE_BASE" --context build > "\$RUNNER_TEMP\/vitr-check\.json" \|\| status=\$\?\n {10}node scripts\/report-vitr-check\.mjs "\$RUNNER_TEMP\/vitr-check\.json" "\$status" \.vitr\/tests\n {10}exit "\$status"\n/u);
   for (const fragment of [".vitr/venv/bin/python -I - <<'PYTHON'", "assert os.geteuid() != 0",
     "assert profile.split(' ', 1)[0] == os.environ['VITR_CI_PROFILE']",
     "(writable / 'allowed').write_text('confined writable run')", "os.open(root / 'vitr.toml', os.O_WRONLY)",

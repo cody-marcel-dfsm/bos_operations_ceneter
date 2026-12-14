@@ -1,0 +1,134 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The workflow admits only its resolved Vitr interpreter to unprivileged user namespaces with a run-scoped profile, rejects unsafe or already-loaded profile names, and neither overwrites a profile file nor changes the kernel-wide restriction.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Before the range check, the workflow verifies as the unprivileged runner that the interpreter uses the expected profile, can write and read back in its run scratch directory through gitio.confine, and cannot write vitr.toml.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The workflow runs its safety checks and Vitr range check unconditionally and in order, with admission and confinement between Vitr installation and the range check.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The change retains the permission-authority classification for the existing user-namespace admission, with authentication none; it changes no authentication behavior or public API contract.",
+      "id": "A4"
+    },
+    {
+      "criterion": "The Vitr range-check JSON is captured in RUNNER_TEMP, and the reporting script surfaces the check status, message, missing information, diagnostics, range problems, spec problems or test verdicts, and failing test details.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Every published annotation field and summary detail passes the same safe representation: redact credential-shaped values, replace machine paths, reduce Vault paths to Vault/<private>, and withhold text flagged by the repository customer-data scan.",
+      "id": "A6"
+    },
+    {
+      "criterion": "The report uses only selected fields, filters test records to the checked commit, tails failing test output to at most 1500 characters, limits annotations to nine plus a notice when more exist, and escapes GitHub workflow-command data.",
+      "id": "A7"
+    },
+    {
+      "criterion": "The reporting script does not alter the Vitr check exit status; annotations are emitted only on failure and the workflow exits with the check's status.",
+      "id": "A8"
+    },
+    {
+      "criterion": "The release version advances to 0.0.261 through the repository versioning workflow, and all scoped version-carrying files agree without unrelated changes.",
+      "id": "A9"
+    }
+  ],
+  "base": "ec5d04a71ffefa620592416a62215dc7c62dcced",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": [
+      "permission-authority"
+    ]
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md — principles 9, 18, 22, 25, and 26",
+    "Vault/docs/architecture.md — Runtime invariants; Release-only client delivery; Knowledge and review",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
+    "Vault/decisions/2026-12-14-reviewer-effort-medium.md"
+  ],
+  "replaces": "b98e5ae846367786b74e2a136170096298039ca3d4aa7770a83941ac6d378fb6",
+  "scope": [
+    ".github/workflows/publication-safety.yml",
+    "scripts/report-vitr-check.mjs",
+    "tests/report-vitr-check.test.mjs",
+    "tests/publication-safety.test.mjs",
+    "tests/release-version.test.mjs",
+    "acceptance/publication-safety.acceptance.mjs",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "README.md",
+    "clients/**/.bos-product.json",
+    "clients/**/plugin.json",
+    "clients/**/gemini-extension.json"
+  ],
+  "seal": "568326e717f5cd609e3a01a94bad2d4dc7c2389b97e297c73283cb28f5397ffe",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T17:00:31Z",
+    "vitr": "0.0.12"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify error and spec/test reporting, same-commit filtering, output tails, credential/path/customer-data scrubbing across annotations and summary, escaping and annotation limits, and CLI behavior.",
+      "target": "tests/report-vitr-check.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A8"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify workflow ordering, admission and confinement safeguards, captured check output, report invocation, unconditional execution, exit-status preservation, and classifications.",
+      "target": "tests/publication-safety.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T3",
+      "layer": "acceptance",
+      "purpose": "Exercise the workflow confinement probe with the pinned Vitr interpreter and verify unprivileged execution, scratch write/read, and refusal to write vitr.toml.",
+      "target": "acceptance/publication-safety.acceptance.mjs"
+    },
+    {
+      "covers": [
+        "A9"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Verify release-version consistency across scoped version-carrying files.",
+      "target": "tests/release-version.test.mjs"
+    }
+  ],
+  "title": "Make CI Vitr range-check failures readable without GitHub sign-in",
+  "verdict": "APPROVED"
+}

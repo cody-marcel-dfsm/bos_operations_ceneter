@@ -112,4 +112,9 @@ jobs:
         with:
           node-version: 22
       - name: Check the range's sealed Vitr specs and run their tests
-        run: tools/vitr check --base "$RANGE_BASE" --context build
+        shell: bash
+        run: |
+          status=0
+          tools/vitr check --base "$RANGE_BASE" --context build > "$RUNNER_TEMP/vitr-check.json" || status=$?
+          node scripts/report-vitr-check.mjs "$RUNNER_TEMP/vitr-check.json" "$status" .vitr/tests
+          exit "$status"
