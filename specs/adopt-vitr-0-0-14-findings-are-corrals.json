@@ -1,0 +1,72 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The canonical pin is Vitr 0.0.14 at commit 85006c085c719378a648fc0accefb966ea9c4c73, and the reviewer instructions preserve the corrals rule.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The adoption test verifies the pin and the project’s Vitr adoption contract.",
+      "id": "A2"
+    }
+  ],
+  "base": "9e5c71f09dc31cea6c4c71f539106b48c34450e8",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "Compare the proposal’s Problem and Cause with the current pin, reviewer instructions, adoption test, and AGENTS.md.",
+        "Ensure any resulting specification identifies only a real remaining delta and tests that delta."
+      ],
+      "affected_paths": [
+        "tools/vitr.pin",
+        "tools/vitr-reviewer.md",
+        "tests/vitr-adoption.test.mjs",
+        "AGENTS.md"
+      ],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The current `tools/vitr.pin` is already 85006c085c719378a648fc0accefb966ea9c4c73. `tools/vitr-reviewer.md` already contains the “Corrals, not blockers” section. `tests/vitr-adoption.test.mjs` already pins that commit, checks installed version 0.0.14, and asserts the AGENTS.md Vitr statement. These facts conflict with the proposal’s claims that the repository pins 0.0.13 and lacks the corral rule.",
+      "required_behavior": "Define a concrete remaining change based on current source, or make this a no-op; do not specify already-satisfied pin and instruction edits as future implementation.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The proposal describes an adoption change that is already present, so it does not identify a remaining implementation delta."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md — principles 9, 22, and 26",
+    "Vault/docs/architecture.md — Knowledge and review"
+  ],
+  "scope": [
+    "tools/vitr.pin",
+    "tools/vitr-reviewer.md",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "seal": "204b10bd8b9dec5609de27191a452a476fdd4265f368ae745fd6c38f08210975",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T19:54:53Z",
+    "vitr": "0.0.14"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify the Vitr pin, reviewer instructions, and adoption contract.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Adopt Vitr 0.0.14: findings are corrals",
+  "verdict": "APPROVED"
+}

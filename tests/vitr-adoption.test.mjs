@@ -8,7 +8,7 @@ import test from "node:test";
 
 import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "0e90278d8b4f7ab3701ccb8fcb51a4128938718f";
+const PIN = "85006c085c719378a648fc0accefb966ea9c4c73";
 const read = path => readFile(join(line, path), "utf8");
 // Working directories live under Vault/tmp/vitr-adoption/, never system tmp.
 const scratch = async prefix => { await mkdir(join(line, "Vault/tmp/vitr-adoption"), { recursive: true }); return mkdtemp(join(line, "Vault/tmp/vitr-adoption", prefix)); };
@@ -118,9 +118,9 @@ test("the installed Vitr is exactly the pinned release", async () => {
   const installed = JSON.parse(python("import json, importlib.metadata as m, vitr\n" +
     "print(json.dumps({'url': json.loads(m.distribution('vitr').read_text('direct_url.json') or '{}').get('url'), 'version': vitr.__version__}))"));
   assert.equal(installed.url, `https://github.com/cody-marcel-dfsm/vitr/archive/${PIN}.tar.gz`);
-  assert.equal(installed.version, "0.0.13");
+  assert.equal(installed.version, "0.0.14");
   const agents = (await read("AGENTS.md")).replace(/\s+/g, " ");
-  assert.ok(agents.includes("`tools/vitr.pin` names Vitr 0.0.13 (0e90278d8b4f7ab3701ccb8fcb51a4128938718f), whose `vitr review` writes the reviewer's copy of the candidate file by file instead of holding a `git archive` of the whole commit in memory; 0.0.13 does not guarantee one-round completion either."));
+  assert.ok(agents.includes("`tools/vitr.pin` names Vitr 0.0.14 (85006c085c719378a648fc0accefb966ea9c4c73), whose findings are corrals"));
 });
 
 test("a failed installation exits unsuccessfully with a plain diagnostic", async t => {
