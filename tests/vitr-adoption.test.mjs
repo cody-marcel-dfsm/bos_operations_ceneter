@@ -8,7 +8,7 @@ import test from "node:test";
 
 import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "0d281ef20d16376ac77ec122c5994974e1733441";
+const PIN = "f2c40bb73a0cf7c1ddffb2342dfd8e7ed49e02b7";
 const read = path => readFile(join(line, path), "utf8");
 // Working directories live under Vault/tmp/vitr-adoption/, never system tmp.
 const scratch = async prefix => { await mkdir(join(line, "Vault/tmp/vitr-adoption"), { recursive: true }); return mkdtemp(join(line, "Vault/tmp/vitr-adoption", prefix)); };
@@ -113,6 +113,14 @@ test("the wrapper installs by the installed distribution's provenance, not the m
   assert.equal(await wrapper.marker(), stamp, "a failed installation leaves the marker unchanged");
 });
 
+test("the installed Vitr is exactly the pinned release", () => {
+  ensureVitr();
+  const installed = JSON.parse(python("import json, importlib.metadata as m, vitr\n" +
+    "print(json.dumps({'url': json.loads(m.distribution('vitr').read_text('direct_url.json') or '{}').get('url'), 'version': vitr.__version__}))"));
+  assert.equal(installed.url, `https://github.com/cody-marcel-dfsm/vitr/archive/${PIN}.tar.gz`);
+  assert.equal(installed.version, "0.0.12");
+});
+
 test("a failed installation exits unsuccessfully with a plain diagnostic", async t => {
   const root = await scratch("install-");
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -143,9 +151,10 @@ test("vitr.toml names the private corpus without an index, the code, the runner 
   assert.deepEqual(config.required_fields, {});
   assert.equal(config.instructions, "tools/vitr-reviewer.md");
   assert.deepEqual(config.engines, ["codex", "claude"]);
-  // Owner direction, Cody, 2026-12-10: the cheapest possible mode, optimized for speed.
+  // Owner direction, Cody, 2026-12-10: the fast models; 2026-12-14: "I want to use the fast
+  // models. You can use medium reasoning though. None is wrong."
   assert.deepEqual(config.models, { codex: "gpt-6-luna", claude: "claude-haiku-5-5" });
-  assert.deepEqual(config.efforts, { codex: "none", claude: "low" });
+  assert.deepEqual(config.efforts, { codex: "medium", claude: "medium" });
   assert.deepEqual(config.classes, { docs_only: "changed", bug_fix: "spec", deep_bug_fix: "spec", feature: "spec" });
   assert.deepEqual(config.include, ["**"]);
   assert.equal(config.runner, "node-complete");

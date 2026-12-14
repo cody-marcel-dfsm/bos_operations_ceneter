@@ -12,7 +12,8 @@ effort explicitly in the cheapest mode (owner direction, Cody, 2026-12-10: "chea
 possible mode, optimized for speed"): codex `gpt-6-luna` at effort `none`, claude
 `claude-haiku-5-5` at effort `low`, as `AGENTS.md` "Model mode" and
 `scripts/model-mode.mjs` state. Nothing inherits a CLI default. Vitr runs its reviewer
-with the engines, models and efforts `vitr.toml` names. Do not select a different model
+with the engines, models and efforts `vitr.toml` names: the same fast models at effort
+`medium` (owner direction, Cody, 2026-12-14). Do not select a different model
 during release recovery.
 
 ## Release-only client delivery

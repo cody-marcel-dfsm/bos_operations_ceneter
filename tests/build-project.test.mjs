@@ -121,11 +121,11 @@ gitio.resolve = resolve
 gitio.tree = lambda root, commit: {path: blob(text) for path, text in trees[commit].items()}
 gitio.show = lambda root, commit, path: trees[commit][path].encode()
 gitio.exists = lambda root, commit: commit == BASE
-gitio.specification_commits = lambda root, base, commit, paths, include, exclude, ignore=frozenset(): {}
 ran = []
 steps._uncommitted = lambda config: []
 steps._candidate_copy = lambda config, commit: None
-def run_targets(config, commit, candidate, targets):
+steps.diagnostics.Execution = lambda *args, **kwargs: None
+def run_targets(config, commit, candidate, targets, diagnostic_context=None):
     ran.append(list(targets))
     return {target: {} for target in targets}
 steps._run_targets = run_targets

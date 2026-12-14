@@ -7,17 +7,24 @@ run as `tools/vitr` (npm: `npm run vitr --`). The wrapper installs Vitr at the c
 `tools/vitr-reviewer.md`, the change classes, what counts as code and the test layers.
 Owner direction, Cody: each project adopts Vitr and removes its old reviewer.
 
-### Model mode — owner direction, Cody, 2026-12-10
+### Model mode — owner direction, Cody, 2026-12-10; reviewer effort 2026-12-14
 
-Vitr's reviewer and every model process run in the "cheapest possible mode, optimized for
+Every model process runs in the "cheapest possible mode, optimized for
 speed", naming the model and its lowest effort explicitly and never inheriting a CLI
 default or a private configuration's model: codex `gpt-6-luna` at effort `none`, claude
-`claude-haiku-5-5` at effort `low`, codex first. `vitr.toml` `[reviewer]` names them for
-Vitr (`models`, `efforts`); `scripts/model-mode.mjs` names them for the repository's own
+`claude-haiku-5-5` at effort `low`, codex first. `scripts/model-mode.mjs` names them for the repository's own
 model processes (marketplace actor and judge, agent-journey live verifier), and
 `tools/native_auth_issuer.py` `MODEL`/`EFFORT` for the native-auth assessor and collector.
 Acceptance judges and assessors keep their schemas and evidence rules; their judgment
 quality at the cheapest model is the owner's accepted trade-off.
+
+Vitr's reviewer keeps those fast models and runs both at effort `medium` (owner direction,
+Cody, 2026-12-14: "I want to use the fast models. You can use medium reasoning though.
+None is wrong."; decision `Vault/decisions/2026-12-14-reviewer-effort-medium.md`):
+`vitr.toml` `[reviewer]` names `models = { codex = "gpt-6-luna", claude = "claude-haiku-5-5" }`
+and `efforts = { codex = "medium", claude = "medium" }`, codex first. That decision
+supersedes only the reviewer's effort above, and states that Vitr 0.0.12 does not
+guarantee one-round completion.
 
 Every change follows one flow on canonical `main`:
 

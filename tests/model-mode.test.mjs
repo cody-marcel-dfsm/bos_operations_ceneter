@@ -51,13 +51,19 @@ test("every model process in the repository names its model and effort from the 
 
 test("maintainer instructions require explicit cheapest-mode selection and record the trade-off", async () => {
   const agents = await read("AGENTS.md");
-  assert.match(agents, /### Model mode — owner direction, Cody, 2026-12-10/u);
+  assert.match(agents, /### Model mode — owner direction, Cody, 2026-12-10; reviewer effort 2026-12-14/u);
   assert.match(agents, /"cheapest possible mode, optimized for\nspeed"/u);
   assert.match(agents, /codex `gpt-6-luna` at effort `none`, claude\n`claude-haiku-5-5` at effort `low`/u);
   assert.match(agents, /owner's accepted trade-off/u);
   const shipIt = await read(".agents/skills/ship-it/SKILL.md");
   assert.match(shipIt, /codex `gpt-6-luna` at effort `none`, claude\n`claude-haiku-5-5` at effort `low`/u);
   assert.match(shipIt, /Nothing inherits a CLI default\./u);
+  // Owner direction, Cody, 2026-12-14: Vitr's reviewer keeps the fast models at effort medium.
+  assert.match(agents, /Vitr's reviewer keeps those fast models and runs both at effort `medium`/u);
+  assert.match(agents, /`efforts = \{ codex = "medium", claude = "medium" \}`/u);
+  assert.match(agents, /decision `Vault\/decisions\/2026-12-14-reviewer-effort-medium\.md`/u);
+  assert.doesNotMatch(agents, /Vitr's reviewer and every model process run in/u);
+  assert.match(shipIt, /the same fast models at effort\n`medium` \(owner direction, Cody, 2026-12-14\)/u);
   for (const [path, text] of [["AGENTS.md", agents], [".agents/skills/ship-it/SKILL.md", shipIt]]) {
     assert.doesNotMatch(text, /without a model override|inherit the current task's\s+selected model/u, path);
     assert.doesNotMatch(text, /Use low reasoning\s+for simple work and medium for hard work/u, path);

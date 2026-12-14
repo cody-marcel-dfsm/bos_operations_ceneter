@@ -1,0 +1,90 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The Vitr wrapper installs the exact pinned release f2c40bb73a0cf7c1ddffb2342dfd8e7ed49e02b7, reports version 0.0.12, and uses the repository's node-complete runner.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Vitr configuration and maintainer guidance select codex gpt-6-luna first and claude claude-haiku-5-5 second, both at medium effort; other repository model processes retain their existing models and efforts.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The build-project test fixture matches the pinned Vitr 0.0.12 check interface, and its valid-spec test confirms the selected tests run and their verdict controls the check result.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The accepted decision record and ship-it guidance document the reviewer-effort change and preserve the stated limit that Vitr 0.0.12 does not guarantee one-round completion.",
+      "id": "A4"
+    }
+  ],
+  "base": "5ff1c3926d59cf6e1b1222c95a5c90dce9d9ecb9",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Vitr dependency pin and reviewer model-effort configuration"
+  ],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md §9, §22, §25, §26",
+    "Vault/docs/architecture.md §Knowledge and review",
+    "Vault/decisions/2026-12-14-reviewer-effort-medium.md",
+    "Vault/docs/issues/2026-10-17-native-review-artifact-custody.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md"
+  ],
+  "scope": [
+    "tools/vitr.pin",
+    "vitr.toml",
+    "AGENTS.md",
+    ".agents/skills/ship-it/SKILL.md",
+    "Vault/decisions/2026-12-14-reviewer-effort-medium.md",
+    "tests/vitr-adoption.test.mjs",
+    "tests/model-mode.test.mjs",
+    "tests/build-project.test.mjs"
+  ],
+  "seal": "32b335036f507bdcbfff3086b878c389b916b8a94117691d727d0a6b3f390f8b",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T16:15:05Z",
+    "vitr": "0.0.12"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify the pin, wrapper installation and provenance, runner selection, and configured reviewer model and efforts.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A4"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify maintainer guidance distinguishes reviewer effort from the unchanged efforts of other model processes.",
+      "target": "tests/model-mode.test.mjs"
+    },
+    {
+      "covers": [
+        "A3"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify spec:check's fixture matches the pinned interface and runs a valid specification's tests with their verdict reflected.",
+      "target": "tests/build-project.test.mjs"
+    }
+  ],
+  "title": "Adopt Vitr 0.0.12 and set reviewer effort to medium",
+  "verdict": "APPROVED"
+}
