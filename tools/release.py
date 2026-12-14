@@ -215,8 +215,9 @@ def valid_classifications(value, protected: tuple[str, ...]) -> bool:
 # Safety checks -------------------------------------------------------------
 
 def safety_checks(root: Path, baseline: str, candidate: str) -> list[str]:
-    """Package parity, customer-data privacy, the public path allowlist and every blob of the
-    publication range (credentials, customer content, removed files), before anything is pushed."""
+    """Package parity, customer-data privacy, the public path allowlist and the publication
+    range delta (the candidate content of every added or changed path: credentials, customer
+    content, paths, binaries and archives), before anything is pushed."""
     environment = dict(os.environ, BOC_PUBLICATION_BASE=baseline, BOC_PUBLICATION_SOURCE=candidate)
     ran = []
     for script in ("check", "check:privacy", "check:publication", "check:history"):

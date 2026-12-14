@@ -262,7 +262,7 @@ test("no hook, tool, workflow or instruction depends on the retired reviewer", a
   const tracked = execFileSync("git", ["ls-files"], { cwd: line, encoding: "utf8" }).split("\n").filter(Boolean);
   for (const path of [".github/workflows/publication-safety.yml", "AGENTS.md", "CLAUDE.md", "README.md", "CONTRIBUTING.md",
     ".github/pull_request_template.md", "vitr.toml", "tools/vitr-reviewer.md",
-    ...tracked.filter(path => /^(\.agents|\.claude)\/skills\//.test(path) || /^scripts\/.*\.(mjs|sh)$/.test(path) && !/check-customer-data|check-publication-history|verify-codex-login-evidence|lib\/product-contracts/.test(path))]) {
+    ...tracked.filter(path => /^(\.agents|\.claude)\/skills\//.test(path) || /^scripts\/.*\.(mjs|sh)$/.test(path) && !/check-customer-data|verify-codex-login-evidence|lib\/product-contracts/.test(path))]) {
     assert.doesNotMatch(await read(path), RETIRED, path);
   }
   assert.equal(tracked.some(path => /^(\.agents|\.claude)\/skills\/oracle\//.test(path)), false);
@@ -353,8 +353,6 @@ test("instructions, skills and reviewer guidance state deterministic versioning 
 // The reviewer is Vitr. Only these exact historical identifiers and absence guards keep the retired name.
 const RETIRED_NAME_EXCEPTIONS = [
   ["scripts/check-customer-data.mjs", /native\.kind !== "oracle-validation-record-v1"/g],
-  ["scripts/check-publication-history.mjs", /"tests\/oracle_spec_test\.py"/g],
-  ["tests/publication-history.test.mjs", /"tests\/oracle_spec_test\.py"/g],
   ["tests/package-model.test.mjs", /\/oracle\|vitr\/i|\.agents\/skills\/oracle`|source\/platform\/oracle\/SKILL\.md`|\["oracle", "vitr"/g],
   ["tests/codex-login-surface-contract.test.mjs", /reviewer: "ORACLE" \}/g],
   // This file's own absence guards, as exact expressions, and rows of exactly this table's shape.

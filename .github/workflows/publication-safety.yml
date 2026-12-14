@@ -38,7 +38,7 @@ jobs:
             ''|0000000000000000000000000000000000000000) base="$(git rev-parse origin/main)" ;;
           esac
           echo "RANGE_BASE=$base" >> "$GITHUB_ENV"
-      - name: Check every blob of the range for credentials and customer content
+      - name: Check the range delta's candidate content for credentials and customer content
         run: |
           if [ "$RANGE_BASE" = "$(git rev-parse HEAD)" ]; then
             echo "The range is empty (a tag on its base commit); the current-content checks above cover it."

@@ -847,7 +847,8 @@ Source work follows Vitr's change classes: `docs_only`, `bug_fix`, `deep_bug_fix
 reproduction; deep fixes cover the relevant interactions; features carry thorough
 acceptance. A specification's tests pass only when every selected test ran and passed,
 with none empty, skipped or partial. CI runs the privacy, public-path and
-publication-history checks and `tools/vitr check` over every pushed range. Releases
+range-delta publication-history check (the candidate content of every added or changed path)
+and `tools/vitr check` over every pushed range. Releases
 use `npm run release:prepare` and `npm run release:publish`, which require an approved
 Vitr review of the exact candidate and its successful CI run.
 

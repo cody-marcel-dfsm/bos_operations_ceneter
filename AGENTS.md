@@ -322,7 +322,13 @@ Versioning is deterministic code that follows these rules (owner direction, Cody
   newest approved receipt in `.vitr/receipts/` for the candidate's code whose
   approving review record matches its specification seal, code, commit and request
   (a range whose code is unchanged needs none); and passing `check`, `check:privacy`,
-  `check:publication` and `check:history` over the range. It then pushes the exact candidate to
+  `check:publication` and `check:history` over the range. `check:history` validates the range
+  delta: one `git diff-tree` of the base and candidate, with the candidate blob of every added
+  or changed path scanned for credentials, customer content, private paths, binaries and
+  archive entries. Intermediate commits, reverted content and merge parents are outside it
+  (owner direction, Cody, 2026-12-14: "the process itself should only be validating changes,
+  not the full commit history"); an implementation squashes its own unpublished iteration
+  commits on the same files before preparing a release. It then pushes the exact candidate to
   `release/<version>` and records the baseline and the destination repository;
   release refs are version-named, never IDE- or
   client-specific, and an existing release ref at another commit needs a new version.

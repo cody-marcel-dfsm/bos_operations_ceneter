@@ -527,7 +527,15 @@ const COMMANDS = {
   },
   "diff-tree"(args) {
     const flags = new Set(args.filter(arg => arg.startsWith("-")));
-    const commit = this.mustResolve(args.filter(arg => !arg.startsWith("-"))[0]), info = this.world.commitInfo(commit);
+    const revisions = args.filter(arg => !arg.startsWith("-"));
+    if (revisions.length === 2) {
+      // Two-tree form: the net difference between two commits' trees; no intermediate commit is read.
+      const rows = treeDiff(this.world, this.world.commitInfo(this.mustResolve(revisions[0])).tree, this.world.commitInfo(this.mustResolve(revisions[1])).tree);
+      const z = flags.has("-z");
+      return { stdout: lines(rows.flatMap(row => z ? [`:${row.oldMode} ${row.newMode} ${row.oldOid} ${row.newOid} ${row.status}`, row.path]
+        : [`:${row.oldMode} ${row.newMode} ${row.oldOid} ${row.newOid} ${row.status}\t${row.path}`]), z ? "\0" : "\n") };
+    }
+    const commit = this.mustResolve(revisions[0]), info = this.world.commitInfo(commit);
     const parents = info.parents.length === 1 || (flags.has("-m") && info.parents.length) ? info.parents : flags.has("--root") && !info.parents.length ? [null] : [];
     const terminator = flags.has("-z") ? "\0" : "\n", out = [];
     for (const parent of parents) {

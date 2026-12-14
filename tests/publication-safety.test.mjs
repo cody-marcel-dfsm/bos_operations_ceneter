@@ -80,6 +80,12 @@ test("publication workflow runs the safety checks unconditionally, then Vitr's r
     assert.ok(probe.includes(fragment), `probe: ${fragment}`);
   assert.equal(packageJson.scripts["check:history"], "node scripts/check-publication-history.mjs");
   assert.match(workflow, /BOC_PUBLICATION_BASE="\$RANGE_BASE" BOC_PUBLICATION_SOURCE="\$\(git rev-parse HEAD\)" npm run check:history/);
+  // The step checks the range delta only (owner direction, Cody, 2026-12-14).
+  assert.match(workflow, /- name: Check the range delta's candidate content for credentials and customer content\n/);
+  assert.doesNotMatch(workflow, /every blob/);
+  const history = await readFile(new URL("../scripts/check-publication-history.mjs", import.meta.url), "utf8");
+  assert.match(history, /\["diff-tree","-r","-z","--raw","--no-renames",base,source\]/);
+  assert.doesNotMatch(history, /rev-list|"-m"|historical/);
 });
 
 test("the single release branch is version-named and IDE-neutral", async () => {
