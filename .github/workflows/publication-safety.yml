@@ -115,6 +115,8 @@ jobs:
         shell: bash
         run: |
           status=0
-          tools/vitr check --base "$RANGE_BASE" --context build > "$RUNNER_TEMP/vitr-check.json" || status=$?
+          # AppArmor attaches the admitted profile to the executed file: run Vitr through the admitted
+          # interpreter itself, not the .vitr/venv/bin/vitr script (installed by "Install Vitr" above).
+          .vitr/venv/bin/python -I -m vitr -C "$PWD" check --base "$RANGE_BASE" --context build > "$RUNNER_TEMP/vitr-check.json" || status=$?
           node scripts/report-vitr-check.mjs "$RUNNER_TEMP/vitr-check.json" "$status" .vitr/tests
           exit "$status"

@@ -1,0 +1,97 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The workflow runs the range check through the admitted Vitr interpreter using the proposed `python -I -m vitr` invocation, preserving result capture, reporting, and the original exit status.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The workflow continues to install Vitr before admitting its resolved interpreter, runs the confinement probe before the range check, and does not invoke `tools/vitr check`.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Existing confinement behavior and `permission-authority` classification remain intact; authentication is `none`, with no authentication behavior or public API contract change.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Release version advances to 0.0.262 through the repository versioning workflow, with all scoped version-carrying files consistent and no unrelated changes.",
+      "id": "A4"
+    }
+  ],
+  "base": "a73e048627362e907f3b73db37df9854d89809b4",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": [
+      "permission-authority"
+    ]
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md — principles 9, 18, 22, 25, and 26",
+    "Vault/docs/architecture.md — Runtime invariants; Release-only client delivery; Knowledge and review",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
+    "Vault/decisions/2026-12-14-reviewer-effort-medium.md"
+  ],
+  "replaces": "568326e717f5cd609e3a01a94bad2d4dc7c2389b97e297c73283cb28f5397ffe",
+  "scope": [
+    ".github/workflows/publication-safety.yml",
+    "scripts/report-vitr-check.mjs",
+    "tests/report-vitr-check.test.mjs",
+    "tests/publication-safety.test.mjs",
+    "tests/release-version.test.mjs",
+    "acceptance/publication-safety.acceptance.mjs",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "README.md",
+    "clients/**/.bos-product.json",
+    "clients/**/plugin.json",
+    "clients/**/gemini-extension.json"
+  ],
+  "seal": "a71635efcfe1dda9c01b4d6c5e4e211209eb83d0405e62b1e0138f39ddab8a74",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T17:12:46Z",
+    "vitr": "0.0.12"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify the exact interpreter invocation and capture line, reject the script-based check invocation, and retain workflow ordering, confinement safeguards, and classifications.",
+      "target": "tests/publication-safety.test.mjs"
+    },
+    {
+      "covers": [
+        "A2"
+      ],
+      "id": "T2",
+      "layer": "acceptance",
+      "purpose": "Exercise the workflow confinement probe with the pinned Vitr interpreter.",
+      "target": "acceptance/publication-safety.acceptance.mjs"
+    },
+    {
+      "covers": [
+        "A4"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify release-version consistency across the scoped version-carrying files.",
+      "target": "tests/release-version.test.mjs"
+    }
+  ],
+  "title": "Run the CI Vitr range check through the admitted interpreter; release 0.0.262",
+  "verdict": "APPROVED"
+}

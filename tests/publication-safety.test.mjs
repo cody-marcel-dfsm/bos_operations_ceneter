@@ -43,7 +43,7 @@ test("publication workflow runs the safety checks unconditionally, then Vitr's r
   const order = ["npm ci", "npm run check:privacy", "npm run check:publication", "npm run check:history",
     "tools/vitr --version", "node-version: 20",
     'run: node --version && node --test --test-name-pattern="^node-complete " tests/vitr-adoption.test.mjs',
-    "node-version: 22\n      - name: Check the range's sealed", 'tools/vitr check --base "$RANGE_BASE" --context build'].map(step => workflow.indexOf(step));
+    "node-version: 22\n      - name: Check the range's sealed", '.vitr/venv/bin/python -I -m vitr -C "$PWD" check --base "$RANGE_BASE" --context build'].map(step => workflow.indexOf(step));
   for (const [index, position] of order.entries()) {
     assert.ok(position > 0, `workflow step ${index} is present`);
     if (index) assert.ok(position > order[index - 1], `workflow step ${index} follows step ${index - 1}`);
@@ -55,7 +55,7 @@ test("publication workflow runs the safety checks unconditionally, then Vitr's r
   const admit = workflow.indexOf("- name: Admit Vitr's interpreter to unprivileged user namespaces");
   const verify = workflow.indexOf("- name: Verify Vitr's confinement");
   assert.ok(workflow.indexOf("tools/vitr --version") < admit && admit < verify
-    && verify < workflow.indexOf('tools/vitr check --base "$RANGE_BASE" --context build'), "admission and probe precede the range check");
+    && verify < workflow.indexOf('-m vitr -C "$PWD" check --base "$RANGE_BASE" --context build'), "admission and probe precede the range check");
   const admission = workflow.slice(admit, verify), probe = workflow.slice(verify, workflow.indexOf("node-version: 20", verify));
   for (const fragment of [".vitr/venv/bin/python -I - <<'PYTHON'",
     "name = 'vitr-ci-' + '-'.join(parts)", "('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_JOB')",
@@ -67,7 +67,11 @@ test("publication workflow runs the safety checks unconditionally, then Vitr's r
   assert.doesNotMatch(workflow, /sysctl|apparmor_restrict_unprivileged_userns=0/u, "the kernel-wide restriction stays in force");
   // The range check's result is readable without a GitHub sign-in: annotations and step summary,
   // and the step still exits with the check's own status.
-  assert.match(workflow, /status=0\n {10}tools\/vitr check --base "\$RANGE_BASE" --context build > "\$RUNNER_TEMP\/vitr-check\.json" \|\| status=\$\?\n {10}node scripts\/report-vitr-check\.mjs "\$RUNNER_TEMP\/vitr-check\.json" "\$status" \.vitr\/tests\n {10}exit "\$status"\n/u);
+  // AppArmor attaches a profile to the executed file, so the range check runs through the admitted
+  // interpreter itself (the .vitr/venv/bin/vitr script would carry no profile and its user namespace
+  // could not write /proc/self/setgroups, release/0.0.261's ERROR).
+  assert.doesNotMatch(workflow, /^\s+(?:run: )?tools\/vitr check/mu);
+  assert.match(workflow, /status=0\n(?: {10}#[^\n]*\n)* {10}\.vitr\/venv\/bin\/python -I -m vitr -C "\$PWD" check --base "\$RANGE_BASE" --context build > "\$RUNNER_TEMP\/vitr-check\.json" \|\| status=\$\?\n {10}node scripts\/report-vitr-check\.mjs "\$RUNNER_TEMP\/vitr-check\.json" "\$status" \.vitr\/tests\n {10}exit "\$status"\n/u);
   for (const fragment of [".vitr/venv/bin/python -I - <<'PYTHON'", "assert os.geteuid() != 0",
     "assert profile.split(' ', 1)[0] == os.environ['VITR_CI_PROFILE']",
     "(writable / 'allowed').write_text('confined writable run')", "os.open(root / 'vitr.toml', os.O_WRONLY)",
