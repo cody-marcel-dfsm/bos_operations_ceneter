@@ -49,6 +49,28 @@ test("publication workflow runs the safety checks unconditionally, then Vitr's r
     if (index) assert.ok(position > order[index - 1], `workflow step ${index} follows step ${index - 1}`);
   }
   assert.doesNotMatch(workflow, /^\s+if:/m, "no step is conditional");
+  // Vitr's candidate tests run in unprivileged user namespaces, which GitHub's Ubuntu 24.04
+  // runners restrict through AppArmor: one run-scoped profile admits exactly Vitr's resolved
+  // interpreter, and a confinement probe proves the run is unprivileged and read-only.
+  const admit = workflow.indexOf("- name: Admit Vitr's interpreter to unprivileged user namespaces");
+  const verify = workflow.indexOf("- name: Verify Vitr's confinement");
+  assert.ok(workflow.indexOf("tools/vitr --version") < admit && admit < verify
+    && verify < workflow.indexOf('tools/vitr check --base "$RANGE_BASE" --context build'), "admission and probe precede the range check");
+  const admission = workflow.slice(admit, verify), probe = workflow.slice(verify, workflow.indexOf("node-version: 20", verify));
+  for (const fragment of [".vitr/venv/bin/python -I - <<'PYTHON'",
+    "name = 'vitr-ci-' + '-'.join(parts)", "('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_JOB')",
+    "executable = Path(sys.executable).resolve(strict=True)",
+    "assert not any(line.split(' ', 1)[0] == name for line in loaded.splitlines()), 'CI profile name already loaded'",
+    "json.dumps(str(executable)) + ' flags=(unconfined) {\\n  userns,\\n}\\n'",
+    "os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW", "['sudo', 'apparmor_parser', '-r', str(policy)]"])
+    assert.ok(admission.includes(fragment), `admission: ${fragment}`);
+  assert.doesNotMatch(workflow, /sysctl|apparmor_restrict_unprivileged_userns=0/u, "the kernel-wide restriction stays in force");
+  for (const fragment of [".vitr/venv/bin/python -I - <<'PYTHON'", "assert os.geteuid() != 0",
+    "assert profile.split(' ', 1)[0] == os.environ['VITR_CI_PROFILE']",
+    "(writable / 'allowed').write_text('confined writable run')", "os.open(root / 'vitr.toml', os.O_WRONLY)",
+    "assert error.errno in (errno.EROFS, errno.EACCES, errno.EPERM)", "raise AssertionError('The confined run could write the repository')",
+    "assert gitio.confine(root, writable, probe) is True", "assert (writable / 'allowed').read_text() == 'confined writable run'"])
+    assert.ok(probe.includes(fragment), `probe: ${fragment}`);
   assert.equal(packageJson.scripts["check:history"], "node scripts/check-publication-history.mjs");
   assert.match(workflow, /BOC_PUBLICATION_BASE="\$RANGE_BASE" BOC_PUBLICATION_SOURCE="\$\(git rev-parse HEAD\)" npm run check:history/);
 });

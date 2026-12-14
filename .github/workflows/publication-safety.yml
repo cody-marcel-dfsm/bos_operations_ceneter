@@ -50,6 +50,59 @@ jobs:
           python-version: '3.13'
       - name: Install Vitr
         run: tools/vitr --version
+      - name: Admit Vitr's interpreter to unprivileged user namespaces
+        shell: bash
+        run: |
+          .vitr/venv/bin/python -I - <<'PYTHON'
+          import hashlib, json, os, re, subprocess, sys
+          from pathlib import Path
+
+          parts = [os.environ[key] for key in ('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_JOB')]
+          assert all(re.fullmatch(r'[A-Za-z0-9_-]+', part) for part in parts)
+          name = 'vitr-ci-' + '-'.join(parts)
+          executable = Path(sys.executable).resolve(strict=True)
+          assert executable.is_file() and not any(c in str(executable) for c in '*?[]{}\\\n\r"')
+          policy = Path('/etc/apparmor.d') / name
+          loaded = subprocess.check_output(['sudo', 'cat', '/sys/kernel/security/apparmor/profiles'], text=True)
+          assert not any(line.split(' ', 1)[0] == name for line in loaded.splitlines()), 'CI profile name already loaded'
+          body = ('abi <abi/4.0>,\ninclude <tunables/global>\nprofile ' + name + ' '
+                  + json.dumps(str(executable)) + ' flags=(unconfined) {\n  userns,\n}\n')
+          create = "import os,sys; fd=os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o644); stream=os.fdopen(fd,'wb'); stream.write(sys.stdin.buffer.read()); stream.flush(); os.fsync(stream.fileno()); stream.close()"
+          subprocess.run(['sudo', '--', str(executable), '-I', '-S', '-c', create, str(policy)], input=body, text=True, check=True)
+          subprocess.run(['sudo', 'apparmor_parser', '-r', str(policy)], check=True)
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write('VITR_CI_PROFILE=' + name + '\n')
+          print(json.dumps({'interpreter': str(executable), 'profile': name, 'sha256': hashlib.sha256(body.encode()).hexdigest()}))
+          PYTHON
+      - name: Verify Vitr's confinement
+        shell: bash
+        run: |
+          .vitr/venv/bin/python -I - <<'PYTHON'
+          import errno, os, tempfile
+          from pathlib import Path
+          from vitr import gitio
+
+          assert os.geteuid() != 0, 'The confined candidate run stays unprivileged'
+          profile = Path('/proc/self/attr/current').read_text().strip()
+          assert profile.split(' ', 1)[0] == os.environ['VITR_CI_PROFILE'], profile
+          root = Path.cwd().resolve()
+          scratch = root / 'Vault/tmp/vitr-ci'
+          scratch.mkdir(parents=True, exist_ok=True)
+          with tempfile.TemporaryDirectory(prefix='confinement-', dir=scratch) as directory:
+              writable = Path(directory)
+              def probe():
+                  (writable / 'allowed').write_text('confined writable run')
+                  try:
+                      descriptor = os.open(root / 'vitr.toml', os.O_WRONLY)
+                  except OSError as error:
+                      assert error.errno in (errno.EROFS, errno.EACCES, errno.EPERM), error
+                  else:
+                      os.close(descriptor)
+                      raise AssertionError('The confined run could write the repository')
+                  return True
+              assert gitio.confine(root, writable, probe) is True
+              assert (writable / 'allowed').read_text() == 'confined writable run'
+          PYTHON
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
