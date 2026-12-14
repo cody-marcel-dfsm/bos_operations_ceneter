@@ -1,0 +1,69 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The repository pins the specified Vitr 0.0.16 commit, and its adoption test verifies that pin.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The adoption test verifies the intended decision behavior for incomplete reviewer answers and missing range bases.",
+      "id": "A2"
+    }
+  ],
+  "base": "0d1fdb8cc8adc4c1cbddb098801d09ffa6645704",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "A test exercises an incomplete reviewer answer and verifies the specified decision and coverage-gap reporting.",
+        "A test exercises a missing range base and verifies the specified note behavior without preventing proposal or review completion."
+      ],
+      "affected_paths": [
+        "tools/vitr.pin",
+        "tests/vitr-adoption.test.mjs"
+      ],
+      "id": "F001",
+      "kind": "requirement_gap",
+      "origin": "initial",
+      "reproduction": "The proposal claims the new pin decides every reviewer answer and reports unread material as `coverage_gap`, but its recommended change and sole test reference do not define observable behavior for unread required input or a missing range base. Constitution principles 9, 22 and 26 require evidence-based candidate review and corrals that keep work flowing; the proposal gives no specific corresponding acceptance checks.",
+      "required_behavior": "State the behavior and observable acceptance criteria for both cases in the proposal and the governing Vitr adoption test, including how the reviewer communicates a coverage gap while still deciding, and how range checking records a missing base without refusing the proposal or review.",
+      "risk": "high",
+      "state": "open",
+      "summary": "The proposal does not specify how missing or unread source material is reported, or how the missing-base range case is handled."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md — principles 9, 22, 26",
+    "Vault/docs/architecture.md — Knowledge and review; Runtime invariants"
+  ],
+  "scope": [
+    "tools/vitr.pin",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "seal": "1da6f441cba4b8dab3c830311d476f38758f3e4aadfdad552dacdc38b0742d1a",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T23:33:34Z",
+    "vitr": "0.0.16"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify the Vitr pin and its proposal/review behavior expected by this adoption.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Adopt Vitr 0.0.16: every reviewer answer decides",
+  "verdict": "APPROVED"
+}

@@ -25,7 +25,7 @@ None is wrong."; decision `Vault/decisions/2026-12-14-reviewer-effort-medium.md`
 and `efforts = { codex = "medium", claude = "medium" }`, codex first. That decision
 supersedes only the reviewer's effort above, and states that Vitr 0.0.12 does not
 guarantee one-round completion.
-`tools/vitr.pin` names Vitr 0.0.14 (85006c085c719378a648fc0accefb966ea9c4c73), whose findings are corrals: it carries
+`tools/vitr.pin` names Vitr 0.0.16 (ecb00110c74a18008d32b59e218752dc263a929a), whose findings are corrals: it carries
 every finding into the sealed specification or receipt as an open requirement and never rejects
 on one (owner direction, Cody, 2026-12-14). Since 0.0.13 `vitr review` writes the reviewer's copy
 of the candidate file by file; 0.0.14 does not guarantee one-round completion either.
