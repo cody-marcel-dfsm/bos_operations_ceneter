@@ -25,6 +25,10 @@ None is wrong."; decision `Vault/decisions/2026-12-14-reviewer-effort-medium.md`
 and `efforts = { codex = "medium", claude = "medium" }`, codex first. That decision
 supersedes only the reviewer's effort above, and states that Vitr 0.0.12 does not
 guarantee one-round completion.
+`tools/vitr.pin` names Vitr 0.0.13 (0e90278d8b4f7ab3701ccb8fcb51a4128938718f), whose
+`vitr review` writes the reviewer's copy of the candidate file by file instead of holding a
+`git archive` of the whole commit in memory; 0.0.13 does not guarantee one-round completion
+either.
 
 Every change follows one flow on canonical `main`:
 

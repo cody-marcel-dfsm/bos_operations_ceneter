@@ -1,0 +1,114 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The active Vitr pin and adoption assertions identify Vitr 0.0.13 at commit 0e90278d8b4f7ab3701ccb8fcb51a4128938718f, and AGENTS.md records that this release materializes the reviewer's candidate copy file by file without promising one-round completion.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The reviewer models and medium effort remain as configured, and every other repository model process keeps its specified model and effort.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The release advances from 0.0.263 to 0.0.264 consistently across canonical metadata and generated client manifests, with no skill-version or public API contract version, route, or schema identifier changes.",
+      "id": "A3"
+    }
+  ],
+  "base": "f28be649e304fb60b8222cfb4851bd97b7785333",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md — Review with Vitr and Model mode",
+    "Vault/docs/CONSTITUTION.md — principles 9, 22, and 25",
+    "Vault/docs/architecture.md — BOS Product Family relationship, ownership boundaries, and package generation",
+    "Vault/decisions/2026-12-14-reviewer-effort-medium.md"
+  ],
+  "scope": [
+    "tools/vitr.pin",
+    "tests/vitr-adoption.test.mjs",
+    "AGENTS.md",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "README.md",
+    "clients/claude/plugins/bos/.bos-product.json",
+    "clients/claude/plugins/bos/.claude-plugin/plugin.json",
+    "clients/claude/plugins/education-center/.bos-product.json",
+    "clients/claude/plugins/education-center/.claude-plugin/plugin.json",
+    "clients/codex/plugins/bos/.bos-product.json",
+    "clients/codex/plugins/bos/.codex-plugin/plugin.json",
+    "clients/codex/plugins/education-center/.bos-product.json",
+    "clients/codex/plugins/education-center/.codex-plugin/plugin.json",
+    "clients/copilot/products/bos/.bos-product.json",
+    "clients/copilot/products/education-center/.bos-product.json",
+    "clients/gemini/extensions/bos/.bos-product.json",
+    "clients/gemini/extensions/bos/gemini-extension.json",
+    "clients/gemini/extensions/bos/plugin.json",
+    "clients/gemini/extensions/education-center/.bos-product.json",
+    "clients/gemini/extensions/education-center/gemini-extension.json",
+    "clients/gemini/extensions/education-center/plugin.json",
+    "clients/muse/plugins/bos/.bos-product.json",
+    "clients/muse/plugins/bos/.muse-plugin/plugin.json",
+    "clients/muse/plugins/education-center/.bos-product.json",
+    "clients/muse/plugins/education-center/.muse-plugin/plugin.json",
+    "tests/release-version.test.mjs",
+    "tests/build-project.test.mjs",
+    "tests/model-mode.test.mjs"
+  ],
+  "seal": "7a70417e11563bcb6cc02121de667a54089022d464cabb1531401dc67d637e16",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T18:45:32Z",
+    "vitr": "0.0.13"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Check the active pin and installed release identity, adoption text, and preserved reviewer configuration.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A3"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Check release metadata consistency and ensure public API versions remain unchanged.",
+      "target": "tests/release-version.test.mjs"
+    },
+    {
+      "covers": [
+        "A1"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Check the build-project fixture against the real check from the pinned Vitr release.",
+      "target": "tests/build-project.test.mjs"
+    },
+    {
+      "covers": [
+        "A2"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Check reviewer effort and all other repository model modes remain as specified.",
+      "target": "tests/model-mode.test.mjs"
+    }
+  ],
+  "title": "Adopt Vitr 0.0.13: the review copy is written file by file",
+  "verdict": "APPROVED"
+}
