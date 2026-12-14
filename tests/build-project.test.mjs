@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {execFile} from "node:child_process";
-import {readFile} from "node:fs/promises";
+import {readFile, readdir} from "node:fs/promises";
 import test from "node:test";
+import {join} from "node:path";
 import {promisify} from "node:util";
 
 import {validatePublicationPaths} from "../scripts/check-publication-safety.mjs";
@@ -121,6 +122,12 @@ gitio.resolve = resolve
 gitio.tree = lambda root, commit: {path: blob(text) for path, text in trees[commit].items()}
 gitio.show = lambda root, commit, path: trees[commit][path].encode()
 gitio.exists = lambda root, commit: commit == BASE
+# The synthetic range has no Git history: a replaces edge resolves only against the case's files.
+class NoHistory:
+    ancestors = []
+    def __init__(self, root, commit): pass
+    def __call__(self, path, seal): return None
+gitio.HistoricalPredecessors = NoHistory
 ran = []
 steps._uncommitted = lambda config: []
 steps._candidate_copy = lambda config, commit: None
@@ -198,6 +205,32 @@ test("spec:check runs a valid spec's tests and its verdict follows the test verd
   ({result} = await check(changes, {test_verdict: "REJECTED"}));
   assert.equal(result.verdict, "REJECTED");
   assert.equal(result.specs[0].test, "REJECTED");
+});
+
+test("spec:check refuses a replacement of an uncommitted seal and admits a fresh spec in its place", {timeout: 120_000}, async () => {
+  // A --revise of a never-committed specification names a seal no file or history carries
+  // (the 2026-12-10 model-mode spec); the fix is a fresh specification without replaces.
+  const code = {"source.mjs": "export default true;\n", "tests/fixed.test.mjs": "synthetic\n"};
+  const orphan = JSON.stringify(await seal({replaces: "a".repeat(64)}));
+  let {result, ran} = await check({...code, "specs/fixed.json": orphan});
+  assert.equal(result.verdict, "REJECTED", JSON.stringify(result));
+  assert.match(JSON.stringify(result.specs), /unknown replaces seal a{64}/);
+  assert.deepEqual(ran, []);
+  ({result, ran} = await check({...code, "specs/fresh.json": JSON.stringify(await seal())}));
+  assert.equal(result.verdict, "APPROVED", JSON.stringify(result));
+  assert.deepEqual(ran, [["tests/fixed.test.mjs"]]);
+});
+
+test("the committed specifications carry no unresolvable model-mode replacement", async () => {
+  const removed = "specs/select-explicit-low-cost-model-and-effort-for-repository-mod.json";
+  await assert.rejects(readFile(join(line, removed), "utf8"), {code: "ENOENT"});
+  const retired = new Set(["a655a01d073d334140e70d80b91ec6cee006c2a9c3fafd31b5361d653eca3d14",
+    "5cd1cba52bfb7274d8a8a64d5eee9372bc17e9cb942fdfc95dfe97457cc4f69f",
+    "d35bd09f42ac0ea9a35174debe9cfe93554dad19e5fb74474f0152f03ea2f02c"]);
+  for (const name of (await readdir(join(line, "specs"))).filter(name => name.endsWith(".json"))) {
+    const document = JSON.parse(await readFile(join(line, "specs", name), "utf8"));
+    for (const edge of [document.replaces, ...(document.reconciles ?? [])]) assert.ok(!retired.has(edge), `specs/${name} names ${edge}`);
+  }
 });
 
 test("the node-complete runner accepts only a complete pass of real node:test output", {timeout: 120_000}, async () => {

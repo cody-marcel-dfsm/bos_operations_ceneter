@@ -1,0 +1,135 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Repository-owned model and effort selections are explicit for the marketplace actor and judge, both marketplace entrypoints, journey live verifier, and native-auth issuer and collector; they do not inherit the private reviewer configuration.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Vitr's reviewer remains configured for the same fast models at medium effort, consistent with the 2026-12-14 decision and its adoption test.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Test working files resolve their writable root from git rev-parse --show-toplevel.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Assessment schemas, evidence rules, isolation, authentication, and failure handling remain unchanged.",
+      "id": "A4"
+    },
+    {
+      "criterion": "The superseded model-mode specification is absent, and the fresh specification without a replaces edge passes build-context spec admission.",
+      "id": "A5"
+    }
+  ],
+  "base": "a6593243044612e3f7683b408d62b1246d49fe9e",
+  "change_class": "deep_bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md — principles 9, 22, and 26",
+    "Vault/docs/architecture.md — Knowledge and review; Vitr is repository-maintainer tooling and excluded from generated packages",
+    "AGENTS.md — Review with Vitr and Model mode"
+  ],
+  "scope": [
+    "specs/select-explicit-low-cost-model-and-effort-for-repository-mod.json (removed)",
+    "tests/build-project.test.mjs",
+    "scripts/model-mode.mjs",
+    "scripts/marketplace-native-run.mjs",
+    "scripts/marketplace-reviewer-model.mjs",
+    "scripts/run-marketplace-prompts.mjs",
+    "scripts/run-bos-reviewed-cases.mjs",
+    "scripts/verify-agent-driven-journey-live.mjs",
+    "tools/native_auth_issuer.py",
+    "tools/native_auth_acceptance.py",
+    "tests/helpers/scratch.mjs",
+    "tests/native_auth_acceptance_test.py",
+    "tests/model-mode.test.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "tests/marketplace-reviewer-model.test.mjs",
+    "tests/marketplace-native.test.mjs",
+    "tests/agent-driven-journey-live-verifier.test.mjs",
+    "tests/native-auth-acceptance.test.mjs"
+  ],
+  "seal": "551d48f449443714caab98f05a27611737ca0f40f4aa6cbfe9f2e823a6e54977",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T16:24:16Z",
+    "vitr": "0.0.12"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify repository-owned model and effort selections.",
+      "target": "tests/model-mode.test.mjs"
+    },
+    {
+      "covers": [
+        "A2"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify the Vitr pin and medium reviewer efforts.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A1"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify marketplace reviewer model selection.",
+      "target": "tests/marketplace-reviewer-model.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A4"
+      ],
+      "id": "T4",
+      "layer": "unit",
+      "purpose": "Verify marketplace actor configuration and preserved evidence behavior.",
+      "target": "tests/marketplace-native.test.mjs"
+    },
+    {
+      "covers": [
+        "A1"
+      ],
+      "id": "T5",
+      "layer": "unit",
+      "purpose": "Verify journey live verifier model selection.",
+      "target": "tests/agent-driven-journey-live-verifier.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A3",
+        "A4"
+      ],
+      "id": "T6",
+      "layer": "unit",
+      "purpose": "Verify native-auth model selection, writable test paths, and unchanged acceptance behavior.",
+      "target": "tests/native-auth-acceptance.test.mjs"
+    },
+    {
+      "covers": [
+        "A5"
+      ],
+      "id": "T7",
+      "layer": "unit",
+      "purpose": "Verify rejection of unresolved replacement seals and admission of a fresh specification without one.",
+      "target": "tests/build-project.test.mjs"
+    }
+  ],
+  "title": "Fresh specification for the repository model mode",
+  "verdict": "APPROVED"
+}
