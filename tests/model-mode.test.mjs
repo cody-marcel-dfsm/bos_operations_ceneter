@@ -1,6 +1,7 @@
-// Owner direction, Cody, 2026-12-10: Vitr's reviewer and every model process run in the
-// "cheapest possible mode, optimized for speed", naming the model and its lowest effort
-// explicitly and never inheriting a CLI default or a private configuration's model.
+// Owner direction, Cody, 2026-12-10: every model process runs in the "cheapest possible
+// mode, optimized for speed", naming the model and its lowest effort explicitly and never
+// inheriting a CLI default or a private configuration's model. Vitr's reviewer keeps the
+// same fast models at effort medium (owner direction, Cody, 2026-12-14; vitr.toml [reviewer]).
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
