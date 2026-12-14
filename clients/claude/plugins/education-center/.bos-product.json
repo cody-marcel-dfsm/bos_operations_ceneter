@@ -1,7 +1,7 @@
 {
   "schema_version": "2",
   "name": "education-center",
-  "version": "0.0.264",
+  "version": "0.0.265",
   "client": "claude",
   "application_name": "leaddirector",
   "connection_owner": "bos",
