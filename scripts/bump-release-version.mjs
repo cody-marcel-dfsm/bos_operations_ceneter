@@ -115,12 +115,24 @@ export async function bumpReleaseVersion({ root = scriptRoot } = {}) {
     lock.version = next;
     lock.packages[""].version = next;
   }
+  // The skill release manifest names the package release it ships with (tools/release.py checks it).
+  const skillManifestPath = join(root, "skill-release-manifest.json");
+  let skillManifest;
+  try { skillManifest = await readJson(skillManifestPath); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  if (skillManifest) {
+    if (skillManifest.release !== current) {
+      throw new Error(`skill-release-manifest.json release ${skillManifest.release} does not match ${current}`);
+    }
+    skillManifest.release = next;
+  }
   repositoryPackage.version = next;
   packageManifest.version = next;
   await Promise.all([
     writeJson(packagePath, repositoryPackage),
     ...(lock ? [writeJson(lockPath, lock)] : []),
     writeJson(packageManifestPath, packageManifest),
+    ...(skillManifest ? [writeJson(skillManifestPath, skillManifest)] : []),
     ...activeProducts.map(({ path, product }) => {
       product.version = next;
       return writeJson(path, product);

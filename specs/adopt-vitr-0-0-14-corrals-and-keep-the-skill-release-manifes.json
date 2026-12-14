@@ -1,0 +1,95 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Vitr is pinned to 0.0.14 at the stated commit, and the project reviewer instructions and AGENTS.md describe findings as corrals.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The release version bump advances skill-release-manifest.json's release field with the package release while leaving individual skill versions unchanged.",
+      "id": "A2"
+    },
+    {
+      "criterion": "The release bump rejects a skill-release-manifest.json release value that does not match the current package release before updating files.",
+      "id": "A3"
+    }
+  ],
+  "base": "f218db8535d82fc27ffb2d058922630b5603939b",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Vitr pin",
+    "reviewer guidance",
+    "package release metadata"
+  ],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The revised proposal identifies a reproducible remaining defect or removes already-satisfied work from its scope.",
+        "The selected tests prove the revised acceptance criteria against the actual current implementation."
+      ],
+      "affected_paths": [
+        "tools/vitr.pin",
+        "tools/vitr-reviewer.md",
+        "AGENTS.md",
+        "scripts/bump-release-version.mjs",
+        "tests/vitr-adoption.test.mjs",
+        "tests/release-version.test.mjs"
+      ],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The current tools/vitr.pin contains the proposed 0.0.14 commit; tools/vitr-reviewer.md has a “Corrals, not blockers” section; AGENTS.md names the same Vitr version and behavior; scripts/bump-release-version.mjs updates skill-release-manifest.json and checks that its release matches the package version; tests/release-version.test.mjs covers synchronization and mismatch behavior. The proposal does not explain what defect remains in these existing implementations or propose a distinct correction.",
+      "required_behavior": "State the remaining failure with evidence and specify a change that corrects it, or revise the proposal to reflect that these outcomes are already present. Keep the tests tied to the remaining behavior that needs correction.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The proposal describes two changes as future work even though the current source already contains them, so implementing it as written may produce no meaningful fix."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md — principles 9, 22 and 26",
+    "Vault/docs/architecture.md — Knowledge and review; Runtime invariants 12 and 18"
+  ],
+  "scope": [
+    "tools/vitr.pin",
+    "tools/vitr-reviewer.md",
+    "AGENTS.md",
+    "scripts/bump-release-version.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "tests/release-version.test.mjs",
+    "skill-release-manifest.json"
+  ],
+  "seal": "08e8ab202e0f025a19458b12e625b5ba7112e7c3230937cf9e399304819f7d52",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-14T20:10:43Z",
+    "vitr": "0.0.14"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify the Vitr pin and corral guidance in project instructions.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A2",
+        "A3"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify release manifest synchronization and mismatch handling without changing skill versions.",
+      "target": "tests/release-version.test.mjs"
+    }
+  ],
+  "title": "Adopt Vitr 0.0.14 corrals and keep the skill release manifest in sync",
+  "verdict": "APPROVED"
+}
