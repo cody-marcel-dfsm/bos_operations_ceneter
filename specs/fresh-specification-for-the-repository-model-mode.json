@@ -9,7 +9,7 @@
       "id": "A2"
     },
     {
-      "criterion": "Test working files resolve their writable root from git rev-parse --show-toplevel.",
+      "criterion": "scratchRoot and the Python native-auth test SCRATCH resolve under git rev-parse --show-toplevel; compactScratch retains the Git common-directory checkout so its socket paths remain within the 103-byte AF_UNIX limit.",
       "id": "A3"
     },
     {
@@ -19,9 +19,13 @@
     {
       "criterion": "The superseded model-mode specification is absent, and the fresh specification without a replaces edge passes build-context spec admission.",
       "id": "A5"
+    },
+    {
+      "criterion": "Release version metadata advances to 0.0.259 using the repository versioning workflow; the listed version-carrying files are consistent and contain no unrelated changes.",
+      "id": "A6"
     }
   ],
-  "base": "a6593243044612e3f7683b408d62b1246d49fe9e",
+  "base": "581d2817317cbdf5d60ffd07fed2d7c1690cb37c",
   "change_class": "deep_bug_fix",
   "classifications": {
     "authentication": "none",
@@ -31,11 +35,18 @@
   "findings": [],
   "kind": "vitr-spec/1",
   "references": [
-    "Vault/docs/CONSTITUTION.md — principles 9, 22, and 26",
-    "Vault/docs/architecture.md — Knowledge and review; Vitr is repository-maintainer tooling and excluded from generated packages",
-    "AGENTS.md — Review with Vitr and Model mode"
+    "Vault/docs/CONSTITUTION.md — principles 9, 22, 25, and 26",
+    "Vault/docs/architecture.md — Knowledge and review; repository ownership and release-only client delivery",
+    "Vault/decisions/2026-12-14-reviewer-effort-medium.md",
+    "Vault/docs/issues/2026-10-17-native-review-artifact-custody.md",
+    "Vault/docs/issues/2026-10-17-release-fixture-acceptance.md",
+    "Vault/docs/issues/2026-10-21-committed-family-validation.md",
+    "Vault/docs/issues/2026-10-23-validation-command-tracking-and-git-publication.md",
+    "AGENTS.md — Review with Vitr, Model mode, and versioning rules"
   ],
+  "replaces": "551d48f449443714caab98f05a27611737ca0f40f4aa6cbfe9f2e823a6e54977",
   "scope": [
+    "specs/fresh-specification-for-the-repository-model-mode.json",
     "specs/select-explicit-low-cost-model-and-effort-for-repository-mod.json (removed)",
     "tests/build-project.test.mjs",
     "scripts/model-mode.mjs",
@@ -53,13 +64,25 @@
     "tests/marketplace-reviewer-model.test.mjs",
     "tests/marketplace-native.test.mjs",
     "tests/agent-driven-journey-live-verifier.test.mjs",
-    "tests/native-auth-acceptance.test.mjs"
+    "tests/native-auth-acceptance.test.mjs",
+    "tests/test-scratch.test.mjs",
+    "tests/release-version.test.mjs",
+    "package.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "skill-release-manifest.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "README.md",
+    "clients/**/.bos-product.json",
+    "clients/**/plugin.json",
+    "clients/**/gemini-extension.json"
   ],
-  "seal": "551d48f449443714caab98f05a27611737ca0f40f4aa6cbfe9f2e823a6e54977",
+  "seal": "92a9bafb0d81742a8bfbf5ff6666a84b17bb69d75077a2bf75810b601db017d3",
   "stamp": {
     "engine": "codex",
     "model": "gpt-6-luna",
-    "time": "2026-12-14T16:24:16Z",
+    "time": "2026-12-14T16:31:38Z",
     "vitr": "0.0.12"
   },
   "tests": [
@@ -117,7 +140,7 @@
       ],
       "id": "T6",
       "layer": "unit",
-      "purpose": "Verify native-auth model selection, writable test paths, and unchanged acceptance behavior.",
+      "purpose": "Verify native-auth model selection, Python test scratch root, and unchanged acceptance behavior.",
       "target": "tests/native-auth-acceptance.test.mjs"
     },
     {
@@ -128,6 +151,24 @@
       "layer": "unit",
       "purpose": "Verify rejection of unresolved replacement seals and admission of a fresh specification without one.",
       "target": "tests/build-project.test.mjs"
+    },
+    {
+      "covers": [
+        "A3"
+      ],
+      "id": "T8",
+      "layer": "unit",
+      "purpose": "Verify work-tree scratch resolution, common-directory compact scratch behavior, and the socket path budget.",
+      "target": "tests/test-scratch.test.mjs"
+    },
+    {
+      "covers": [
+        "A6"
+      ],
+      "id": "T9",
+      "layer": "unit",
+      "purpose": "Verify release-version consistency.",
+      "target": "tests/release-version.test.mjs"
     }
   ],
   "title": "Fresh specification for the repository model mode",
