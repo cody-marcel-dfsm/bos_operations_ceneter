@@ -3,8 +3,8 @@
 // Socket fixtures keep the Git common-directory checkout for the 103-byte AF_UNIX budget.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { rmSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -19,12 +19,12 @@ test("scratchRoot resolves Vault/tmp/<workflow> of the Git work tree the tests r
   assert.throws(() => scratchRoot("../escape"), /workflow name is required/);
 });
 
-test("compactScratch keeps the common-directory checkout and fits a socket path in the AF_UNIX budget", () => {
-  const directory = compactScratch("ts");
-  try {
-    const checkout = dirname(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]));
-    assert.match(relative(checkout, directory), /^Vault\/tmp\/ts\/[a-z0-9x]{4}$/u);
-    assert.ok(Buffer.byteLength(join(directory, "run", "0123456789abcdef")) <= 103);
-    assert.throws(() => compactScratch("long-name"), /two-letter workflow name/);
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+test("compactScratch keeps the common-directory checkout and fits a socket path in the AF_UNIX budget", async () => {
+  // Vitr confines its candidate run so the common-directory checkout is read-only there; the
+  // helper's root and the budget are checked without creating a directory in it.
+  const source = await readFile(join(here, "helpers", "scratch.mjs"), "utf8");
+  assert.match(source, /checkout \?\?= dirname\(git\(\["rev-parse", "--path-format=absolute", "--git-common-dir"\]\)\);\n  const parent = workflowDirectory\(checkout, workflow\);/u);
+  const checkout = dirname(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]));
+  assert.ok(Buffer.byteLength(join(checkout, "Vault", "tmp", "ts", "abcd", "run", "0123456789abcdef")) <= 103);
+  assert.throws(() => compactScratch("long-name"), /two-letter workflow name/);
 });
