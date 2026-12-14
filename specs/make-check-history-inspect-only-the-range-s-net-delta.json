@@ -1,23 +1,23 @@
 {
   "acceptance": [
     {
-      "criterion": "check:history inventories the base-to-candidate net delta and applies the existing credential, path, privacy, binary, and ZIP rules to added or changed candidate blobs only; deleted paths, unchanged paths, and intermediate blobs do not cause refusal.",
+      "criterion": "check:history inventories the base-to-candidate net delta with one two-tree diff and applies the existing credential, path, privacy, binary, and ZIP checks to each added or changed path’s candidate blob. Deleted paths, unchanged paths, and intermediate blobs are outside the inventory.",
       "id": "A1"
     },
     {
-      "criterion": "Exact base/source, ancestry, shallow/replace/graft, bounds, and policy-snapshot refusals remain enforced against candidate content.",
+      "criterion": "Exact base and source validation, ancestry, shallow/replace/graft refusals, inventory and blob bounds, and the policy snapshot remain enforced.",
       "id": "A2"
     },
     {
-      "criterion": "The checker passes when a value is introduced and removed within the range, including across a merge, and passes an empty net delta; changed candidate content containing a secret or customer value is rejected.",
+      "criterion": "Changed candidate content containing a secret or customer value is rejected. The same value introduced and removed within the range, including across a merge, passes; unchanged and deleted paths are not scanned, and an empty net delta passes.",
       "id": "A3"
     },
     {
-      "criterion": "Release workflow, tool documentation, README, and AGENTS describe range-delta validation consistently; the issue history and architecture record the correction without weakening the invariant that implementation-authored commits contain no secrets or customer data.",
+      "criterion": "The release workflow, release tool, README, and AGENTS describe range-delta validation consistently; the private issue history and architecture record the correction while retaining the invariant that implementation-authored commits contain no secrets or customer data.",
       "id": "A4"
     }
   ],
-  "base": "102aa68d12913ee4f20862c24a918f23a40d25e5",
+  "base": "c88141d79b8d678ea39edf617c982e17ad62a3a5",
   "change_class": "bug_fix",
   "classifications": {
     "authentication": "none",
@@ -29,14 +29,17 @@
   "references": [
     "Vault/decisions/2026-12-14-publication-check-validates-range-delta.md",
     "Vault/docs/CONSTITUTION.md §24",
-    "Vault/docs/architecture.md §18"
+    "Vault/docs/architecture.md §18",
+    "Vault/docs/issues/ISSUE_HISTORY.md — Issue #0057"
   ],
+  "replaces": "1b3bf5fbf7ff300ccea37d7adba511306062ba7bf295e2efb9e24adf70d77dc4",
   "scope": [
     "scripts/check-publication-history.mjs",
     "tests/helpers/fake-git.mjs",
     "tests/publication-history.test.mjs",
     "tests/publication-safety.test.mjs",
     "tests/vitr-adoption.test.mjs",
+    "tests/release-tool.test.mjs",
     ".github/workflows/publication-safety.yml",
     "tools/release.py",
     "AGENTS.md",
@@ -44,11 +47,11 @@
     "Vault/docs/issues/ISSUE_HISTORY.md",
     "Vault/docs/architecture.md"
   ],
-  "seal": "1b3bf5fbf7ff300ccea37d7adba511306062ba7bf295e2efb9e24adf70d77dc4",
+  "seal": "4d7c07bae531fed6e9db2fc8c41e398491e6453130ff5ba125d2e721ae22119e",
   "stamp": {
     "engine": "codex",
     "model": "gpt-6-luna",
-    "time": "2026-12-14T17:52:49Z",
+    "time": "2026-12-14T17:57:51Z",
     "vitr": "0.0.12"
   },
   "tests": [
@@ -60,18 +63,17 @@
       ],
       "id": "T1",
       "layer": "unit",
-      "purpose": "Exercise net-delta candidate scanning, introduced-then-removed content, merge behavior, unchanged paths, empty deltas, and retained path, nonregular, ZIP, and exact-history refusals.",
+      "purpose": "Exercise two-tree candidate scanning, changed and unchanged paths, introduced-then-removed content on a line and across a merge, empty deltas, credential and customer rejection, and retained history, bounds, and policy-snapshot refusals.",
       "target": "tests/publication-history.test.mjs"
     },
     {
       "covers": [
-        "A1",
-        "A3"
+        "A4"
       ],
       "id": "T2",
       "layer": "unit",
-      "purpose": "Provide two-tree diff-tree behavior used by focused checker regressions.",
-      "target": "tests/helpers/fake-git.mjs"
+      "purpose": "Verify publication workflow admission text and execution match the range-delta checker contract.",
+      "target": "tests/publication-safety.test.mjs"
     },
     {
       "covers": [
@@ -79,17 +81,7 @@
       ],
       "id": "T3",
       "layer": "unit",
-      "purpose": "Verify publication workflow admission text and execution continue to match the range-delta checker contract.",
-      "target": "tests/publication-safety.test.mjs"
-    },
-    {
-      "covers": [
-        "A1",
-        "A4"
-      ],
-      "id": "T4",
-      "layer": "unit",
-      "purpose": "Remove retired historical exception expectations and verify the checker’s updated contract.",
+      "purpose": "Verify obsolete historical-exception expectations are removed and the updated checker contract is represented.",
       "target": "tests/vitr-adoption.test.mjs"
     },
     {
@@ -97,9 +89,9 @@
         "A2",
         "A4"
       ],
-      "id": "T5",
+      "id": "T4",
       "layer": "unit",
-      "purpose": "Verify release preparation continues to invoke the history gate with the exact candidate range and retained admission checks.",
+      "purpose": "Verify release preparation invokes the history gate with the exact candidate range and retains admission checks.",
       "target": "tests/release-tool.test.mjs"
     }
   ],
