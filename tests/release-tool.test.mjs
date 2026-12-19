@@ -388,7 +388,7 @@ test("prepare from a detached checkout at the candidate uses the build evidence 
   assert.equal(result.code, 0, result.output);
   assert.equal("receipt" in result.record, false, "the evidence stands in place of the receipt");
   assert.deepEqual(result.record.build_evidence, { sha256: evidence.sha256, submission: SUBMISSION,
-    host_contract_sha256: CONTRACT, verdict: "APPROVED", problems: [] });
+    host_contract_sha256: CONTRACT, verdict: "APPROVED", approved: true, problems: [] });
   assert.deepEqual(result.record.safety_checks, ["check", "check:privacy", "check:publication", "check:history"]);
   assert.equal(r.remoteRef("refs/heads/release/1.0.1"), commit);
   const stored = JSON.parse(await readFile(join(r.repo, ".vitr/releases", `${commit}.json`), "utf8"));
@@ -408,6 +408,7 @@ test("a REJECTED or incomplete build check is recorded and reported, never refus
   let result = await r.release(["prepare", "--candidate", commit, "--build-evidence", evidence.path]);
   assert.equal(result.code, 0, result.output);
   assert.equal(result.record.build_evidence.verdict, "REJECTED");
+  assert.equal(result.record.build_evidence.approved, false);
   assert.deepEqual(result.record.build_evidence.problems, ["The release check spec failed",
     "The release check ended FAILED (exit 1)", "The release check verdict is REJECTED", "Release check: spec test REJECTED"]);
   assert.match(result.output, /build evidence reports problems, recorded with the release/);
@@ -421,10 +422,18 @@ test("a REJECTED or incomplete build check is recorded and reported, never refus
   assert.deepEqual(result.record.build_evidence.problems, ["The build evidence problems are not a list of messages",
     "The build evidence names no submission", "The build evidence names no host contract",
     "The build evidence carries no release check"]);
+  // A failed check that still printed APPROVED keeps its verdict and is never recorded as approved.
+  const failed = await writeEvidence(r, commit, { check: { status: "FAILED", exit_code: 1 } });
+  result = await r.release(["prepare", "--candidate", commit, "--build-evidence", failed.path]);
+  assert.equal(result.code, 0, result.output);
+  assert.equal(result.record.build_evidence.verdict, "APPROVED");
+  assert.equal(result.record.build_evidence.approved, false);
+  assert.deepEqual(result.record.build_evidence.problems, ["The release check ended FAILED (exit 1)"]);
   const otherBase = await writeEvidence(r, commit, { base: r.published, check: { specs: "x", exit_code: null, verdict: 7 } });
   result = await r.release(["prepare", "--candidate", commit, "--build-evidence", otherBase.path]);
   assert.equal(result.code, 0, result.output);
   assert.equal(result.record.build_evidence.verdict, null, "a malformed verdict is never recorded as one");
+  assert.equal(result.record.build_evidence.approved, false);
   assert.deepEqual(result.record.build_evidence.problems, ["The release check ended SUCCESS (exit None)",
     "The release check has no verdict", "The release check ran over another base than published main",
     "The release check result is malformed"]);

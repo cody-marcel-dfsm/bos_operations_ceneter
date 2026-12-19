@@ -283,8 +283,11 @@ def build_evidence(path: Path, candidate: str, baseline: str) -> dict:
             problems.append("The release check result is malformed")
         else:
             problems.extend(f"Release check: {item}" for item in found)
+    # The check counts as approved only when its verdict is APPROVED and nothing at all is reported;
+    # the verdict itself is kept as the check printed it.
     return {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest(), "submission": submission,
-            "host_contract_sha256": contract, "verdict": verdict, "problems": problems}
+            "host_contract_sha256": contract, "verdict": verdict, "approved": verdict == "APPROVED" and not problems,
+            "problems": problems}
 
 
 # Safety checks -------------------------------------------------------------
@@ -388,7 +391,7 @@ def prepare(root: Path, candidate: str, evidence_path: Path | None = None) -> di
     if evidence is not None:
         # The build's own release check is the evidence for its code; its outcome is recorded.
         review = {"build_evidence": {key: evidence[key] for key in
-                                     ("sha256", "submission", "host_contract_sha256", "verdict", "problems")}}
+                                     ("sha256", "submission", "host_contract_sha256", "verdict", "approved", "problems")}}
     else:
         # Non-code changes leave the reviewed code, and so its receipt, unaffected.
         receipt = None if digest == code_digest(root, baseline) else approved_receipt(root, digest)

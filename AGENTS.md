@@ -374,8 +374,10 @@ Versioning is deterministic code that follows these rules (owner direction, Cody
   requires a clean checkout whose HEAD is the candidate, detached included, in place of
   canonical `main`, and the evidence in place of the receipt: evidence of another kind,
   commit or project is refused; the release record stores the evidence file's SHA-256,
-  submission, host contract, the release check's verdict and every problem in place of
-  `receipt`. A REJECTED, missing or malformed check is recorded and reported with the
+  submission, host contract, the release check's verdict, `approved` (true only for an
+  APPROVED verdict with no problem reported) and every problem in place of `receipt`; the
+  host binds the submission and host contract to its admitted build when it writes the
+  evidence. A REJECTED, missing or malformed check is recorded and reported with the
   release, never presented as an approval, and never stops it: the build reports failed
   checks on the change's feedback items and the repair ships forward.
 - `npm run release:publish -- --candidate <sha>` waits, with a deadline, for the
