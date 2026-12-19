@@ -8,7 +8,7 @@ import test from "node:test";
 
 import { checkout, checkoutGitEnvironment, ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
-const PIN = "ecb00110c74a18008d32b59e218752dc263a929a";
+const PIN = "e74422e8919737168676ffd5e460db31dbb385b4";
 const read = path => readFile(join(line, path), "utf8");
 // Working directories live under Vault/tmp/vitr-adoption/, never system tmp.
 const scratch = async prefix => { await mkdir(join(line, "Vault/tmp/vitr-adoption"), { recursive: true }); return mkdtemp(join(line, "Vault/tmp/vitr-adoption", prefix)); };
@@ -50,7 +50,7 @@ if [ "$1" = "-c" ]; then cat "$STUB_INSTALLED" 2>/dev/null; exit 0; fi
 echo "pip $*" >> "$STUB_LOG"
 [ "\${STUB_EXIT:-0}" = 0 ] || exit "$STUB_EXIT"
 for argument in "$@"; do
-  case $argument in "vitr @ "*) echo "\${argument#vitr @ }" > "$STUB_INSTALLED" ;; esac
+  case $argument in "vitr @ "*) echo "\${argument#vitr @ } \${STUB_VERSION:-0.0.21}" > "$STUB_INSTALLED" ;; esac
 done
 INNER
 printf '#!/bin/sh\necho "vitr stub"\n' > "$3/bin/vitr"
@@ -67,9 +67,9 @@ async function stubbedWrapper(t) {
   await chmod(join(root, "bin/python3"), 0o755);
   const log = join(root, "pip.txt");
   const installed = join(root, "installed.txt");
-  const run = (exit = 0) => {
+  const run = (exit = 0, version = "0.0.21") => {
     const result = spawnSync(join(root, "tools/vitr"), ["--version"], { encoding: "utf8",
-      env: { ...process.env, PATH: `${join(root, "bin")}:/usr/bin:/bin`, STUB_LOG: log, STUB_INSTALLED: installed, STUB_EXIT: String(exit) } });
+      env: { ...process.env, PATH: `${join(root, "bin")}:/usr/bin:/bin`, STUB_LOG: log, STUB_INSTALLED: installed, STUB_EXIT: String(exit), STUB_VERSION: version } });
     return result;
   };
   const pipCalls = async () => (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean);
@@ -96,19 +96,23 @@ test("the wrapper installs by the installed distribution's provenance, not the m
   assert.equal(wrapper.run().status, 0);
   assert.deepEqual(await wrapper.pipCalls(), [], "a matching marker over the pinned installation installs nothing");
 
-  for (const provenance of ["0".repeat(40) + "\n", `https://github.com/cody-marcel-dfsm/vitr/archive/${"0".repeat(40)}.tar.gz\n`, "", "not json\n"]) {
+  for (const provenance of [`${source} 0.0.16`, "0".repeat(40) + "\n", `https://github.com/cody-marcel-dfsm/vitr/archive/${"0".repeat(40)}.tar.gz\n`, "", "not json\n"]) {
     await writeFile(wrapper.installed, provenance);
     await wrapper.reset();
     result = wrapper.run();
     assert.equal(result.status, 0, result.stderr);
     calls = await wrapper.pipCalls();
     assert.equal(calls.length, 1, `provenance ${JSON.stringify(provenance)} under a matching marker reinstalls`);
-    assert.equal((await readFile(wrapper.installed, "utf8")).trim(), source);
+    assert.equal((await readFile(wrapper.installed, "utf8")).trim(), `${source} 0.0.21`);
     assert.equal(await wrapper.marker(), stamp);
   }
 
   await writeFile(join(wrapper.root, "tools/vitr.pin"), "f".repeat(40) + "\n");
   await wrapper.reset();
+  result = wrapper.run(0, "0.0.16");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /installed Vitr provenance or version mismatch/);
+  assert.equal(await wrapper.marker(), stamp);
   result = wrapper.run(1);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /tools\/vitr: could not install vitr f{40}/);
@@ -120,9 +124,9 @@ test("the installed Vitr is exactly the pinned release", async () => {
   const installed = JSON.parse(python("import json, importlib.metadata as m, vitr\n" +
     "print(json.dumps({'url': json.loads(m.distribution('vitr').read_text('direct_url.json') or '{}').get('url'), 'version': vitr.__version__}))"));
   assert.equal(installed.url, `https://github.com/cody-marcel-dfsm/vitr/archive/${PIN}.tar.gz`);
-  assert.equal(installed.version, "0.0.16");
+  assert.equal(installed.version, "0.0.21");
   const agents = (await read("AGENTS.md")).replace(/\s+/g, " ");
-  assert.ok(agents.includes("`tools/vitr.pin` names Vitr 0.0.16 (ecb00110c74a18008d32b59e218752dc263a929a), whose findings are corrals"));
+  assert.ok(agents.includes("`tools/vitr.pin` names Vitr 0.0.21 (e74422e8919737168676ffd5e460db31dbb385b4), whose findings are corrals"));
 });
 
 test("a failed installation exits unsuccessfully with a plain diagnostic", async t => {

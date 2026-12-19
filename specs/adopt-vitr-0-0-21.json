@@ -1,0 +1,105 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The wrapper installs the specified Vitr commit and verifies the installed distribution's archive provenance and version.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Adoption assertions verify the updated release while preserving configured reviewer models, effort, deterministic build policy and package isolation.",
+      "id": "A2"
+    },
+    {
+      "criterion": "AGENTS.md accurately describes the pinned release and its review behavior.",
+      "id": "A3"
+    },
+    {
+      "criterion": "The focused adoption test demonstrates the stale assertions failing before correction and passes completely afterward.",
+      "id": "A4"
+    }
+  ],
+  "base": "942b43179e911a20bf37b0481cf9733f75117414",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "Reviewer configuration remains unchanged.",
+        "Documentation describes findings and coverage gaps accurately.",
+        "Build policy remains deterministic and introduces no model execution."
+      ],
+      "affected_paths": [
+        "AGENTS.md",
+        "tools/vitr.pin",
+        "tests/vitr-adoption.test.mjs"
+      ],
+      "id": "F001",
+      "kind": "design_conflict",
+      "origin": "initial",
+      "reproduction": "The recommended change requires complete GPT coverage with findings resolved before build handoff. tools/vitr-reviewer.md, Corrals, not blockers, requires recording findings and routing repairs forward. Its The reviewer itself section assigns Vitr behavior to Vitr's project.",
+      "required_behavior": "Describe independent review coverage and report unresolved findings through Vitr's supported behavior. Preserve deterministic builds and existing reviewer authority without introducing a new release gate or redefining Vitr's review model.",
+      "risk": "high",
+      "state": "open",
+      "summary": "The proposed requirement for resolved findings before build handoff conflicts with the owner's corral-based review direction."
+    },
+    {
+      "acceptance_checks": [
+        "The proposal identifies the governing passages and connects them to the planned change."
+      ],
+      "affected_paths": [
+        "AGENTS.md",
+        "tools/vitr-reviewer.md"
+      ],
+      "id": "F002",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal describes the pin update and tests without citing the governing review, versioning or test-selection passages.",
+      "required_behavior": "Cite AGENTS.md, Review with Vitr and Change classes and test selection, and tools/vitr-reviewer.md, The reviewer itself and Corrals, not blockers. Explain how the bounded adoption follows those passages.",
+      "risk": "low",
+      "state": "open",
+      "summary": "The proposal omits governing-design citations."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "AGENTS.md — Review with Vitr; Change classes and test selection",
+    "tools/vitr-reviewer.md — The reviewer itself; Corrals, not blockers",
+    "Vault/docs/CONSTITUTION.md — principles 9 and 22",
+    "Vault/docs/architecture.md — Knowledge and review",
+    "tools/vitr.pin",
+    "vitr.toml",
+    "tests/vitr-adoption.test.mjs",
+    "tools/vitr"
+  ],
+  "scope": [
+    "tools/vitr.pin",
+    "AGENTS.md",
+    "tests/vitr-adoption.test.mjs"
+  ],
+  "seal": "ef3cdbc9de763e8c57ead1d588d64384caaaa94aa5e152f69b1eaf5d160c7009",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-19T17:59:59Z",
+    "vitr": "0.0.16"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify pinned installation provenance, release metadata, reviewer configuration and deterministic build boundaries.",
+      "target": "tests/vitr-adoption.test.mjs"
+    }
+  ],
+  "title": "Adopt Vitr 0.0.21 and verify maintainer integration",
+  "verdict": "APPROVED"
+}
