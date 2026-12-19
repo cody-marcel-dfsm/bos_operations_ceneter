@@ -238,6 +238,14 @@ test("a pin mismatch sends no token, and a redirect, an unenrolled origin or a h
   }
   const insecure = await ship(r, pinned, [], { config: { endpoint: "http://127.0.0.1:1", certificate_sha256: "a", token: TOKEN } });
   assert.match(insecure.stderr, /must be an HTTPS origin/);
+  // A malformed endpoint, even one carrying the token in its port or host, is refused without echoing it.
+  for (const endpoint of [`https://127.0.0.1:${TOKEN}`, `https://${TOKEN}:x`, "https://:443", "https://127.0.0.1:99999"]) {
+    const malformed = await ship(r, pinned, [], { config: { endpoint, certificate_sha256: "a", token: TOKEN } });
+    assert.equal(malformed.code, 1, endpoint);
+    assert.match(malformed.stderr, /must be an HTTPS origin/, endpoint);
+    assert.ok(!malformed.stderr.includes(TOKEN) && !malformed.stdout.includes(TOKEN), "the token is never printed");
+  }
+  assert.equal(pinned.requests.length, 0, "no malformed endpoint reached the host");
 });
 
 test("400 and 409 refusals keep the ticket, and a 503 upload is answered by the ticket's own status", { timeout: 60_000 }, async t => {

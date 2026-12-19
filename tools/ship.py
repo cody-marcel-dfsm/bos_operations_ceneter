@@ -95,8 +95,13 @@ class Client:
             raise ShipError("The build client configuration needs endpoint, certificate_sha256 and token")
         if not TOKEN.fullmatch(config["token"]):
             raise ShipError("The build client token is malformed")
-        url = urllib.parse.urlsplit(config["endpoint"])
-        if url.scheme != "https" or url.path not in ("", "/") or url.username or url.query or url.fragment:
+        try:
+            url = urllib.parse.urlsplit(config["endpoint"])
+            port = url.port  # Parsed here, so a malformed port never reaches a later error's text.
+        except ValueError:
+            raise ShipError("The build endpoint must be an HTTPS origin") from None
+        if (url.scheme != "https" or not url.hostname or url.path not in ("", "/") or url.username or url.query
+                or url.fragment or port == 0):
             raise ShipError("The build endpoint must be an HTTPS origin")
         self.config, self.url = config, url
 
