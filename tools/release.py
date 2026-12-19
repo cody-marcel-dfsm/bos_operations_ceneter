@@ -8,7 +8,10 @@ prepare       the candidate is clean canonical main, fast-forwards the fetched
               code and passes the package, privacy, public-path and publication-history
               checks over the range; the exact candidate is then pushed to
               refs/heads/release/<package.json version>, and the prepared record binds
-              the baseline and the destination repository.
+              the baseline and the destination repository. With --build-evidence the
+              build's own release check stands in for the receipt: the checkout's HEAD
+              is the candidate (a build agent's checkout is detached there), and the
+              record carries the evidence's digest, check verdict and problems.
 publish       once the publication-safety.yml push run for that commit on that
               release branch completes with success, main is fast-forwarded to the
               candidate with a lease on the prepared baseline and read back.
@@ -18,11 +21,20 @@ specification at proposal time (owner direction, Cody, 2026-12-05: "Specs should
 stop the release specs are given at proposal time"); Vitr issues a specification it
 will approve, and an unapproved specification is a defect, so no range specification,
 protected effect or owner record holds a release.
+
+Build evidence (production-utilities Vault/docs/architecture.md, "Plugin publication on agents"):
+the build host writes `pu-plugin-build-evidence/1` from its own records (the admitted submission,
+its host contract and its one release check's `vitr check` result) and hands it to prepare. Its
+kind, commit and project identify it and must match; anything else it reports (a REJECTED or
+missing check, a malformed field, a check over another base) is recorded in the release record and
+printed with the release, never treated as approval, and never stops it: builds report failed
+checks after release (owner direction, Cody: builds and releases have no gates).
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -35,6 +47,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+EVIDENCE_KIND = "pu-plugin-build-evidence/1"
+PROJECT = "bosops"
 VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 WORKFLOW = "publication-safety.yml"
 REMOTE = "origin"
@@ -81,6 +96,12 @@ def git(root: Path, *args: str) -> str:
 def ancestor(root: Path, older: str, newer: str) -> bool:
     return subprocess.run([*GIT, "-C", str(root), "merge-base", "--is-ancestor", older, newer],
                           capture_output=True).returncode == 0
+
+
+def symbolic_head(root: Path) -> str | None:
+    """The branch HEAD names, or None for a detached HEAD."""
+    done = subprocess.run([*GIT, "-C", str(root), "symbolic-ref", "--quiet", "HEAD"], capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else None
 
 
 def show_json(root: Path, commit: str, path: str) -> dict:
@@ -212,6 +233,56 @@ def valid_classifications(value, protected: tuple[str, ...]) -> bool:
             and isinstance(effects, list) and all(effect in protected for effect in effects))
 
 
+# Build evidence ------------------------------------------------------------
+
+def build_evidence(path: Path, candidate: str, baseline: str) -> dict:
+    """The build's release-check evidence for this candidate, as the release records it.
+
+    Kind, commit and project identify the evidence and a mismatch is refused. Every other field is
+    checked and each defect is added to the recorded problems beside the host's own; a REJECTED,
+    missing or malformed check is recorded as such and never stops the release."""
+    try:
+        raw = path.read_bytes()
+        value = json.loads(raw)
+    except (OSError, ValueError) as error:
+        raise ReleaseError(f"The build evidence {path} is not readable JSON: {error}") from None
+    if not isinstance(value, dict) or value.get("kind") != EVIDENCE_KIND:
+        raise ReleaseError(f"The build evidence is not {EVIDENCE_KIND}")
+    if value.get("commit") != candidate:
+        raise ReleaseError("The build evidence names another commit than the candidate")
+    if value.get("project") != PROJECT:
+        raise ReleaseError(f"The build evidence names another project than {PROJECT}")
+    host = value.get("problems")
+    problems = [item for item in host if isinstance(item, str)] if isinstance(host, list) else []
+    if not isinstance(host, list) or len(problems) != len(host):
+        problems.append("The build evidence problems are not a list of messages")
+    submission, contract = value.get("submission"), value.get("host_contract_sha256")
+    if not (isinstance(submission, str) and HEX64.match(submission)):
+        problems.append("The build evidence names no submission")
+        submission = None
+    if not (isinstance(contract, str) and HEX64.match(contract)):
+        problems.append("The build evidence names no host contract")
+        contract = None
+    check, verdict = value.get("release_check"), None
+    if not isinstance(check, dict):
+        problems.append("The build evidence carries no release check")
+    else:
+        verdict = check.get("verdict") if isinstance(check.get("verdict"), str) else None
+        if verdict is None:
+            problems.append("The release check has no verdict")
+        elif verdict != "APPROVED":
+            problems.append(f"The release check verdict is {verdict}")
+        if check.get("base") != baseline:
+            problems.append("The release check ran over another base than published main")
+        found = check.get("check_problems")
+        if not isinstance(found, list) or not isinstance(check.get("specs"), list):
+            problems.append("The release check result is malformed")
+        else:
+            problems.extend(f"Release check: {item}" for item in found)
+    return {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest(), "submission": submission,
+            "host_contract_sha256": contract, "verdict": verdict, "problems": problems}
+
+
 # Safety checks -------------------------------------------------------------
 
 def safety_checks(root: Path, baseline: str, candidate: str) -> list[str]:
@@ -286,15 +357,16 @@ def status(root: Path) -> dict:
     return dict(result, state="PREPARE", reason="Committed work awaits release")
 
 
-def prepare(root: Path, candidate: str) -> dict:
+def prepare(root: Path, candidate: str, evidence_path: Path | None = None) -> dict:
     if not HEX40.match(candidate):
         raise ReleaseError("--candidate must be a full 40-character commit")
-    if git(root, "symbolic-ref", "--quiet", "HEAD") != "refs/heads/main":
+    if evidence_path is None and symbolic_head(root) != "refs/heads/main":
         raise ReleaseError("Release from the canonical main checkout")
     if git(root, "status", "--porcelain=v1", "--untracked-files=all"):
         raise ReleaseError("The working tree is not clean; commit every change first")
     if git(root, "rev-parse", "HEAD") != candidate:
-        raise ReleaseError("The candidate is not the current main commit")
+        raise ReleaseError("The candidate is not the current main commit" if evidence_path is None
+                           else "The checkout's HEAD is not the candidate")
     target = destination(root)
     git(root, "fetch", "--quiet", REMOTE, f"+refs/heads/main:{BASELINE}")
     baseline = git(root, "rev-parse", BASELINE)
@@ -307,15 +379,26 @@ def prepare(root: Path, candidate: str) -> dict:
     existing = git(root, "ls-remote", REMOTE, f"refs/heads/{branch}").split()
     if existing and existing[0] != candidate:
         raise ReleaseError(f"{branch} already exists at {existing[0]}; release a new version")
+    evidence = build_evidence(evidence_path, candidate, baseline) if evidence_path is not None else None
     digest = code_digest(root, candidate)
-    # Non-code changes leave the reviewed code, and so its receipt, unaffected.
-    receipt = None if digest == code_digest(root, baseline) else approved_receipt(root, digest)
+    if evidence is not None:
+        # The build's own release check is the evidence for its code; its outcome is recorded.
+        review = {"build_evidence": {key: evidence[key] for key in
+                                     ("sha256", "submission", "host_contract_sha256", "verdict", "problems")}}
+    else:
+        # Non-code changes leave the reviewed code, and so its receipt, unaffected.
+        receipt = None if digest == code_digest(root, baseline) else approved_receipt(root, digest)
+        review = {"receipt": receipt and receipt.get("request_sha256")}
     checks = safety_checks(root, baseline, candidate)
     if not existing:
         git(root, "push", "--quiet", REMOTE, f"{candidate}:refs/heads/{branch}")
     record = {"kind": "boc-release/1", "candidate": candidate, "baseline": baseline, "branch": branch,
-              **versions, "code_sha256": digest, "receipt": receipt and receipt.get("request_sha256"),
+              **versions, "code_sha256": digest, **review,
               "safety_checks": checks, "destination": target, "prepared": utc_now()}
+    if evidence is not None and evidence["problems"]:
+        # Reported with the release; the build carries them to the change's feedback items.
+        print("release: the build evidence reports problems, recorded with the release:\n  "
+              + "\n  ".join(evidence["problems"]), file=sys.stderr)
     path = record_path(root, candidate)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -366,6 +449,8 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("status", help="where main stands against origin/main")
     first = commands.add_parser("prepare", help="check versions and the receipt, push the release branch")
     first.add_argument("--candidate", required=True)
+    first.add_argument("--build-evidence", type=Path, help="the build's pu-plugin-build-evidence/1 file, "
+                       "in place of the implementer's receipt; HEAD must be the candidate")
     second = commands.add_parser("publish", help="wait for CI, then fast-forward main")
     second.add_argument("--candidate", required=True)
     second.add_argument("--deadline", type=int, default=1800, help="seconds to wait for CI")
@@ -376,7 +461,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "status":
             result = status(root)
         elif args.command == "prepare":
-            result = prepare(root, args.candidate)
+            result = prepare(root, args.candidate, args.build_evidence)
         else:
             result = publish(root, args.candidate, args.deadline, args.interval)
     except (ReleaseError, OSError, ValueError, KeyError) as error:

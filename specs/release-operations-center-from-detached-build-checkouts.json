@@ -1,0 +1,137 @@
+{
+  "acceptance": [
+    {
+      "criterion": "Vitr adoption tests in a candidate-copy context resolve the project checkout from Git’s common directory and use that checkout’s Vitr installation and pin; Git redirect settings do not cause those checks to inspect the candidate copy.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Release preparation accepts a detached checkout at the candidate when valid build evidence is supplied, while preserving clean-tree, fetched-baseline fast-forward, version consistency, and safety checks.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Build evidence is validated and bound to the expected project, candidate, and build submission; the prepared record retains its digest and relevant check outcome and problems. Evidence with mismatched identity or malformed required fields is reported and recorded for repair.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Evidence-based preparation preserves the requirement that changed code has an approved Vitr review, or an explicitly defined equivalent approved build check; a rejected or incomplete check is reported and routed for repair without treating it as approval.",
+      "id": "A4"
+    },
+    {
+      "criterion": "Without build evidence, release preparation retains the canonical-main and matching approved-receipt behavior; publish continues to use the prepared record and existing publication workflow.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Release guidance in AGENTS.md and both ship-it skill copies describes the build-evidence path and its relationship to Vitr approval consistently.",
+      "id": "A6"
+    }
+  ],
+  "base": "705e3bbbb7369f9c9e72de53b6e3430b2e6c3242",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [
+    "Build evidence JSON (`pu-plugin-build-evidence/1`); prepared release records containing build evidence digest and check outcome."
+  ],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "A build with a rejected or incomplete review/check cannot be represented as approved in its prepared release record.",
+        "Accepted evidence is bound to the candidate and project and proves the required approved review/check.",
+        "The local receipt path remains unchanged when build evidence is absent."
+      ],
+      "affected_paths": [
+        "tools/release.py",
+        "tests/release-tool.test.mjs",
+        "AGENTS.md",
+        " .agents/skills/ship-it/SKILL.md",
+        " .claude/skills/ship-it/SKILL.md"
+      ],
+      "id": "F001",
+      "kind": "design_conflict",
+      "origin": "initial",
+      "reproduction": "The proposal says evidence replaces the Vitr receipt and that `release_check.verdict` of REJECTED or reported problems never prevents preparation. Constitution §22 requires an approved Vitr receipt for changed code; the repository’s release guidance likewise requires the approved receipt. A detached checkout’s inability to access the implementer receipt does not establish that a rejected check is equivalent approval.",
+      "required_behavior": "Define and validate build evidence as an approved, candidate-bound equivalent to the required review, or preserve the approved Vitr receipt requirement through a build-compatible mechanism. Record and route rejected or incomplete results for repair without representing them as approved. Update the governing release guidance as part of the change if the approved evidence mechanism changes.",
+      "risk": "high",
+      "state": "open",
+      "summary": "Proceeding with a rejected or problematic build check conflicts with the governing requirement for approved review of changed code."
+    },
+    {
+      "acceptance_checks": [
+        "Tests cover missing, malformed, and mismatched submission, host-contract, baseline, and check-result fields.",
+        "The prepared record preserves the validated evidence digest and the candidate-bound check result."
+      ],
+      "affected_paths": [
+        "tools/release.py",
+        "tests/release-tool.test.mjs"
+      ],
+      "id": "F002",
+      "kind": "requirement_gap",
+      "origin": "initial",
+      "reproduction": "The proposal specifies checking the evidence kind, commit, and project, but does not say how `submission`, `host_contract_sha256`, `release_check.base`, `specs`, or `check_problems` are validated or bound to the build’s actual submission and configured host contract. Those fields are present in the described evidence envelope and could otherwise be stale or mismatched.",
+      "required_behavior": "The proposal and release design must define the required evidence fields and checks that bind evidence to the expected build submission, candidate, host contract, and review result; name that design in the change if it is the authority for this contract.",
+      "risk": "high",
+      "state": "open",
+      "summary": "The proposal does not define how the build evidence is authenticated and validated as the authorized host’s evidence."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md §22",
+    "Vault/docs/architecture.md — Ownership boundaries; Knowledge and review",
+    "AGENTS.md — Review and release process",
+    "tools/release.py — prepare and approved_receipt"
+  ],
+  "scope": [
+    "tests/helpers/vitr-fixture.mjs",
+    "tests/vitr-adoption.test.mjs",
+    "tools/release.py",
+    "tests/release-tool.test.mjs",
+    "AGENTS.md",
+    " .agents/skills/ship-it/SKILL.md",
+    " .claude/skills/ship-it/SKILL.md"
+  ],
+  "seal": "cd544ca4bca54418aa23e1b347f345243bc3070e0ff5b07312d1e66ca2ba7448",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-19T17:36:26Z",
+    "vitr": "0.0.16"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A2",
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise detached-candidate preparation, valid and mismatched evidence, rejected and incomplete check outcomes, and unchanged receipt-based preparation.",
+      "target": "tests/release-tool.test.mjs"
+    },
+    {
+      "covers": [
+        "A1",
+        "A6"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify candidate-copy Vitr resolution and release workflow documentation assertions.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A6"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Check ship workflow guidance remains consistent with the build release path.",
+      "target": "tests/ship.test.mjs"
+    }
+  ],
+  "title": "Release Operations Center from detached build checkouts",
+  "verdict": "APPROVED"
+}

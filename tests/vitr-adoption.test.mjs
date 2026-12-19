@@ -6,7 +6,7 @@ import { chmod, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "nod
 import { join } from "node:path";
 import test from "node:test";
 
-import { ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
+import { checkout, checkoutGitEnvironment, ensureVitr, line, vitrPython } from "./helpers/vitr-fixture.mjs";
 
 const PIN = "ecb00110c74a18008d32b59e218752dc263a929a";
 const read = path => readFile(join(line, path), "utf8");
@@ -29,12 +29,14 @@ test("the wrapper installs Vitr at the pin with the repository's runner into ign
   assert.match(wrapper, /exec "\$venv\/bin\/vitr" -C "\$ROOT" "\$@"/);
   assert.match(await read(".gitignore"), /^\.vitr\/$/m);
   ensureVitr();
-  assert.ok((await readFile(join(line, ".vitr/venv/pin"), "utf8")).startsWith(`${PIN} `));
-  assert.match(execFileSync(join(line, "tools/vitr"), ["--version"], { encoding: "utf8" }), /^vitr /);
+  // Vitr is installed in the project's one checkout, which is line itself outside Vitr's candidate copy.
+  assert.ok((await readFile(join(checkout, ".vitr/venv/pin"), "utf8")).startsWith(`${PIN} `));
+  assert.match(execFileSync(join(checkout, "tools/vitr"), ["--version"], { encoding: "utf8" }), /^vitr /);
   assert.equal(python("from importlib.metadata import entry_points\n" +
     "print([e.value for e in entry_points(group='vitr.runners') if e.name == 'node-complete'][0])").trim(),
   "boc_vitr_node_runner:node_complete");
-  assert.equal(execFileSync("git", ["check-ignore", ".vitr/venv/pin"], { cwd: line, encoding: "utf8" }).trim(), ".vitr/venv/pin");
+  assert.equal(execFileSync("git", ["check-ignore", ".vitr/venv/pin"],
+    { cwd: checkout, env: checkoutGitEnvironment(), encoding: "utf8" }).trim(), ".vitr/venv/pin");
 });
 
 // Stands in for python3 -m venv DIR. DIR/bin/python answers a provenance read (python -c) from

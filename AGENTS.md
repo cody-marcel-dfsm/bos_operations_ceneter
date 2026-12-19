@@ -347,9 +347,12 @@ Versioning is deterministic code that follows these rules (owner direction, Cody
   so one change is never submitted twice. The build runs its categories, then
   `npm run release:prepare` and `npm run release:publish` below on its code line,
   reports any failed check, and owns the SLA clock from its original admission. The
-  approved receipt the release checks stays in the code line's `.vitr/receipts/`,
-  written there by the implementation's own review; it is not uploaded, and the build
-  runs no model review.
+  approved receipt the implementation's own review writes stays in its checkout's
+  `.vitr/receipts/`; it is not uploaded, and the build runs no model review. The build
+  releases from its agent's checkout, detached at the commit, with its own release check
+  (`npm run spec:check`, deterministic `vitr check`) as the evidence for the code, handed to
+  `release:prepare` as `--build-evidence` (production-utilities "Plugin publication on
+  agents").
 - `npm run release:prepare -- --candidate <sha>` (`tools/release.py prepare`)
   requires clean canonical `main` at the candidate and a fast-forward of the fetched
   `origin/main`; a release version that advances only the last component of
@@ -367,6 +370,14 @@ Versioning is deterministic code that follows these rules (owner direction, Cody
   `release/<version>` and records the baseline and the destination repository;
   release refs are version-named, never IDE- or
   client-specific, and an existing release ref at another commit needs a new version.
+  With `--build-evidence <path>` (the build's `pu-plugin-build-evidence/1` file) it
+  requires a clean checkout whose HEAD is the candidate, detached included, in place of
+  canonical `main`, and the evidence in place of the receipt: evidence of another kind,
+  commit or project is refused; the release record stores the evidence file's SHA-256,
+  submission, host contract, the release check's verdict and every problem in place of
+  `receipt`. A REJECTED, missing or malformed check is recorded and reported with the
+  release, never presented as an approval, and never stops it: the build reports failed
+  checks on the change's feedback items and the repair ships forward.
 - `npm run release:publish -- --candidate <sha>` waits, with a deadline, for the
   `publication-safety.yml` push run of that commit on that release branch to
   succeed, read over GitHub's unauthenticated public REST API, then fast-forwards

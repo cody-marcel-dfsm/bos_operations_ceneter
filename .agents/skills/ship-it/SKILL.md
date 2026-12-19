@@ -256,7 +256,10 @@ npm run ship
    then the push of the exact commit to `release/<version>`) and `release:publish`
    (that commit's `publication-safety.yml` push run on the release branch, then the
    leased fast-forward of `main`). The receipt stays in this checkout's
-   `.vitr/receipts/`; it is not uploaded.
+   `.vitr/receipts/`; it is not uploaded. The build's release step prepares in its
+   agent's checkout, detached at the commit, with `--build-evidence`: its own release
+   check stands in for the receipt, and that check's verdict and problems are recorded
+   and reported with the release, never as an approval.
 3. After an observation timeout or a lost response, run
    `npm run ship -- --resume <ticket>` with the printed ticket path; it reads the
    ticket's status first and never submits the same change twice.
