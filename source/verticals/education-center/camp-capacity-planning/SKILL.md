@@ -2,8 +2,8 @@
 name: camp-capacity-planning
 description: Analyze education-center camp capacity, paid registrations, partner child-days, weekly calendars, rosters, cancellations, open seats, and source discrepancies through tenant-scoped BOS evidence.
 metadata:
-  version: "0.0.43"
-  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-visual-output\":\"0.0.23\"}"
+  version: "0.0.48"
+  requires: "{\"bos-mcp-client\":\"0.0.27\",\"bos-visual-output\":\"0.0.28\"}"
 ---
 
 # Camp Capacity Planning

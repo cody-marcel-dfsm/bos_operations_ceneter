@@ -222,3 +222,47 @@ test("all active products deliver the same canonical organization configuration 
     }
   }
 });
+
+test("settings and initialization route private input through the same desktop procedure", async () => {
+  const shared = "bos-mcp-client/references/organization-configuration.md";
+  const canonical = await readFile(`${root}/source/platform/${shared}`, "utf8");
+  for (const host of ["codex", "claude"]) {
+    for (const product of ["bos", "education-center"]) {
+      const base = `${root}/clients/${host}/plugins/${product}`;
+      const generated = await readFile(`${base}/skills/${shared}`, "utf8");
+      assert.equal(generated, canonical);
+      const checks = "bos-mcp-client/scripts/private-input-checks.mjs";
+      assert.equal(await readFile(`${base}/skills/${checks}`, "utf8"),
+        await readFile(`${root}/source/platform/${checks}`, "utf8"));
+      const manifest = JSON.parse(await readFile(`${base}/.bos-product.json`, "utf8"));
+      assert.doesNotMatch(JSON.stringify(manifest), /bos_(?:set_provider_credential|submit_provider_credential_input)/u);
+      for (const path of ["bos-mcp-client", "bos-plugin-settings", "bos-plugin-settings-initialization"]) {
+        const entry = await readFile(`${base}/skills/${path}/SKILL.md`, "utf8");
+        assert.match(entry, /organization-configuration\.md[\s\S]*Verified private desktop input[\s\S]*original operation/u);
+        assert.doesNotMatch(entry, /bos_submit_provider_credential_input|bos_set_provider_credential/u);
+        if (path !== "bos-mcp-client") assert.match(entry, /incomplete/u);
+      }
+    }
+  }
+});
+
+test("synthetic scoped and direct completion require closed reference-only setters", async () => {
+  const { matchesSetter } = await import("../source/platform/bos-mcp-client/scripts/private-input-checks.mjs");
+  for (const direct of [true, false]) {
+    const properties = {
+      dependency_token: { type: "string", pattern: "^bos_cfg_dep_[A-Za-z0-9_-]{64}$" },
+      credential_input_ref: { type: "string", pattern: "^bos_cfg_input_[A-Za-z0-9_-]{64}$" },
+      configuration_authority_confirmed: { type: "boolean", const: true },
+      ...(direct ? { context_handle: { type: "string" } } : {})
+    };
+    const schema = { type: "object", required: Object.keys(properties), additionalProperties: false, properties };
+    assert.ok(matchesSetter(schema, direct));
+    assert.equal(matchesSetter(schema, !direct), false);
+    for (const override of [{ additionalProperties: true }, { required: [] },
+      { properties: { ...properties, secret_value: { type: "string" } } },
+      { properties: { ...properties, credential_input_ref: { type: "string" } } },
+      { properties: { ...properties, configuration_authority_confirmed: { type: "boolean" } } }]) {
+      assert.equal(matchesSetter({ ...schema, ...override }, direct), false);
+    }
+  }
+});

@@ -2,8 +2,8 @@
 name: bos-plugin-console
 description: Show and manage BOS plugin, connection, enablement, server-settings summary, and display-property status. When a signed-out request needs BOS data, use bos-mcp-client's host-supported identity recovery, preserve the pending request, and resume it afterward. Never substitute local inventory for authenticated results.
 metadata:
-  version: "0.0.43"
-  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-plugin-settings\":\"0.0.43\"}"
+  version: "0.0.48"
+  requires: "{\"bos-mcp-client\":\"0.0.27\",\"bos-plugin-settings\":\"0.0.48\"}"
 ---
 
 
@@ -129,6 +129,11 @@ an initialization-triggered connection and a specific-plugin repair all use
 Keep a status-only console request free of setup effects. Reuse the latest
 server-returned `plugin_ref`, `service_ref`, source, dependency, input and
 operation references with the same selected context and existing BOS identity.
+
+For **Verified private desktop input**, follow the shared procedure above.
+Show the provider, organization, purpose and expiry from the authorized result.
+Only a matching mounted private view can submit. Leave setup incomplete when
+a control cannot mount and preserve the original operation for status.
 
 - Discover the exact current configuration/connection contract. Use the
   advertised `bos_begin_plugin_service_connection` action when its actual

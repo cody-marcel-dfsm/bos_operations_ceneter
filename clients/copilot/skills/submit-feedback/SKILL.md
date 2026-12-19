@@ -2,8 +2,8 @@
 name: submit-feedback
 description: Submit or draft private BOS product feedback with sanitized media, track its lifecycle, and discuss or complete an existing report through currently supported operations. Use for reviewing or reading feedback and comments, including staging feedback API questions and agent reports, product feedback, report session, feedback tracking, replies, and reporter completion.
 metadata:
-  version: "0.0.43"
-  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-plugin-settings-initialization\":\"0.0.43\",\"bos-workflow-orchestrator\":\"0.0.31\",\"education-center-customer-initialization\":\"0.0.22\",\"feedback-next\":\"0.0.8\"}"
+  version: "0.0.48"
+  requires: "{\"bos-mcp-client\":\"0.0.27\",\"bos-plugin-settings-initialization\":\"0.0.48\",\"bos-workflow-orchestrator\":\"0.0.36\",\"education-center-customer-initialization\":\"0.0.27\",\"feedback-next\":\"0.0.13\"}"
 ---
 
 

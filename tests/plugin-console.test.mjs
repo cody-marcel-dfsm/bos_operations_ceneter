@@ -198,3 +198,107 @@ test("direct Console Connect and settings initialization share canonical configu
   assert.match(connect, /Genuine provider OAuth consent[\s\S]*exact BOS-returned consent/i);
   assert.match(connect, /never click, follow, launch or restart product[\s\S]*authentication[\s\S]*provider_recovery_identity_boundary/i);
 });
+
+test("desktop Connect keeps private input conditional on fresh host and service evidence", async () => {
+  const ref = "bos-mcp-client/references/organization-configuration.md";
+  const canonical = await readFile(`${root}/source/platform/${ref}`, "utf8");
+  const procedure = canonical.split("### Verified private desktop input\n")[1]
+    .split("## Business-read prerequisites")[0].replace(/\s+/gu, " ");
+  // These cases validate the instructions shipped to a host, not a live enrollment.
+  const cases = [
+    ["no current native interface", /no verified pre-creation host interface for ChatGPT\/Codex Desktop, Claude Desktop, Copilot, Gemini or Muse.*stop before creating an input.*trusted installation registry.*authenticated connection manager.*unobservable binding makes the host unsupported/u],
+    ["eligible private connection", /explicitly authorized setup.*Prefer an eligible managed source or supported issuer.*enrolled private deployment and grant.*tools\/list.*bos_list_context_tools.*bos_create_provider_credential_input.*_meta\.ui\.resourceUri.*ui:\/\/bos\/provider-credential-input\.html.*independent evidence.*authenticate app-only submission/u],
+    ["ordinary or stale host", /Metadata alone cannot prove.*public directory.*ordinary OAuth alone.*generic tool card.*stale or mismatched evidence.*Stop before creation/u],
+    ["original request", /creation tool once.*context_handle.*dependency_token.*awaiting_input.*operation_ref.*submission_ref.*unexpired.*secure_input.*state_action.*Never recreate input/u],
+    ["private trusted gesture", /Only the mounted BOS view consumes.*bos\/privateInput.*original trusted interaction.*deliberate user action.*bos_submit_provider_credential_input.*outside model traffic.*Never call it from the model.*bos_execute/u],
+    ["uncertain transaction", /bos_get_provider_configuration_status.*operation_ref.*uncertain.*observe only the original declared read-only status.*Never replay.*bos_resume_provider_configuration.*explicitly offers.*expired, denied, foreign or malformed/u],
+    ["verified ready", /matching `input_ready` only.*closed reference-only.*bos_set_provider_credential.*dependency_token.*credential_input_ref.*configuration_authority_confirmed: true/u],
+    ["invalid setter", /Raw-field, extra-field or mismatched setters receive no references or values.*never a universal runtime prerequisite/u],
+    ["fresh enrollment", /fresh authenticated catalogs.*OAuth client and active grant.*unknown installation source.*reconnect, context change.*invalidates admission/u],
+    ["unsupported bridge", /trusted MCP Apps capability negotiation.*cannot attest.*stop.*isolated mount.*authenticated tool bridge.*dependency digest.*Reject substituted frames/u],
+    ["invalid creation", /Reject errors, unexpected properties.*missing required fields.*creation variant contains exactly.*state_action and secure_input.*X-BOS-Context-Handle.*secret_field.*value_schema/u],
+    ["mismatched receipt", /original operation_ref in its arguments.*unchanged future expiry.*original submission and descriptor.*same creation linked to the original dependency.*null submission_ref and secure_input.*Never combine references/u],
+    ["setter conditional", /both fresh setter schemas to be closed.*every business field required.*literal true.*Only the direct wrapper adds the required context_handle/u],
+    ["receipt boundaries", /committed.*refresh context and service inventory.*configuration, provider read verification and business write evidence separately/u]
+  ];
+  for (const [scenario, expected] of cases) assert.match(procedure, expected, scenario);
+  const sharedTools = new Set([
+    "bos_list_context_tools", "bos_create_provider_credential_input", "bos_execute",
+    "bos_submit_provider_credential_input", "bos_get_provider_configuration_status",
+    "bos_resume_provider_configuration", "bos_set_provider_credential"
+  ]);
+  const isSharedProcedure = text =>
+    !/https?:\/\/|\b(?:provider|application|tenant)(?:_id)?\s*(?:=|:|is\s+["'`])/iu.test(text) &&
+    (text.match(/\bbos_\w+/gu) ?? []).every(name => sharedTools.has(name));
+  assert.ok(isSharedProcedure(procedure));
+  for (const branch of ["provider=example", "application_id: example", "bos_example_connect"]) {
+    assert.equal(isSharedProcedure(`${procedure} ${branch}`), false);
+  }
+  for (const host of ["codex", "claude"]) {
+    const base = `${root}/clients/${host}/plugins/bos/skills`;
+    assert.equal(await readFile(`${base}/${ref}`, "utf8"), canonical);
+    const entry = await readFile(`${base}/bos-plugin-console/SKILL.md`, "utf8");
+    assert.match(entry, /Verified private desktop input[\s\S]*matching mounted private view[\s\S]*original operation for status/u);
+  }
+});
+
+test("synthetic private receipt binds the original scoped creation and rejects substitutions", async () => {
+  const { declaresAppRendering, matchingAdvertisements, matchesCreation, matchesReady } =
+    await import("../source/platform/bos-mcp-client/scripts/private-input-checks.mjs");
+  const negotiation = mimeTypes => ({
+    capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes } } }
+  });
+  const html = "text/html;profile=mcp-app";
+  assert.ok(declaresAppRendering(negotiation([html])));
+  for (const bad of [undefined, {}, negotiation(html), negotiation([]), negotiation([null, html]),
+    negotiation(["text/html"]), negotiation(["text/html;profile=mcp-app-extra"])]) {
+    assert.equal(declaresAppRendering(bad), false);
+  }
+  const descriptor = { name: "bos_create_provider_credential_input",
+    _meta: { ui: { resourceUri: "ui://bos/provider-credential-input.html" } } };
+  assert.ok(matchingAdvertisements(descriptor, structuredClone(descriptor)));
+  for (const bad of [undefined, { ...descriptor, name: "other" }, { ...descriptor, _meta: {} },
+    { ...descriptor, _meta: { ui: { resourceUri: "ui://other/private" } } }]) {
+    assert.equal(matchingAdvertisements(descriptor, bad), false);
+    assert.equal(matchingAdvertisements(bad, descriptor), false);
+  }
+  const ref = kind => `bos_cfg_${kind}_${"A".repeat(64)}`;
+  const operation_ref = ref("op"), expires_at = "2030-01-01T00:00:00Z";
+  const action = tool_name => ({ tool_name, arguments: { operation_ref } });
+  const state_action = action("bos_get_provider_configuration_status");
+  const secure_input = { method: "POST", uri: "/api/v1/plugin-configuration/provider/input/submit",
+    context_header: "X-BOS-Context-Handle", private_tool: "bos_submit_provider_credential_input",
+    visibility: ["app"], fields: ["submission_ref", "secret_value"], secret_field: "secret_value",
+    profile: { encoding: "text", value_schema: { type: "string" } } };
+  const receipt = { status: "awaiting_input", operation_ref, expires_at, state_action,
+    submission_ref: ref("submission"), secure_input };
+  const selected = { context_handle: "synthetic", dependency_token: ref("dep") };
+  const original = { ...selected, receipt };
+  const ready = { status: "input_ready", phase: "staged", operation_ref, expires_at, state_action,
+    resume_action: action("bos_resume_provider_configuration"), requirements: [], connection: null,
+    credential_input_ref: ref("input"), secure_input: null, submission_ref: null };
+  const now = Date.parse(expires_at) - 1;
+  for (const patch of [{ extra: true }, { status: "other" }, { operation_ref: "wrong" },
+    { submission_ref: null }, { state_action: action("other") },
+    { state_action: { ...state_action, arguments: { operation_ref: "different" } } }]) {
+    assert.equal(matchesCreation({ ...receipt, ...patch }, now), false);
+  }
+  assert.ok(matchesCreation(receipt, now));
+  assert.ok(matchesReady(original, selected, ready, now));
+  assert.ok(matchesReady(original, selected, { ...ready, phase: "verified" }, now));
+  assert.equal(matchesReady(original, selected, ready, now + 1), false);
+  for (const patch of [{ uri: "/other" }, { visibility: ["model"] }, { fields: [] },
+    { method: "GET" }, { private_tool: "wrong" }, { extra: true }, { profile: {} }]) {
+    assert.equal(matchesCreation({ ...receipt, secure_input: { ...secure_input, ...patch } }, now), false);
+  }
+  for (const patch of [{ context_handle: "changed" }, { dependency_token: ref("dep").replaceAll("A", "B") }]) {
+    assert.equal(matchesReady(original, { ...selected, ...patch }, ready, now), false);
+  }
+  for (const patch of [{ status: "pending" }, { status: "uncertain" }, { status: "expired" },
+    { phase: "failed_verified" }, { extra: true }, { state_action: action("other") },
+    { resume_action: { ...ready.resume_action, arguments: { operation_ref: "other" } } },
+    { expires_at: "2031-01-01T00:00:00Z" }, { operation_ref: ref("op").replaceAll("A", "B") },
+    { secure_input }, { submission_ref: receipt.submission_ref }, { credential_input_ref: null }]) {
+    assert.equal(matchesReady(original, selected, { ...ready, ...patch }, now), false);
+  }
+});

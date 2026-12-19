@@ -2,8 +2,8 @@
 name: bos-mcp-client
 description: Use first for every BOS API or connected-data request, including feedback reads. Resolve bos_get_context from the live host tool catalog and allow bounded tool startup before diagnosing missing access; then use the existing authenticated connection. Also handles BOS discovery, transport recovery, provider authorization and sign-out.
 metadata:
-  version: "0.0.22"
-  requires: "{\"bos-external-dependency-adapter\":\"0.0.22\"}"
+  version: "0.0.27"
+  requires: "{\"bos-external-dependency-adapter\":\"0.0.27\"}"
 ---
 
 
@@ -180,6 +180,11 @@ organization configuration or API-key setup action, apply
 [organization configuration](references/organization-configuration.md): discover
 and use the supported managed configuration contracts through this same BOS
 connection, with reference-only credential custody and no setup fallback.
+
+For first-time private desktop input use the **Verified private desktop input**
+procedure in that reference. Ordinary OAuth, tool visibility and package
+installation alone never qualify a host. Keep the original operation through
+status and completion.
 
 Preserve the affected request and continue independently authorized actionable
 work during recovery. Report the exact failed operation and returned recovery

@@ -2,8 +2,8 @@
 name: bos-plugin-settings-initialization
 description: Initialize or repair plugin-service connections and required BOS plugin settings after client settings and BOS authentication are ready, using guided secure connection actions, sourced recommendations, consolidated confirmation, delegated persistence, and authority-scoped cache receipts.
 metadata:
-  version: "0.0.43"
-  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-plugin-console\":\"0.0.43\",\"bos-plugin-settings\":\"0.0.43\",\"education-center-customer-initialization\":\"0.0.22\"}"
+  version: "0.0.48"
+  requires: "{\"bos-mcp-client\":\"0.0.27\",\"bos-plugin-console\":\"0.0.48\",\"bos-plugin-settings\":\"0.0.48\",\"education-center-customer-initialization\":\"0.0.27\"}"
 ---
 
 
@@ -231,6 +231,10 @@ separately.
 Walk unresolved services one at a time. Return `connection_required`, preserve
 the pending request and initialization progress, and pause only for genuine
 user-owned sign-in, consent, required confirmation or explicit deferral.
+
+For **Verified private desktop input**, follow the shared organization configuration
+procedure. Preserve the original operation for status. Keep this service
+incomplete if the host lacks protected input and continue other authorized work.
 A missing managed source, issuer or private transport remains an incomplete
 capability without a manual setup fallback. Resume automatically after each
 verified configuration. Never place credentials, authorization URLs, recovery

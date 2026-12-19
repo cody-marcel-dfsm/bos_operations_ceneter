@@ -29,6 +29,7 @@ confirmed cache, or an explicit repair request.
    also used by direct Plugin Console Connect and specific-plugin settings
    recovery. Existing authorization covers routine supported setup; status
    reads remain read-only and actual required consent remains explicit.
+   Apply Verified private desktop input only when all shared checks pass.
    Disabled, unselected, and inapplicable
    services remain unchanged unless the user explicitly changes their canonical
    configuration. An unresolved actionable connection pauses initialization

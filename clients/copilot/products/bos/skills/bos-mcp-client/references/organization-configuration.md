@@ -80,15 +80,159 @@ BOS-managed storage or the actual declared private submission transport.
 Never request, extract, paste, upload, log or place a key in model arguments,
 results, chat/transcripts, client files, local settings, caches or packages.
 
-A first-time private-input contract may be used only with actual authorized
-credential custody and a verified app-only or host-private authenticated
-submission capability. Its value goes directly to the declared write-only
-submission operation outside model traffic; only its returned sanitized input
-reference enters ordinary configuration calls. Preserve the original input
-session and its exact reference. A status table, schema, printed button,
-packaged helper or advertised MCP App resource proves neither a mounted
-private-input control nor that transport. Never invent a native secret-entry
-tool or create an input transaction to ask the user to fetch or enter a key.
+### Verified private desktop input
+
+Use this procedure only for explicitly authorized setup. A read-only request
+ends with status. Revalidate the selected context, service, role, installation,
+consent and connection action. Keep the original dependency from that action.
+Prefer an eligible managed source or supported issuer. Preserve real OAuth
+consent. When private input is required, apply all of the following checks.
+
+**Host support today.** This package has no verified pre-creation host
+interface for ChatGPT/Codex Desktop, Claude Desktop, Copilot, Gemini or Muse.
+For each of these hosts, first-time private input is unsupported unless its
+active native integration actually supplies both authoritative signals below.
+Without them stop before creating an input. This applies even to custom
+marketplace installs. A signed-in account, package manifest, marketplace
+label or user-provided assertion grants no capability.
+
+- The host's trusted installation registry must identify this installed
+  product as private, bound to the active deployment and same BOS connector.
+- The host's authenticated connection manager must attest protected MCP App
+  rendering and private tool dispatch for that installation on the current
+  connection, client, grant and selected context. Any unobservable binding
+  makes the host unsupported. These are evidence requirements for future
+  integrations. No callable host interface is assumed or invented here.
+
+Use the current authenticated MCP `initialize` request for the same
+connection, as exposed by its trusted host connection manager. Require
+`params.capabilities.extensions["io.modelcontextprotocol/ui"].mimeTypes`
+to include `text/html;profile=mcp-app`. This negotiated declaration proves
+only rendering support. Require independent host privacy assurance and
+authenticated app-only dispatch, plus BOS enrollment and grant checks.
+If the live negotiation is hidden, absent, stale or from another connection,
+stop before creation. Never initiate a second handshake to obtain it.
+
+1. Require current BOS confirmation of an enrolled private deployment and
+   grant for this connection. Both direct MCP `tools/list` and the same
+   context's `bos_list_context_tools` must advertise
+   `bos_create_provider_credential_input` with `_meta.ui.resourceUri` exactly
+   `ui://bos/provider-credential-input.html`. Require independent evidence from
+   the active host that it can mount this protected MCP App and authenticate
+   app-only submission on this connection. Metadata alone cannot prove that.
+   A public directory, ordinary OAuth alone, a generic tool card, an absent
+   host capability or stale or mismatched evidence leaves setup incomplete.
+   Stop before creation and identify the missing capability.
+2. Invoke the direct creation tool once with the selected `context_handle`
+   and original `dependency_token`. Validate the closed `awaiting_input`
+   receipt including `operation_ref`, `submission_ref`, unexpired `expires_at`,
+   matching write-only `secure_input` descriptor and read-only `state_action`
+   for that operation. Keep these references private to this request.
+   Never recreate input after an uncertain result.
+3. Only the mounted BOS view consumes `_meta["bos/privateInput"]`. The host
+   and view must bind the original trusted interaction, context, operation,
+   submission, provider, scope, profile and expiry. Only a deliberate user
+   action there invokes app-only `bos_submit_provider_credential_input`
+   through the authenticated host outside model traffic. Never call it from
+   the model or `bos_execute`. A printed label, resource listing or another
+   session cannot stand in for the view. If it fails to mount, report
+   incomplete setup and retain the original status action. Never ask for a
+   key or create an input transaction to direct someone to fetch a key.
+4. Use the original declared `bos_get_provider_configuration_status` with
+   its exact `operation_ref` at the indicated time. For `awaiting_input`
+   keep the same private interaction. For `pending`, `uncertain` or lost
+   results, observe only the original declared read-only status. Without
+   that action report the missing recovery capability. Never replay a
+   mutation. Follow a safe `bos_resume_provider_configuration` only when
+   fresh authoritative status explicitly offers that exact original resume.
+   Stop on failed, expired, denied, foreign or malformed results. Preserve
+   independent work and report the unmet requirement without private data.
+5. For matching `input_ready` only, require a fresh, authorized closed
+   reference-only `bos_set_provider_credential` schema. Its business inputs
+   must be exactly the original `dependency_token`, the same operation's
+   `credential_input_ref` and `configuration_authority_confirmed: true`
+   backed by actual configuration authority. The host binds the same
+   selected context. Raw-field, extra-field or mismatched setters receive
+   no references or values. This conditional tool is never a universal
+   runtime prerequisite. For `committed`, validate the terminal receipt,
+   refresh context and service inventory, and report configuration,
+   provider read verification and business write evidence separately.
+
+#### Admission and result checks for this interaction
+
+- **Enrollment evidence.** Use only fresh authenticated catalogs received
+  directly from BOS on the existing private installation. BOS conditionally
+  advertises the exact URI above after validating the enrolled deployment,
+  OAuth client and active grant. BOS alone checks enrollment and the authenticated deployment channel.
+  Use the actual host installation source and active connection details to
+  exclude public distribution. There is no separate enrollment lookup for
+  the model. Bind discovery to the newly selected organization, application,
+  installation, role and context. An unknown installation source, conflicting
+  distribution, contradictory discovery, new grant,
+  reconnect, context change, changed capability or expiry invalidates admission.
+  Discard stale evidence and rediscover before any further authorized action.
+  Never substitute a cached descriptor, user assertion or tool result text.
+- **Host evidence.** Require the host's live, trusted MCP Apps capability
+  negotiation for the same server connection, including protected resource
+  rendering and authenticated app-only tool calls. Use the existing host's
+  trusted connection capability report, never a server-authored assertion of
+  host capability. There is no universal model-visible host attestation API.
+  If the host cannot attest to these capabilities, stop. After creation require actual host confirmation
+  of that resource's isolated mount for this invocation and its authenticated
+  tool bridge. Only the view checks the private envelope against the original
+  interaction, including the BOS dependency digest, scope, operation,
+  submission, provider, input profile and expiry. Never ask the model to
+  inspect UI-only metadata. Reject substituted frames or stale interactions.
+  In the mounted app, BOS checks the actual `ui/initialize` reply against the
+  original request ID and version `2026-01-26`, `hostCapabilities.serverTools`,
+  populated `hostInfo.name` and `hostInfo.version`, and
+  `hostContext.toolInfo.tool.name` equal to the original creation tool.
+  Require the complete host tool input to match the context and SHA-256
+  dependency binding in BOS private metadata before a trusted gesture.
+  This post-mount check cannot establish pre-creation eligibility.
+- **Closed results.** Validate the full successful native structured result
+  against the current closed output schema for the precise operation and
+  selected context. Reject errors, unexpected properties, missing required
+  fields, ambiguous variants, invalid reference formats or conflicting values.
+  The fresh creation variant contains exactly status, operation_ref,
+  submission_ref, expires_at, state_action and secure_input. Its descriptor
+  must resolve under declared defaults to POST
+  `/api/v1/plugin-configuration/provider/input/submit`,
+  `X-BOS-Context-Handle`, app-only visibility, the private tool above,
+  secret_field `secret_value`, fields `submission_ref` and `secret_value`
+  only, and the admitted profile with encoding and value_schema. These are
+  view constraints, never a model submission recipe. A returned status
+  variant follows the same original status validation below.
+- **Provenance.** Validate status, operation_ref, phase, expires_at,
+  credential_input_ref, state_action, resume_action, requirements and
+  connection, permitting only declared optional submission_ref and
+  secure_input. Every action must name its exact declared tool and carry
+  only the original operation_ref in its arguments. Require the same
+  authenticated operation and unchanged future expiry before continuing.
+  An awaiting input must retain the original submission and descriptor.
+  Accept input_ready only from BOS status for the same creation linked to
+  the original dependency, with null submission_ref and secure_input,
+  a valid credential_input_ref and no contradictory requirement. Never
+  combine references from separate operations. In request-local memory bind
+  the exact context and dependency arguments to their authenticated creation
+  response by host request ID. Associate its operation and submission only
+  with that request. Require the response to the corresponding state action
+  via the same authenticated connection and host request correlation. The
+  returned operation links back to the original dependency through this
+  record. If that record is unavailable, leave setup incomplete. The model
+  never reconstructs provenance from opaque strings. Require both fresh setter
+  schemas to be closed with every business field required, string references
+  matching the advertised patterns and literal true for confirmation.
+  Only the direct wrapper adds the required context_handle. Never infer
+  authority from an input receipt or switch references following a mismatch.
+
+[Reference consistency checks](../scripts/private-input-checks.mjs) specify
+the comparisons for the private path after closed schema validation and
+resolution of declared defaults. They check matching advertisements, creation
+and descriptor shape, original ready-state provenance and both setter schemas.
+A failed check stops completion. These comparisons cannot prove host support,
+authenticate a response or grant permission. Keep live values inside the
+original authenticated client. Never move them to a file, shell or chat.
 
 Use only a real issuer action supported by the returned contract and actual
 grants. No eligible source, no issuer authority, or an unavailable private

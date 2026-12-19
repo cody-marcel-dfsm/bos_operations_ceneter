@@ -2,8 +2,8 @@
 name: bos-plugin-settings
 description: Read and change typed BOS plugin settings through native client controls or conversation, using authority-scoped cache, confirmed server mutations, bounded recovery, and feedback-ready failures.
 metadata:
-  version: "0.0.43"
-  requires: "{\"bos-mcp-client\":\"0.0.22\",\"bos-plugin-console\":\"0.0.43\",\"bos-plugin-settings-initialization\":\"0.0.43\",\"submit-feedback\":\"0.0.43\"}"
+  version: "0.0.48"
+  requires: "{\"bos-mcp-client\":\"0.0.27\",\"bos-plugin-console\":\"0.0.48\",\"bos-plugin-settings-initialization\":\"0.0.48\",\"submit-feedback\":\"0.0.48\"}"
 ---
 
 
@@ -32,6 +32,11 @@ and provider readiness. Route a requested credential or connection repair
 through the shared organization-configuration contract. Preserve a status-only
 request as a read; an unset
 configuration value supplies no authority to change it.
+
+For **Verified private desktop input**, use the shared organization configuration
+procedure above. Never treat a credential as a typed setting or cache entry.
+Preserve the original operation for status and report incomplete setup if
+the protected surface is unavailable.
 
 A broad request for BOS plugin settings, server settings, connection status,
 enablement, services, or display properties belongs to `bos-plugin-console`.
