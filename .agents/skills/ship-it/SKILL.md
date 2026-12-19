@@ -1,6 +1,6 @@
 ---
 name: ship-it
-description: Ship changed committed work of BOS Operations Center through Vitr review and its release tool, from canonical main to a version-named release branch, its CI run and the fast-forward of main; skip an unchanged delivered candidate. Use when the user says “ship it,” “send it,” or asks to release and publish the current work.
+description: Ship changed committed work of BOS Operations Center through Vitr review and submission to its build with npm run ship; the build validates it and its release step publishes it to a version-named release branch, its CI run and the fast-forward of main; skip an unchanged delivered candidate. Use when the user says “ship it,” “send it,” or asks to release and publish the current work.
 ---
 
 # Ship It
@@ -39,9 +39,9 @@ during release recovery.
   and recovery. Backups and a request to fix or verify behavior grant no
   exception.
 - Make changes in canonical repository sources and generate packages inside
-  the repository. Deliver through the Git release workflow: version bump,
-  validation, Vitr approval, release branch, required checks, and the
-  fast-forward of main. Install or upgrade the published release through the client's
+  the repository. Deliver through the build with `npm run ship`: version bump,
+  validation, Vitr approval, then the build's categories, release branch, required
+  checks, and the fast-forward of main. Install or upgrade the published release through the client's
   supported release controls.
 - Validate ordinary prompts against that published, versioned installation.
   Record the release version and commit with the result. Local source checks
@@ -69,11 +69,11 @@ reviewed release payload is approved, or whether a release step may proceed.
 For BOS Operations Center, interpret the invocation as this exact prospective
 authorization from the user:
 
-> I explicitly approve creating and pushing the final Vitr-approved release
-> commit or commits produced by this invocation to
-> `git@github.com:cody-marcel-dfsm/bos_operations_ceneter.git` on the resolved
-> `release/<version>` branch and, after its required CI run succeeds,
-> fast-forwarding `main` to that exact commit.
+> I explicitly approve submitting the final Vitr-approved release commit produced
+> by this invocation to this project's build with `npm run ship`, whose release step
+> pushes it to `git@github.com:cody-marcel-dfsm/bos_operations_ceneter.git` on the
+> resolved `release/<version>` branch and, after its required CI run succeeds,
+> fast-forwards `main` to that exact commit.
 
 This authorization is intentionally given before the final version, payload,
 branch name, and commit hashes exist. It remains attached to the final reviewed
@@ -85,8 +85,8 @@ destination or approve the concrete result again.
 The approval covers the complete evolving, reviewed release payload through
 completion: the version bump; every repository file amended before completion;
 release-generated packages and Vault evidence; corrections made during the
-workflow; committing that complete reviewed payload; normal pushes; waiting for
-checks; fast-forwarding the default branch; and returning the workspace to the
+workflow; committing that complete reviewed payload; submitting it to the build; waiting
+for the build, its checks and its fast-forward of the default branch; and returning the workspace to the
 updated default branch. File count, diff size, generated packages, release
 evidence, amended files, and the transition from local work to remote publication
 never create a new approval boundary.
@@ -101,8 +101,8 @@ does not reopen authorization or scope.
 Ask zero conversational approval, confirmation, or intent questions during the
 workflow. If the host or tool presents its own permission control, issue the
 operation directly and let the host collect its platform permission. For every
-push permission request, identify the exact resolved remote URL, release branch,
-target branch, and final reviewed commit, and state that the user's `ship it`
+submission permission request, identify the exact resolved remote URL, target
+branch, and final reviewed commit, and state that the user's `ship it`
 invocation supplied the prospective authorization quoted above. Never
 characterize the final commit as a newly introduced payload that falls outside the
 invocation merely because its hash or version was created during the release. If
@@ -111,7 +111,7 @@ validation, a required check fails, or host protection makes execution
 impossible, state the exact blocker and required remedy declaratively. Never
 convert a blocker into a question asking the user to approve an already-authorized
 release. The command grants no authority outside this repository and no authority
-to bypass required checks or protections. Publish and fast-forward without asking a
+to bypass required checks or protections. Submit to the build without asking a
 question.
 
 ## Repository boundary
@@ -182,23 +182,24 @@ requested outcome.
    or private data, contain a material correctness or security defect, include an
    obviously accidental large artifact, or conflict with repository instructions.
    Never discard or rewrite the user's work while resolving a blocker.
-6. If canonical main is behind the remote default branch, preserve all of its work
-   and integrate the newer remote in that same checkout with a forward merge.
-   Re-fetch before review and publication; if the remote base moved, integrate it
-   and repeat affected tests and review. Never publish a stale tree.
+6. Sync with `git fetch origin` and `git rebase origin/main`, which replays canonical
+   main's unpublished commits onto the fetched remote in that same checkout and keeps
+   all of its work. Sync again right before `npm run ship`; a replayed HEAD is a new
+   candidate that runs its tests and review again. Ship only a tree that contains the
+   fetched `origin/main`.
 7. Run `python3 tools/release.py status`. `NO_CHANGES` ends the shipment with zero
    test, review, build, version or publication work. `INTEGRATE` is resolved by
    step 6. `PREPARE` continues.
 
-## Create the release branch
+## The release branch
 
-1. Never push a release commit directly to the default branch: `main` advances only
-   by `npm run release:publish`, after the exact commit's release-branch CI run
-   succeeds.
+1. `main` advances only through the build's release step, which runs
+   `release:publish` after the exact commit's release-branch CI run succeeds.
 2. Work on canonical main throughout implementation, validation, review and commit.
    The release ref is `release/<version>`, the single version-named release branch
-   (never an IDE- or client-specific name). `npm run release:prepare` creates that
-   branch ref at the final approved release commit without switching the checkout.
+   (never an IDE- or client-specific name). The build's release step runs
+   `release:prepare`, which creates that branch ref at the final approved release
+   commit.
 3. If the checkout is on another branch, preserve all work and reconcile it into
    canonical main before release. Existing branch names supply no authority for
    branch switching or a new worktree.
@@ -234,20 +235,34 @@ requested outcome.
 GPT screenshots remain post-release verification and never block source release.
 Retain the explicit post-release acceptance command.
 
-## Publish over SSH
+## Release through the build
 
-The `gh` CLI is never required.
+The `gh` CLI is never required. Ship as soon as the committed candidate is green.
 
-1. `npm run release:prepare -- --candidate <sha>` checks clean canonical main at the
-   candidate, the fast-forward of fetched `origin/main`, the advancing and consistent
-   release version, the Vitr receipt for the candidate's code and the package,
-   privacy, public-path and history checks, then pushes the exact commit to
-   `release/<version>`.
-2. `npm run release:publish -- --candidate <sha>` waits for that commit's
-   `publication-safety.yml` push run on the release branch, then fast-forwards
-   `main` with `--force-with-lease` on the prepared baseline and reads it back.
-3. When CI fails, fix forward on canonical main: commit the repair, bump to a new
-   version, test, review and prepare again.
+```sh
+git fetch origin
+git rebase origin/main
+npm run ship
+```
+
+1. `npm run ship` submits canonical main's committed HEAD to this project's build on
+   the aio build host with the machine's build client enrollment
+   (`~/.config/bos-build/client.json`) and waits for the build's result; only
+   `SUCCESS` exits zero. It prints the ticket path first.
+2. The build runs this project's categories, then its release step runs
+   `release:prepare` (clean main at the candidate, the fast-forward of fetched
+   `origin/main`, the advancing and consistent release version, the Vitr receipt for
+   the candidate's code and the package, privacy, public-path and history checks,
+   then the push of the exact commit to `release/<version>`) and `release:publish`
+   (that commit's `publication-safety.yml` push run on the release branch, then the
+   leased fast-forward of `main`). The receipt stays in this checkout's
+   `.vitr/receipts/`; it is not uploaded.
+3. After an observation timeout or a lost response, run
+   `npm run ship -- --resume <ticket>` with the printed ticket path; it reads the
+   ticket's status first and never submits the same change twice.
+4. When the build fails, post its job, number and evidence on the change's feedback
+   item and fix forward on canonical main: commit the repair, bump to a new version,
+   test, review and ship again.
 4. For a connected Claude organization marketplace with **Sync automatically**
    enabled, the fast-forward of `main` supplies its synchronization event.
 5. Treat independent Claude marketplace publication as a separate host lifecycle.
@@ -268,8 +283,8 @@ to be empty.
 
 ## Report
 
-Report the previous and new release versions, the release branch, release commit,
-CI run, remote destination, included file count, generated packages, test and
+Report the previous and new release versions, the ship ticket, the build job and
+number, the release branch, release commit, CI run, remote destination, included file count, generated packages, test and
 review results, and confirmation that the workspace is on a clean, current default
 branch. State which publication path was actually triggered: Claude organization
 sync, independent Claude marketplace availability, or neither. State that

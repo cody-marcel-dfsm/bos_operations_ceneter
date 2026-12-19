@@ -60,6 +60,7 @@
     "acceptance:marketplace": "node scripts/run-marketplace-prompts.mjs",
     "release:prepare": "python3 tools/release.py prepare",
     "release:publish": "python3 tools/release.py publish",
+    "ship": "python3 tools/ship.py",
     "skill:version": "node scripts/bump-skill-version.mjs",
     "skill:import": "node scripts/import-skill.mjs"
   },

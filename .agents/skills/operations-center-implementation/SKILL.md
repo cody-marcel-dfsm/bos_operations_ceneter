@@ -7,13 +7,18 @@ description: Implement BOS Operations Center repository changes using its archit
 
 ## The flow
 
-Work on canonical `main`. Sync first and record the base:
+Work on canonical `main`. Sync before each piece of work and record the base:
 
 ```sh
 git fetch origin
-git merge --ff-only origin/main || git merge --no-edit origin/main
+git rebase origin/main
 git rev-parse origin/main
 ```
+
+`git rebase origin/main` replays canonical `main`'s unpublished commits, in their order,
+onto the fetched `origin/main`; it is a fast-forward when nothing is unpublished. Resolve
+a replay conflict inside the replayed commit, keeping both sides' behavior, and rerun the
+affected tests.
 
 1. Investigate current behavior. Write the proposal under `Vault/tmp/<workflow>/` with
    **Problem**, **Cause** and **Recommended change**, at most three concise sentences
@@ -33,9 +38,16 @@ git rev-parse origin/main
 5. Run `tools/vitr review <spec>`. Repair every finding at any risk, commit and review
    again until `APPROVED` with no open high-risk findings. Each repair round
    re-examines what changed; the approval covers the whole candidate.
-6. Release through `ship-it`: `npm run version:next`, `npm run build:packages`, commit,
-   test and review the release candidate, then `npm run release:prepare -- --candidate
-   <sha>` and `npm run release:publish -- --candidate <sha>`.
+6. Ship each committed change as soon as it is green, through `ship-it`:
+   `npm run version:next`, `npm run build:packages`, commit, test and review the release
+   candidate, sync again (`git fetch origin`, `git rebase origin/main`; a replayed HEAD
+   runs its tests and review again), then `npm run ship`. It submits canonical main's
+   HEAD to this project's build; the build's categories validate it and its release step
+   runs `release:prepare` and `release:publish` on the code line with the receipt your
+   review wrote. Only `SUCCESS` exits zero. After a lost response or an observation
+   timeout, run `npm run ship -- --resume <ticket>` with the ticket path it printed.
+   When a change cannot ship yet, post its status, the build job and number and the
+   evidence on its feedback item, and ship the repair forward as a new commit.
 
 Ask architecture questions with `tools/vitr ask "<question>"`. Vitr runs the reviewer
 in its own process; never load or act on `tools/vitr-reviewer.md` yourself.
@@ -126,9 +138,9 @@ claiming its hypothesis is proven.
   and recovery. Backups and a request to fix or verify behavior grant no
   exception.
 - Make changes in canonical repository sources and generate packages inside
-  the repository. Deliver through the Git release workflow: version bump,
-  validation, Vitr approval, release branch, required checks, and the
-  fast-forward of main. Install or upgrade the published release through the client's
+  the repository. Deliver through the build with `npm run ship`: version bump,
+  validation, Vitr approval, then the build's categories, release branch, required
+  checks, and the fast-forward of main. Install or upgrade the published release through the client's
   supported release controls.
 - Validate ordinary prompts against that published, versioned installation.
   Record the release version and commit with the result. Local source checks

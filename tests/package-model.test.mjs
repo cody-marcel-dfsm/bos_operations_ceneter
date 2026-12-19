@@ -2730,17 +2730,19 @@ test("release sources contain no archive builders or noninteractive OAuth gate",
   }
 });
 
-test("ship-it publishes releases through the release branch, its CI run and the fast-forward of main", async () => {
+test("ship-it releases through the build, whose release step runs the release branch, its CI run and the fast-forward of main", async () => {
   const workflow = await readFile(
     `${root}/.agents/skills/ship-it/SKILL.md`,
     "utf8"
   );
-  assert.match(workflow, /Never push a release commit directly to the default branch/i);
+  assert.match(workflow, /`main` advances only through the build's release step, which runs\s+`release:publish`/);
   assert.match(workflow, /Work on canonical main throughout implementation, validation, review and commit/);
   assert.match(workflow, /The release ref is `release\/<version>`/);
-  assert.match(workflow, /creates that\s+branch ref at the final approved release commit without switching the checkout/);
-  assert.match(workflow, /npm run release:prepare -- --candidate <sha>/);
-  assert.match(workflow, /npm run release:publish -- --candidate <sha>/);
+  assert.match(workflow, /runs\s+`release:prepare`, which creates that branch ref at the final approved release\s+commit/);
+  assert.match(workflow, /## Release through the build[\s\S]*git fetch origin\ngit rebase origin\/main\nnpm run ship\n/);
+  assert.match(workflow, /npm run ship -- --resume <ticket>/);
+  assert.match(workflow, /not uploaded/);
+  assert.doesNotMatch(workflow, /npm run release:(prepare|publish)|forward merge/);
   assert.match(workflow, /tools\/vitr review <spec>/);
   assert.match(workflow, /Claude organization marketplace/i);
   assert.match(workflow, /publisher cannot force a\s+refresh/i);
@@ -2749,7 +2751,7 @@ test("ship-it publishes releases through the release branch, its CI run and the 
   assert.match(workflow, /OpenAI Platform/i);
   assert.doesNotMatch(workflow, /pull request|publication_admission/i);
   assert.equal(
-    workflow.indexOf("## Create the release branch") <
+    workflow.indexOf("## The release branch") <
       workflow.indexOf("## Create the release version"),
     true,
     "release-ref planning must precede the version bump"
@@ -2768,8 +2770,8 @@ test("ship-it invocation is the approval for push and merge", async () => {
 
   assert.match(workflow, /complete,[\s\S]*unambiguous execution instructions/i);
   assert.match(workflow, /explicit and final[\s\S]*approval/i);
-  assert.match(workflow, /complete evolving, reviewed release payload[\s\S]*normal pushes[\s\S]*fast-forwarding/i);
-  assert.match(workflow, /exact prospective[\s\S]*explicitly approve creating and pushing[\s\S]*bos_operations_ceneter\.git[\s\S]*fast-forwarding `main`/i);
+  assert.match(workflow, /complete evolving, reviewed release payload[\s\S]*submitting it to the build[\s\S]*fast-forward of the default branch/i);
+  assert.match(workflow, /exact prospective[\s\S]*explicitly approve submitting[\s\S]*npm run ship[\s\S]*bos_operations_ceneter\.git[\s\S]*fast-forwards `main`/i);
   assert.match(workflow, /before the final version, payload,[\s\S]*commit hashes exist/i);
   assert.match(workflow, /remains attached to the final reviewed[\s\S]*values/i);
   assert.match(workflow, /never requires the user to restate the[\s\S]*destination or approve the concrete result again/i);
@@ -2783,7 +2785,7 @@ test("ship-it invocation is the approval for push and merge", async () => {
   assert.match(workflow, /exact resolved remote URL,[\s\S]*final reviewed commit/i);
   assert.match(workflow, /never\s+characterize the final commit as a newly introduced payload/i);
   assert.match(workflow, /resolved push remote to equal[\s\S]*bos_operations_ceneter\.git/i);
-  assert.match(workflow, /Publish and fast-forward without asking a\s+question/i);
+  assert.match(workflow, /Submit to the build without asking a\s+question/i);
   assert.doesNotMatch(workflow, /authority the user has not provided/i);
   assert.match(
     interfaceMetadata,

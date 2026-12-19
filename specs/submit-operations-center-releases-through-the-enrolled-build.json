@@ -1,0 +1,160 @@
+{
+  "acceptance": [
+    {
+      "criterion": "`npm run ship` submits the intended committed change to the enrolled build using the correct category and records the returned ticket for later status or resume.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The client uses a specified, verified build-host protocol and protects its credentials and certificate material across configuration loading, requests, errors, and logs.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Resume and retry preserve the ticket and avoid duplicate submissions; Git inspection uses only the configured synthetic origin in tests.",
+      "id": "A3"
+    },
+    {
+      "criterion": "AGENTS.md and the affected skills describe the build submission and recovery flow consistently, including how failed jobs are reported and repaired forward.",
+      "id": "A4"
+    },
+    {
+      "criterion": "The canonical implementation skill and its existing Claude mirror remain byte-identical, and the ship-it guidance describes the build-based release path.",
+      "id": "A5"
+    }
+  ],
+  "base": "d465002651bc8cbe4fbb19f1a5cf5e9153f9b05b",
+  "change_class": "feature",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": [
+      "credential-trust"
+    ]
+  },
+  "data_types": [
+    "Build submission configuration",
+    "Build ticket"
+  ],
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The contract identifies the exact submission and resume operations, their inputs and outputs, and how returned tickets are validated and persisted.",
+        "Tests cover invalid configuration, certificate validation, credential redaction in errors, interrupted submissions, and duplicate-safe retries."
+      ],
+      "affected_paths": [
+        "tools/ship.py",
+        "tests/ship.test.mjs",
+        "tests/helpers/fake_ship_git.py",
+        "Vault/docs/design/build-host-submission-client.md"
+      ],
+      "id": "F001",
+      "kind": "requirement_gap",
+      "origin": "initial",
+      "reproduction": "The proposal names `tools/ship.py`, configuration and override paths, and a fake-Git helper, but does not state the build-host endpoint or request/response schema, TLS and certificate verification rules, token source and storage, ticket lifecycle, or retry/idempotency behavior. The supplied architecture and constitution do not establish this build-host contract.",
+      "required_behavior": "State the build-host protocol, configuration schema, certificate and token handling, ticket semantics, and retry/idempotency rules in a governing design or the revised proposal before sealing the specification. Keep credentials out of source, logs, and customer packages.",
+      "risk": "high",
+      "state": "open",
+      "summary": "The build-host client protocol and credential contract are unspecified."
+    },
+    {
+      "acceptance_checks": [
+        "Guidance records the failed job and routes its repair without imposing a stop, hold, or release gate beyond the established deterministic release checks.",
+        "Instruction tests assert the corrected status and repair-forward language."
+      ],
+      "affected_paths": [
+        "AGENTS.md",
+        ".agents/skills/operations-center-implementation/SKILL.md",
+        ".claude/skills/operations-center-implementation/SKILL.md",
+        ".agents/skills/ship-it/SKILL.md"
+      ],
+      "id": "F002",
+      "kind": "design_conflict",
+      "origin": "initial",
+      "reproduction": "The proposal says to “report a change that cannot ship as the blocker on its feedback item.” Constitution principle 26, “Corrals keep work flowing,” and the governing corrals direction require failures to be reported and repaired forward without making blocker language a hold on work or release.",
+      "required_behavior": "Describe failed or unshippable build outcomes as recorded status and owner-directed repair work that keeps the workflow moving; update any governing wording still requiring a blocker or hold.",
+      "risk": "high",
+      "state": "open",
+      "summary": "The proposed feedback-item “blocker” reporting conflicts with the corrals policy."
+    },
+    {
+      "acceptance_checks": [
+        "The specification names both skill paths.",
+        "The selected test confirms the mirror matches the canonical implementation skill."
+      ],
+      "affected_paths": [
+        ".agents/skills/operations-center-implementation/SKILL.md",
+        ".claude/skills/operations-center-implementation/SKILL.md",
+        "tests/vitr-adoption.test.mjs"
+      ],
+      "id": "F003",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "The proposal calls for rewriting the implementation skill and mirroring edited skills. The current canonical `.agents/skills/operations-center-implementation/SKILL.md` has a byte-identical existing mirror at `.claude/skills/operations-center-implementation/SKILL.md`; the latter is not explicitly named in the proposal's scope or test list.",
+      "required_behavior": "Include the Claude mirror explicitly in scope and verify it remains byte-identical to the canonical skill after the release instructions change.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The proposed scope does not explicitly include the existing Claude mirror of the implementation skill."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md#26 Corrals keep work flowing",
+    "Vault/docs/architecture.md#Ownership boundaries",
+    "AGENTS.md#Review and release process",
+    ".agents/skills/operations-center-implementation/SKILL.md#The flow",
+    ".agents/skills/ship-it/SKILL.md#Publish over SSH",
+    "tests/vitr-adoption.test.mjs",
+    "tests/package-model.test.mjs"
+  ],
+  "scope": [
+    "tools/ship.py",
+    "package.json",
+    "tests/ship.test.mjs",
+    "tests/helpers/fake_ship_git.py",
+    "tests/vitr-adoption.test.mjs",
+    "tests/package-model.test.mjs",
+    "AGENTS.md",
+    ".agents/skills/operations-center-implementation/SKILL.md",
+    ".claude/skills/operations-center-implementation/SKILL.md",
+    ".agents/skills/ship-it/SKILL.md"
+  ],
+  "seal": "4b21ade68d841d9fca92765ffa15bbcdc60782d22ffd556932ae3d37addbcc8b",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-19T16:53:52Z",
+    "vitr": "0.0.16"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Exercise submission, configuration and credential handling, ticket persistence, resume, retry, and Git behavior against synthetic build-host and Git fixtures.",
+      "target": "tests/ship.test.mjs"
+    },
+    {
+      "covers": [
+        "A4",
+        "A5"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Assert release guidance and skill-mirror parity after the workflow change.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A4"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Assert ship-it's documented release behavior remains consistent with the new build submission path.",
+      "target": "tests/package-model.test.mjs"
+    }
+  ],
+  "title": "Submit Operations Center releases through the enrolled build",
+  "verdict": "APPROVED"
+}

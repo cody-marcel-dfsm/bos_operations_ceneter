@@ -32,7 +32,10 @@ of the candidate file by file; 0.0.14 does not guarantee one-round completion ei
 
 Every change follows one flow on canonical `main`:
 
-1. Sync: `git fetch origin` and integrate `origin/main` into `main`.
+1. Sync: `git fetch origin` and `git rebase origin/main`, which replays canonical
+   `main`'s unpublished commits onto the fetched `origin/main` (a fast-forward when
+   nothing is unpublished). Sync before each piece of work and again right before
+   shipping.
 2. Write the proposal (**Problem**, **Cause**, **Recommended change**, at most three
    concise sentences each) under `Vault/tmp/<workflow>/` and run
    `tools/vitr propose <file>`. On approval Vitr writes a sealed specification to
@@ -47,8 +50,12 @@ Every change follows one flow on canonical `main`:
    passed, so failing, cancelled, skipped, TODO and empty runs fail.
 5. Run `tools/vitr review <spec>`. Repair every finding, commit, and review again until
    `APPROVED`; an approved review writes a receipt bound to the candidate's code.
-6. Release with `npm run release:prepare -- --candidate <sha>` and
-   `npm run release:publish -- --candidate <sha>` (see Review and release process).
+6. Ship with `npm run ship` as soon as the committed change is green: it submits
+   canonical main's HEAD to this project's build, whose release step publishes it
+   (see Review and release process). After a lost response or an observation timeout,
+   run `npm run ship -- --resume <ticket>`. A change whose build does not end `SUCCESS`
+   gets its build job, number and evidence posted on its feedback item, and its repair
+   ships forward as a new commit through the same path.
 
 Genuine documentation-only changes, which change no `[code]` path in `vitr.toml`,
 need no specification. Non-code changes never affect a review, its receipt or the
@@ -87,19 +94,19 @@ Private native continuation tasks: `Vault/docs/implementation/native-callback-co
   Run the project-specific implementation agent from this directory and use
   this project's skills, validation commands, and Vitr review.
 - Preserve staged, unstaged, and untracked work. Fetch the configured remote
-  default branch before implementation or release, record the base commit,
-  and integrate newer remote changes semantically in this canonical checkout.
+  default branch before implementation and before shipping, record the base commit,
+  and replay canonical `main`'s unpublished commits onto it with
+  `git rebase origin/main` in this canonical checkout.
 - Do not create, switch to, or use Git worktrees for planning, implementation,
   validation, review, or release. Inspect existing worktree sources solely to
   recover changes into canonical `main`; preserve them until recovery is verified.
 - Validate the sealed specification's tests against the integrated candidate on
   `main` and keep its Vitr approval current. Recheck remote divergence before
   publication.
-- Publish over SSH Git without the `gh` CLI (owner direction, 2026-11-11):
-  `npm run release:prepare` pushes the exact candidate to `release/<version>` from
-  canonical `main` without switching the checkout, and `npm run release:publish`
-  waits for that commit's successful CI run and fast-forwards main on its exact
-  leased baseline.
+- Release through the build (owner direction, Cody, 2026-12-19): `npm run ship`
+  submits the committed candidate to this project's build on the aio build host,
+  whose categories validate it and whose release step publishes it over SSH Git
+  without the `gh` CLI. Each release therefore has its build job and number.
 
 ## BOS Product Family coordination
 
@@ -319,6 +326,30 @@ Versioning is deterministic code that follows these rules (owner direction, Cody
   issue-history corrections and resubmit.
 - Vitr and its client tooling are repository-maintainer workflows. Customer BOS
   plugins and generated client packages never distribute them.
+- `npm run ship` (`tools/ship.py`) is how an implementation releases. It reads the
+  machine's build client enrollment `~/.config/bos-build/client.json` (exactly
+  `endpoint`, an HTTPS origin; `certificate_sha256`, the SHA-256 pin of the host's
+  DER certificate; `token`, one run of visible ASCII), or the file named by
+  `BOSOPS_BUILD_CONFIG`. On every connection it checks the pin before it sends the
+  bearer token, follows no redirect, and redacts the token from every host answer it
+  prints; the token appears only in the `Authorization` header. On clean canonical
+  `main` whose HEAD contains the freshly fetched `origin/main`, it reads `GET /v1/info`
+  (admission `host-owned-deterministic-source-v1`, purpose `build`, and exactly one
+  enrolled project whose `allowed_source_urls` names this origin), writes a private
+  ticket (`~/.config/bos-build/tickets/` or `BOSOPS_BUILD_TICKETS`: id, endpoint,
+  commit, tree, project, request text and its SHA-256) before the upload, sends
+  `POST /v1/builds/<id>` (one metadata line, then a Git bundle of HEAD as
+  `refs/heads/candidate`), and reads `GET /v1/builds/<id>` until a terminal status,
+  accepting only results bound to the ticket's commit and tree; only `SUCCESS` exits
+  zero. A 503 upload is answered by the ticket's own status; other refusals keep the
+  ticket. `npm run ship -- --resume <ticket>` reads the ticket's status first and
+  re-sends the identical request under the same id only when the host answers 404,
+  so one change is never submitted twice. The build runs its categories, then
+  `npm run release:prepare` and `npm run release:publish` below on its code line,
+  reports any failed check, and owns the SLA clock from its original admission. The
+  approved receipt the release checks stays in the code line's `.vitr/receipts/`,
+  written there by the implementation's own review; it is not uploaded, and the build
+  runs no model review.
 - `npm run release:prepare -- --candidate <sha>` (`tools/release.py prepare`)
   requires clean canonical `main` at the candidate and a fast-forward of the fetched
   `origin/main`; a release version that advances only the last component of
