@@ -404,12 +404,12 @@ test("a REJECTED or incomplete build check is recorded and reported, never refus
   const { commit } = await r.candidate();
   r.local().checkout(commit);
   const evidence = await writeEvidence(r, commit, { verdict: "REJECTED", fields: { problems: ["The release check spec failed"] },
-    check: { check_problems: ["spec test REJECTED"] } });
+    check: { status: "FAILED", exit_code: 1, check_problems: ["spec test REJECTED"] } });
   let result = await r.release(["prepare", "--candidate", commit, "--build-evidence", evidence.path]);
   assert.equal(result.code, 0, result.output);
   assert.equal(result.record.build_evidence.verdict, "REJECTED");
   assert.deepEqual(result.record.build_evidence.problems, ["The release check spec failed",
-    "The release check verdict is REJECTED", "Release check: spec test REJECTED"]);
+    "The release check ended FAILED (exit 1)", "The release check verdict is REJECTED", "Release check: spec test REJECTED"]);
   assert.match(result.output, /build evidence reports problems, recorded with the release/);
   assert.equal(r.remoteRef("refs/heads/release/1.0.1"), commit);
   // A check that is missing or malformed, over another base, or with no submission or host contract is recorded too.
@@ -421,10 +421,12 @@ test("a REJECTED or incomplete build check is recorded and reported, never refus
   assert.deepEqual(result.record.build_evidence.problems, ["The build evidence problems are not a list of messages",
     "The build evidence names no submission", "The build evidence names no host contract",
     "The build evidence carries no release check"]);
-  const otherBase = await writeEvidence(r, commit, { base: r.published, check: { specs: "x" } });
+  const otherBase = await writeEvidence(r, commit, { base: r.published, check: { specs: "x", exit_code: null, verdict: 7 } });
   result = await r.release(["prepare", "--candidate", commit, "--build-evidence", otherBase.path]);
   assert.equal(result.code, 0, result.output);
-  assert.deepEqual(result.record.build_evidence.problems, ["The release check ran over another base than published main",
+  assert.equal(result.record.build_evidence.verdict, null, "a malformed verdict is never recorded as one");
+  assert.deepEqual(result.record.build_evidence.problems, ["The release check ended SUCCESS (exit None)",
+    "The release check has no verdict", "The release check ran over another base than published main",
     "The release check result is malformed"]);
 });
 

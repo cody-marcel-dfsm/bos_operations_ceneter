@@ -240,7 +240,9 @@ def build_evidence(path: Path, candidate: str, baseline: str) -> dict:
 
     Kind, commit and project identify the evidence and a mismatch is refused. Every other field is
     checked and each defect is added to the recorded problems beside the host's own; a REJECTED,
-    missing or malformed check is recorded as such and never stops the release."""
+    failed, missing or malformed check is recorded as such and never stops the release. The host
+    binds the submission and host contract to its admitted build when it writes the evidence; the
+    release records both so the build's report names them."""
     try:
         raw = path.read_bytes()
         value = json.loads(raw)
@@ -267,6 +269,8 @@ def build_evidence(path: Path, candidate: str, baseline: str) -> dict:
     if not isinstance(check, dict):
         problems.append("The build evidence carries no release check")
     else:
+        if check.get("status") != "SUCCESS" or check.get("exit_code") != 0:
+            problems.append(f"The release check ended {check.get('status')} (exit {check.get('exit_code')})")
         verdict = check.get("verdict") if isinstance(check.get("verdict"), str) else None
         if verdict is None:
             problems.append("The release check has no verdict")
