@@ -180,8 +180,8 @@ test("BOS and Education OpenAI cases stay within their product MCP scope", async
   ]);
   assert.ok(education.negative_test_cases.every(({tools_triggered}) => tools_triggered === null));
   assert.match(education.test_cases[0].expected_output, /education_center_search_students/);
-  assert.match(education.test_cases[1].expected_output, /Calimatic reports that it is not authenticated/);
-  assert.match(education.test_cases[2].expected_output, /education-center-class-operations/);
+  assert.match(education.test_cases[1].expected_output, /Reports its declared configuration requirement without roster data or setup effects/);
+  assert.match(education.test_cases[2].expected_output, /current advertised output\/error contract for the exact camp-roster read/);
   assert.match(education.test_cases[3].expected_output, /query\.start_date[\s\S]*query\.end_date[\s\S]*query\.cursor/);
   assert.match(education.test_cases[4].expected_output, /education_center_search_students[\s\S]*no required input fields/);
   assert.match(education.negative_test_cases[0].expected_output, /Declines[\s\S]*capability[\s\S]*student record/i);
@@ -190,10 +190,10 @@ test("BOS and Education OpenAI cases stay within their product MCP scope", async
   const policy = JSON.parse(await readFile(`${root}/products/education-center/openai/acceptance-policy.json`, 'utf8'));
   assert.deepEqual(policy.cases['positive-1'].requirements, [{id:'student-search-tool', operator:'contains'}]);
   assert.deepEqual(policy.cases['positive-2'].expected_error_operations, ['education_center_get_camp_roster_report']);
-  assert.deepEqual(policy.cases['positive-2'].requirements, [{id:'calimatic-api-key-configuration-response', operator:'equals'}]);
+  assert.deepEqual(policy.cases['positive-2'].requirements, [{id:'declared-camp-configuration-response', operator:'equals'}]);
   assert.deepEqual(policy.cases['positive-3'].expected_error_operations, ['education_center_get_camp_roster_report']);
   assert.equal(policy.cases['positive-3'].required_skill_invocation, 'education-center-class-operations');
-  assert.deepEqual(policy.cases['positive-3'].requirements, [{id:'class-operations-camp-key-setup-response', operator:'equals'}]);
+  assert.deepEqual(policy.cases['positive-3'].requirements, [{id:'declared-camp-configuration-response', operator:'equals'}]);
   assert.equal(policy.cases['positive-4'].metadata_only, true);
   assert.deepEqual(policy.cases['positive-4'].requirements, [{id:'camp-roster-required-input-fields', operator:'equals'}]);
   assert.equal(policy.cases['positive-5'].metadata_only, true);

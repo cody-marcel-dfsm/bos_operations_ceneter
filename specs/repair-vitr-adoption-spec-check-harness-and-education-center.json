@@ -1,0 +1,105 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The Vitr adoption test asserts that design_documents is the required specification field.",
+      "id": "A1"
+    },
+    {
+      "criterion": "The spec-check synthetic harness supplies an empty own_commits result so its no-history cases can complete.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Education Center OpenAI submission assertions match the declared configuration response text and requirement IDs.",
+      "id": "A3"
+    }
+  ],
+  "base": "eb7b416c5fe31c3cf2e3aafc4eac822fcf6c0e9b",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "fields": {
+    "design_documents": "Vault/docs/design/vitr-governing-design.md#Every-proposal-names-its-governing-design"
+  },
+  "findings": [
+    {
+      "acceptance_checks": [
+        "The specification identifies an observable defect or missing change for each test file, with expected behavior that can be checked against the proposed implementation.",
+        "The three named unit tests cover the stated acceptance criteria and execute as nonempty test runs."
+      ],
+      "affected_paths": [
+        "tests/vitr-adoption.test.mjs",
+        "tests/build-project.test.mjs",
+        "tests/openai-submission.test.mjs"
+      ],
+      "id": "F001",
+      "kind": "defect",
+      "origin": "initial",
+      "reproduction": "Inspect tests/vitr-adoption.test.mjs for required_fields asserting design_documents; tests/build-project.test.mjs for gitio.own_commits = lambda *args, **kwargs: []; and tests/openai-submission.test.mjs for the current Education Center response and requirement assertions. Each proposed repair is already present in the source inspected for this proposal.",
+      "required_behavior": "Clarify the intended source delta and acceptance criteria in the specification so implementation targets a concrete failing behavior or recovered change. Keep the three named tests as focused coverage, and state which assertions or harness behavior need modification if the current source is not the intended result.",
+      "risk": "medium",
+      "state": "open",
+      "summary": "The proposal describes these failures as current, but the inspected source already contains the proposed fixes: the required field assertion, an empty own_commits stub, and the declared-camp-configuration-response assertions. The proposal does not explain whether these are regressions to preserve, changes to recover, or assertions that need further correction."
+    }
+  ],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/design/vitr-governing-design.md#Every-proposal-names-its-governing-design",
+    "Vault/docs/design/vitr-governing-design.md#File-naming",
+    "Vault/docs/CONSTITUTION.md#22. Technical review and protected effects at proposal time",
+    "tests/vitr-adoption.test.mjs",
+    "tests/build-project.test.mjs",
+    "tests/openai-submission.test.mjs"
+  ],
+  "replaces": "4cf468461009cb6187b61a0c08371c9e103ebfdfcee3ddacc7e1e659ceba8e48",
+  "scope": [
+    "tests/vitr-adoption.test.mjs",
+    "tests/build-project.test.mjs",
+    "tests/openai-submission.test.mjs",
+    "package.json",
+    "package-lock.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "clients/"
+  ],
+  "seal": "8b77e74a9d44aeab9f539988d092673eb91c2126076495dfec80b5b109db09b2",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-20T19:53:34Z",
+    "vitr": "0.0.21"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Verify the Vitr required-field configuration and adoption behavior.",
+      "target": "tests/vitr-adoption.test.mjs"
+    },
+    {
+      "covers": [
+        "A2"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify synthetic spec-check harness behavior when no historical commits are returned.",
+      "target": "tests/build-project.test.mjs"
+    },
+    {
+      "covers": [
+        "A3"
+      ],
+      "id": "T3",
+      "layer": "unit",
+      "purpose": "Verify Education Center submission cases against the current declared-configuration contract.",
+      "target": "tests/openai-submission.test.mjs"
+    }
+  ],
+  "title": "Repair Vitr adoption, spec-check harness, and Education Center submission tests",
+  "verdict": "APPROVED"
+}

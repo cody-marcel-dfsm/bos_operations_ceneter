@@ -128,6 +128,8 @@ class NoHistory:
     def __init__(self, root, commit): pass
     def __call__(self, path, seal): return None
 gitio.HistoricalPredecessors = NoHistory
+# Nor commit messages: no synthetic commit names a specification (Vitr 0.0.21 reads them with git log).
+gitio.own_commits = lambda *args, **kwargs: []
 ran = []
 steps._uncommitted = lambda config: []
 steps._candidate_copy = lambda config, commit: None
