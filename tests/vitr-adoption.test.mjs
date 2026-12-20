@@ -156,7 +156,8 @@ test("vitr.toml names the private corpus without an index, the code, the runner 
   assert.equal(config.decisions, "Vault/decisions/");
   assert.equal(config.history, "Vault/docs/issues/");
   assert.deepEqual(config.indexes, {});
-  assert.deepEqual(config.required_fields, {});
+  // Every proposal names its governing design (Vault/docs/design/vitr-governing-design.md).
+  assert.deepEqual(Object.keys(config.required_fields), ["design_documents"]);
   assert.equal(config.instructions, "tools/vitr-reviewer.md");
   assert.deepEqual(config.engines, ["codex", "claude"]);
   // Owner direction, Cody, 2026-12-10: the fast models; 2026-12-14: "I want to use the fast
