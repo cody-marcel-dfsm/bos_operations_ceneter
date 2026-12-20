@@ -1,5 +1,61 @@
 # BOS Operations Center Packages
 
+## First-time setup for Claude or Codex
+
+Aim for **under 15 minutes** with access already granted. Choose one app.
+
+### 1. Choose where to work
+
+**Claude** — If you have personal and work accounts, choose your work
+workspace in your profile. Use a personal workspace only with permission.
+
+**Codex** — In the ChatGPT desktop app, open Codex in your work workspace.
+
+### 2. Add both plugins
+
+Look for **BOS Platform** (`bos`) and **Education Operation Center**
+(`education-center`). Install and enable both. If missing, use this address.
+
+`https://github.com/cody-marcel-dfsm/bos_operations_ceneter`
+
+- **Claude** — Open **Plugins** in the sidebar. Older versions show
+  **Customize → Plugins**. Choose **Add → Add marketplace → Add from a repository**.
+  Paste the address, add the marketplace, then open `bos-education-center`.
+  Click **Add** for each plugin.
+- **Codex** — In **Plugins** settings, add a marketplace using the address above.
+  Set **Git ref** to `main` and leave **Sparse paths** empty. In the Plugins
+  Directory choose **BOS + Education Operation Center** and install both plugins.
+
+If blocked, ask your workspace owner to allow both plugins.
+
+### 3. Connect BOS Platform
+
+Open **BOS Platform** and choose **Connect**, **Authenticate** or **Login**
+when prompted. **BOS-Platform** provides one shared connection.
+Already connected to the right BOS account? Continue to step 4.
+At Google sign-in, choose the email authorized for BOS. If it differs
+from the suggested email, choose **Use another account** before approving.
+Return to the same workspace.
+
+In Claude, if **Connect** is missing, confirm BOS Platform is enabled in the
+same workspace. If you’re still signed out, ask the workspace owner to enable
+**BOS-Platform**. Do not add a second connector.
+
+Keep passwords, codes and keys out of chat. Approve separate provider access,
+such as Google Calendar, only for tasks that need it.
+
+### 4. Check your access
+
+Start a **new task** in Cowork or Codex and paste this request.
+
+> Show my BOS organization, app and role. Ask me to choose if needed. Run one read-only check in Education Operation Center and report a count, such as today’s classes. Show no names or personal records. Do not change anything. If blocked, tell me the next step.
+
+**Success** means the correct center, app and role appear with a returned count.
+Zero is valid. Wrong center? Stop and check your account and role.
+
+[Claude details](#claude-coworkdesktop) · [Codex details](#chatgptcodex-desktop) ·
+[My CRM requirements for CRM work](#required-independent-crm-product)
+
 ## One BOS login across your authorized organizations and apps
 
 One BOS identity login gives the agent access to the organizations, applications,
@@ -77,7 +133,7 @@ Upgrading replaces the former `platform` identifier. Hosts may require native
 sign-in again when a connection identifier changes; valid-session continuity
 has not been verified for this migration.
 
-Current source package release: `0.0.269`. If `0.0.268` is installed,
+Current source package release: `0.0.270`. If `0.0.269` is installed,
 follow the ordinary [update instructions](#updates) after your host catalog
 offers the current release shown above, then verify that the installed package
 reports that version. The [release-line transition](#moving-to-the-00x-package-line)
@@ -122,6 +178,8 @@ For the Plugins settings form, enter the repository URL above, use `main` as
 the Git ref, and leave **Sparse paths** empty. The repository-root
 `.agents/plugins/marketplace.json` routes Codex to both generated plugins.
 
+#### Maintainer verification and recovery
+
 Codex reads the generated catalog at
 `clients/codex/.agents/plugins/marketplace.json`, installs the plugins into its managed
 cache, and loads the BOS platform resource from the BOS plugin's `.mcp.json`.
@@ -150,38 +208,15 @@ marketplace afterward.
 
 ### Claude Cowork/Desktop
 
-Use this sequence in the Claude account and workspace where you intend to do
-business work. If you have two Claude instances, such as a personal instance and
-a work or organization instance, choose the intended one first. Check its signed-in
-account and selected personal or organization workspace before installing, and
-keep the following steps in that same instance and workspace. Follow your
-organization's plugin policy; ask its workspace owner for access when the BOS
-marketplace is unavailable.
+Follow the [first-time setup](#first-time-setup-for-claude-or-codex) in the
+Claude workspace you use for work. Claude is moving **Customize → Plugins**
+to **Plugins** in the sidebar. The repository option is under
+**Add → Add marketplace → Add from a repository**. If your organization manages
+plugins, check its library first.
 
-1. Open **Customize → Plugins** in that Claude instance.
-2. Add
-   `https://github.com/cody-marcel-dfsm/bos_operations_ceneter` as a
-   marketplace and install the published **BOS** and **Education Operation
-   Center** plugins offered there. Enable both plugins.
-3. Select **Authenticate**/**Connect** on the BOS plugin. Sign in with your
-   intended BOS identity and complete the host's sign-in flow. BOS supplies the
-   connection shared by dependent products; no separate connector setup is
-   required.
-4. Start a new Cowork task in the same Claude account and workspace, then paste:
-
-   > Help me verify BOS and Education Operation Center. Show the current
-   > authorized organization, application and role choices in plain language.
-   > Use my explicit choice or an existing confirmed default; ask me to choose
-   > when the context remains ambiguous. Verify the selected context, discover
-   > an available read-only Education Operation Center capability, and run one
-   > safe, bounded read. Report the selected organization, application and role,
-   > the capability tested, and its actual result. If access, a required plugin
-   > or provider authorization is missing, show the next supported action.
-
-5. Complete any required choice or consent, then let Claude finish that same
-   verification request. Success means an available capability was actually
-   called and returned an authorized result. An empty result is valid. A plugin
-   listing or a sign-in confirmation alone leaves verification unfinished.
+See Anthropic’s [marketplace instructions](https://support.claude.com/en/articles/13837440-use-plugins-in-claude),
+[Plugins page changes](https://support.claude.com/en/articles/17740565-manage-plugins-skills-and-connectors-from-one-plugins-page)
+and [connector guidance](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities).
 
 Claude login selects your host account and workspace. BOS sign-in connects your
 BOS identity to that Claude instance; the authorized BOS organization,

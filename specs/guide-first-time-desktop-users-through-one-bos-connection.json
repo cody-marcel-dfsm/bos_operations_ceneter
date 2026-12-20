@@ -1,0 +1,112 @@
+{
+  "acceptance": [
+    {
+      "criterion": "README opens with a concise nontechnical desktop quick start, one path per host, a sub-15-minute target assuming access, and links to detailed guidance.",
+      "id": "A1"
+    },
+    {
+      "criterion": "Claude instructions identify current and legacy navigation, exact repository controls, marketplace and both published plugin names, matching shipped manifests.",
+      "id": "A2"
+    },
+    {
+      "criterion": "Codex instructions provide the repository URL, main ref, empty sparse paths, both plugins and fresh-task activation, with maintainer checks kept separate.",
+      "id": "A3"
+    },
+    {
+      "criterion": "Instructions distinguish host workspace, one BOS Platform login and separate optional provider consent, including wrong identity and missing-control recovery.",
+      "id": "A4"
+    },
+    {
+      "criterion": "One safe prompt requests a bounded authorized read and actual result evidence, treats empty results as valid, and excludes credentials and personal records from chat.",
+      "id": "A5"
+    },
+    {
+      "criterion": "Detailed reference and independent My CRM dependency guidance remain available. Guidance makes no live acceptance or measured timing claim.",
+      "id": "A6"
+    },
+    {
+      "criterion": "The deterministic patch release and generated package version metadata agree with canonical manifests.",
+      "id": "A7"
+    }
+  ],
+  "base": "8c2a967d4b200fd68ef7c608755dbba7a83c3a83",
+  "change_class": "bug_fix",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/CONSTITUTION.md §§5, 7, 8, 18–20, 24–25",
+    "Vault/docs/architecture.md, Public product positioning and Guidance for subsequent client-owned surface work",
+    "Vault/docs/architecture.md, Current identity and client contract",
+    "Vault/decisions/2026-08-11-canonical-codex-marketplace-layout.md",
+    "Vault/docs/issues/2026-09-08-marketplace-product-boundary-regression.md (historical product-boundary evidence; superseded connection topology)"
+  ],
+  "scope": [
+    "README.md",
+    "tests/desktop-onboarding.test.mjs",
+    "clients/claude/plugins/bos/.bos-product.json",
+    "clients/claude/plugins/bos/.claude-plugin/plugin.json",
+    "clients/claude/plugins/education-center/.bos-product.json",
+    "clients/claude/plugins/education-center/.claude-plugin/plugin.json",
+    "clients/codex/plugins/bos/.bos-product.json",
+    "clients/codex/plugins/bos/.codex-plugin/plugin.json",
+    "clients/codex/plugins/education-center/.bos-product.json",
+    "clients/codex/plugins/education-center/.codex-plugin/plugin.json",
+    "clients/copilot/products/bos/.bos-product.json",
+    "clients/copilot/products/education-center/.bos-product.json",
+    "clients/gemini/extensions/bos/.bos-product.json",
+    "clients/gemini/extensions/bos/gemini-extension.json",
+    "clients/gemini/extensions/bos/plugin.json",
+    "clients/gemini/extensions/education-center/.bos-product.json",
+    "clients/gemini/extensions/education-center/gemini-extension.json",
+    "clients/gemini/extensions/education-center/plugin.json",
+    "clients/muse/plugins/bos/.bos-product.json",
+    "clients/muse/plugins/bos/.muse-plugin/plugin.json",
+    "clients/muse/plugins/education-center/.bos-product.json",
+    "clients/muse/plugins/education-center/.muse-plugin/plugin.json",
+    "package-lock.json",
+    "package-manifest.json",
+    "package.json",
+    "products/bos/product.json",
+    "products/education-center/product.json",
+    "skill-release-manifest.json"
+  ],
+  "seal": "812a4729700d22c13d0854bbe18260c667a75c43ed9a60645338d0d7f8214cca",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-20T19:08:42Z",
+    "vitr": "0.0.21"
+  },
+  "tests": [
+    {
+      "covers": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6"
+      ],
+      "id": "T1",
+      "layer": "unit",
+      "purpose": "Check navigation, manifest identity and connection ownership, consent, safe verification and recovery against the published README; demonstrate failure against the previous README.",
+      "target": "tests/desktop-onboarding.test.mjs"
+    },
+    {
+      "covers": [
+        "A7"
+      ],
+      "id": "T2",
+      "layer": "unit",
+      "purpose": "Verify deterministic patch advancement and release metadata consistency.",
+      "target": "tests/release-version.test.mjs"
+    }
+  ],
+  "title": "Guide first-time desktop users through one BOS connection",
+  "verdict": "APPROVED"
+}
