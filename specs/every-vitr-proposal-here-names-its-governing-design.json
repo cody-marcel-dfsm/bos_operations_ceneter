@@ -1,0 +1,34 @@
+{
+  "acceptance": [],
+  "base": "8c2a967d4b200fd68ef7c608755dbba7a83c3a83",
+  "change_class": "docs_only",
+  "classifications": {
+    "authentication": "none",
+    "protected_effects": []
+  },
+  "data_types": [],
+  "fields": {
+    "design_documents": "Vault/docs/design/vitr-governing-design.md#Every-proposal-names-its-governing-design"
+  },
+  "findings": [],
+  "kind": "vitr-spec/1",
+  "references": [
+    "Vault/docs/design/vitr-governing-design.md#Every-proposal-names-its-governing-design",
+    "Vault/docs/design/vitr-governing-design.md#File-naming",
+    "Vault/docs/CONSTITUTION.md#22. Technical review and protected effects at proposal time"
+  ],
+  "scope": [
+    "vitr.toml",
+    "tools/vitr-reviewer.md"
+  ],
+  "seal": "4cf468461009cb6187b61a0c08371c9e103ebfdfcee3ddacc7e1e659ceba8e48",
+  "stamp": {
+    "engine": "codex",
+    "model": "gpt-6-luna",
+    "time": "2026-12-20T16:03:12Z",
+    "vitr": "0.0.21"
+  },
+  "tests": [],
+  "title": "Every Vitr proposal here names its governing design",
+  "verdict": "APPROVED"
+}

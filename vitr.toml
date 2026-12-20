@@ -13,6 +13,9 @@ engines = ["codex", "claude"]
 models = { codex = "gpt-6-luna", claude = "claude-haiku-5-5" }
 efforts = { codex = "medium", claude = "medium" }
 
+[spec.required_fields]
+design_documents = "Answer with the actual repository-relative path(s) of the existing design document(s) that govern this change, each with a #heading anchor where one section governs and each present at the base commit, for example Vault/docs/design/name.md#Heading; never this description. Leave the value empty when no existing design covers the change."
+
 [change_classes]
 docs_only = { tests = "changed" }
 bug_fix = { tests = "spec" }

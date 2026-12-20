@@ -63,6 +63,26 @@ copies identical where a mirror exists, regenerate packages from canonical sourc
 consistent versions, choose small focused tests that prove each acceptance criterion, and keep
 text plain and free of private paths.
 
+## Every proposal names its governing design
+
+Owner direction, Cody, 2026-12-20: "Vitr requires a design doc in the proposal." The family rule is
+the Projects design `Vault/docs/design/vitr-governing-design-requirement.md` in the Projects
+repository. Answer the required specification field `design_documents` with the
+repository-relative path of each existing design document in this repository (under `Vault/docs/`) that
+governs the change, with a `#heading` anchor where one section governs. Read each one at the base
+and confirm the file exists, each cited heading exists and the document covers the change. When no
+existing design covers the change, or a named one does not, answer `design_documents` with an
+empty value and raise a `requirement_gap` finding naming the design to write and where it belongs.
+Every path and `#heading` cited in `references` exists at the base; a citation of a missing
+document or section is a `requirement_gap`. A design that exists only on another code line
+governs this line once that line integrates into it.
+
+Persisted designs, decisions, plans and specifications follow the naming convention of the Projects
+design's "File naming" section: lowercase hyphenated names, decisions numbered `NNNN-<name>.md`,
+specifications named by their title slug. A change that adds or renames one outside the
+convention gets a finding naming the conforming path; existing names stay until this project
+renames them through its own lifecycle.
+
 ## The reviewer itself
 
 Vitr's own behavior is the owner's later design and is decided in Vitr's project, never
